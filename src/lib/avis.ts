@@ -85,7 +85,7 @@ export type AgrégatAvis = {
  * sur la page /avis, condition posée par Google pour un balisage AggregateRating.
  */
 /**
- * Preuve sociale des extraits de recherche, « 105 avis clients, tous à cinq étoiles. »,
+ * Preuve sociale des extraits de recherche, « 110 avis clients, note moyenne de 4,9 sur 5. »,
  * calculée sur les avis publiés : Google n'affiche plus les étoiles qu'un site
  * donne à sa propre entreprise, la meta description est donc le seul endroit
  * où la note se lit avant le clic.
@@ -103,7 +103,8 @@ export async function agrégatAvis(): Promise<AgrégatAvis> {
   const total = liste.length;
   const notes = liste.map((a) => a.data.note).filter((n): n is number => typeof n === 'number');
   const note = notes.length === 0 ? 0 : notes.reduce((somme, n) => somme + n, 0) / notes.length;
-  const arrondie = Math.round(note * 10) / 10;
+  /* Tronquée au dixième, comme la note de la fiche Google : 4,95 s'affiche 4,9, jamais 5. */
+  const arrondie = Math.floor(note * 10 + 1e-9) / 10;
   return {
     total,
     notés: notes.length,

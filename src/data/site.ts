@@ -78,7 +78,7 @@ export const site = {
    */
   avis: {
     lienGoogle: ficheGoogle,
-    releve: 'octobre 2026',
+    releve: 'novembre 2026',
   },
   /**
    * Identifiant GA4 de trudaines.com (public, il figure dans chaque page). La variable

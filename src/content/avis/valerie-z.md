@@ -1,7 +1,7 @@
 ---
 auteur: "Valérie Z."
 quartier: ""
-note: 5
+note: 4
 source: google
 anciennete: "il y a 4 ans"
 dateVisite: "Visité en juillet 2022"
