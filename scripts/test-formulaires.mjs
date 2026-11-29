@@ -919,6 +919,25 @@ verifier(
     doiPrioritaire?.attributes?.ARRONDISSEMENTS === '75018,75009' && !appels.some((a) => a.url.endsWith('/contacts')),
   JSON.stringify(doiPrioritaire?.attributes || {})
 );
+{
+  /* Confirmation refusée (plafond, contenu douteux ou Brevo en panne) : la demande aboutit et Samy est prévenu. */
+  const fetchNormal = globalThis.fetch;
+  globalThis.fetch = async (url, options) => String(url).endsWith('/contacts/doubleOptinConfirmation')
+    ? new Response('{"code":"unavailable"}', { status: 503 })
+    : fetchNormal(url, options);
+  const fd = new FormData();
+  for (const [k, v] of formulaireArr) fd.append(k, v);
+  appels.length = 0;
+  const rep = await prioritaire.onRequestPost({ request: new Request('https://www.trudaines.com/api/test', { method: 'POST', body: fd, headers: { Accept: 'application/json' } }), env });
+  globalThis.fetch = fetchNormal;
+  const corps = await rep.json();
+  verifier(
+    'acquéreur prioritaire : confirmation refusée, demande acceptée et notification qui le dit',
+    rep.status === 200 && corps.ok === true && corps.doi === undefined &&
+      appels.some((a) => a.url.endsWith('/smtp/email') && /pas pu partir/.test(a.corps.htmlContent)),
+    `statut ${rep.status}`
+  );
+}
 appels.length = 0;
 const sansArr = await prioritaire.onRequestPost({ request: requete(fdPrioritaire), env });
 verifier('acquéreur prioritaire : refus sans arrondissement', sansArr.status === 400 && appels.length === 0, `statut ${sansArr.status}`);
