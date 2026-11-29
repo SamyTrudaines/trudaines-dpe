@@ -290,10 +290,12 @@ export function telephoneInternational(valeur) {
  * Trace du consentement. La case cochée devient l'attribut OPT_IN, daté du
  * jour : c'est la preuve que demande le RGPD, portée par le contact lui même,
  * et l'email de notification reçu par l'agence en garde le double. Une
- * campagne ne part jamais vers un contact dont OPT_IN est faux.
+ * campagne ne part que vers un contact dont OPT_IN est vrai. Case non cochée :
+ * rien n'est écrit, sinon un tiers qui saisit l'email d'un abonné effacerait
+ * son consentement.
  */
 export function optIn(donnees) {
-  if (String(donnees.get('consentement') || '') !== 'oui') return { OPT_IN: false };
+  if (String(donnees.get('consentement') || '') !== 'oui') return {};
   return { OPT_IN: true, DATE_OPTIN: new Date().toISOString().slice(0, 10) };
 }
 
@@ -336,6 +338,13 @@ export async function enregistrerContact(env, { email, attributs = {}, listes = 
   }
   return true;
 }
+
+/**
+ * Confirmation de la lettre et du suivi de rue : modèle Brevo 35, qui ne reprend
+ * aucun champ saisi par le visiteur. Le contact n'entre dans la liste, avec
+ * OPT_IN vrai, qu'au clic sur le lien.
+ */
+export const confirmationLettre = { modele: 35, redirection: 'https://www.trudaines.com/inscription-confirmee' };
 
 /**
  * Double opt-in Brevo pour l'abonnement aux mises à jour d'un livre blanc.
@@ -381,6 +390,9 @@ export async function demanderConfirmation(env, { email, attributs = {}, listes 
     .map((liste) => parseInt(liste, 10))
     .filter((identifiant) => Number.isInteger(identifiant) && identifiant > 0);
   if (!includeListIds.length) throw new Error('Aucune liste du site pour le double opt-in');
+  // L'email de confirmation part vers une adresse saisie par n'importe qui : mêmes garde-fous que envoyerEmail.
+  if (contenuDouteux(Object.values(attributs).join(' '))) throw new Error('Double opt-in refusé : contenu douteux');
+  if ((await compter('emails-externes', 3600)) > PLAFOND_EXTERNES_HEURE) throw new Error('Double opt-in refusé : plafond horaire atteint');
 
   const envoyer = (retenus) =>
     fetch(`${API}/contacts/doubleOptinConfirmation`, {

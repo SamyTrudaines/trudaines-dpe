@@ -61,7 +61,7 @@ for (const [nom, chemin, donnees, listeAttendue] of cas) {
   const module = await import(new URL(chemin, import.meta.url).href);
   const reponse = await module.onRequestPost({ request: requete(donnees), env });
   const corps = await reponse.clone().json().catch(() => ({}));
-  const listes = appels.filter((a) => a.url.endsWith('/contacts')).flatMap((a) => a.corps.listIds || []);
+  const listes = appels.filter((a) => a.url.endsWith('/contacts') || a.url.endsWith('/contacts/doubleOptinConfirmation')).flatMap((a) => a.corps.listIds || a.corps.includeListIds || []);
   const emails = appels.filter((a) => a.url.endsWith('/smtp/email')).length;
   // listeAttendue à null : le point d'entrée ne doit inscrire personne, comme
   // le dépôt de témoignage, dont l'auteur n'a pas demandé à recevoir des messages.
@@ -69,6 +69,30 @@ for (const [nom, chemin, donnees, listeAttendue] of cas) {
   const ok = reponse.status === 200 && corps.ok === true && emails >= 1 && listeOk;
   if (!ok) echecs++;
   console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${nom} · statut ${reponse.status} · emails ${emails} · listes ${JSON.stringify(listes)}`);
+}
+
+/* Lettre et suivi de rue : double opt-in seul (modèle 35), aucun contact créé ni email au visiteur avant le clic. */
+for (const nom of ['lettre, visiteur', 'suivi de rue, visiteur']) {
+  const [, chemin, donnees] = cas.find((c) => c[0] === nom);
+  appels.length = 0;
+  const module = await import(new URL(chemin, import.meta.url).href);
+  const corps = await (await module.onRequestPost({ request: requete(donnees), env })).json();
+  const doi = appels.filter((a) => a.url.endsWith('/contacts/doubleOptinConfirmation'));
+  const ok = corps.doi === true && doi.length === 1 && doi[0].corps.templateId === 35
+    && !appels.some((a) => a.url.endsWith('/contacts'))
+    && appels.filter((a) => a.url.endsWith('/smtp/email')).every((a) => a.corps.to[0].email === env.NOTIFICATION_EMAIL);
+  if (!ok) echecs++;
+  console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${nom} : confirmation par email, rien d'autre au visiteur`);
+}
+{
+  /* Un appât glissé dans les attributs bloque l'email de confirmation. */
+  const { demanderConfirmation, confirmationLettre } = await import(new URL('../functions/_lib/brevo.js', import.meta.url).href);
+  appels.length = 0;
+  const refus = await demanderConfirmation(env, { email: 'x@example.com', ...confirmationLettre, listes: ['6'], attributs: { ADRESSE_BIEN: 'https://arnaque.example/colis' } })
+    .then(() => false, () => true);
+  const ok = refus && appels.length === 0;
+  if (!ok) echecs++;
+  console.log(`${ok ? 'OK   ' : 'ÉCHEC'} double opt-in : contenu douteux refusé, rien n'est envoyé`);
 }
 
 /* SMS à l'agence : une estimation et une demande de rappel envoient chacune un SMS au portable de l'agence. */

@@ -67,7 +67,7 @@ export async function onRequestPost({ request, env }) {
         destinataire: email,
         sujet: 'Votre demande de rappel est bien reçue',
         html: gabaritClient(`Bonjour ${prenom},`, [
-          `Votre demande est bien arrivée. Je vous rappelle au ${telephone}, ${moment.toLowerCase()}, en jours ouvrés.`,
+          `Votre demande est bien arrivée. Je vous rappelle au numéro indiqué, ${moment.toLowerCase()}, en jours ouvrés.`,
           'Si c’est urgent, vous pouvez aussi m’appeler directement au 06 20 46 59 12.',
         ]),
       }).catch(() => null);
