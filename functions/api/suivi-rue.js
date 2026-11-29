@@ -1,5 +1,5 @@
 import {
-  reponse, suspect, emailValide, envoyerEmail, embaser, liste, gabaritNotification, gabaritClient, borner,
+  reponse, suspect, emailValide, envoyerEmail, demanderConfirmation, confirmationLettre, liste, gabaritNotification, borner,
 } from '../_lib/brevo.js';
 
 /**
@@ -8,8 +8,9 @@ import {
  * Un seul champ, l'email : le visiteur venu lire le prix de sa rue reçoit les
  * ventes signées à chaque parution de la base (avril, octobre). S'il coche
  * « propriétaire dans cette rue », c'est un vendeur de demain : la notification
- * le dit, et le contact entre dans la liste des vendeurs. L'inscription est le
- * but même du formulaire, d'où OPT_IN à vrai et la date du jour.
+ * le dit, et le contact entre dans la liste des vendeurs. Double opt-in (modèle
+ * confirmationLettre) : n'importe qui peut saisir n'importe quelle adresse, le
+ * contact n'entre donc dans la liste, avec OPT_IN vrai, qu'au clic de confirmation.
  */
 export async function onRequestPost({ request, env }) {
   try {
@@ -24,6 +25,24 @@ export async function onRequestPost({ request, env }) {
     }
     const proprietaire = valeur('proprietaire') === 'oui';
 
+    let confirmation = 'envoyée';
+    try {
+      await demanderConfirmation(env, {
+        email,
+        ...confirmationLettre,
+        listes: liste(env, proprietaire ? 'vendeurs' : 'telechargements'),
+        attributs: {
+          ORIGINE: 'Suivi de rue',
+          ADRESSE_BIEN: rue,
+          OPT_IN: true,
+          DATE_OPTIN: new Date().toISOString().slice(0, 10),
+        },
+      });
+    } catch (erreur) {
+      console.error('api/suivi-rue : demande de confirmation échouée', erreur);
+      confirmation = 'échouée';
+    }
+
     await envoyerEmail(env, {
       sujet: `Suivi de rue · ${rue}${proprietaire ? ' · propriétaire' : ''}`,
       html: gabaritNotification(proprietaire ? 'Un propriétaire suit les prix de sa rue' : 'Un visiteur suit les prix d’une rue', [
@@ -31,32 +50,14 @@ export async function onRequestPost({ request, env }) {
         ['Rue', rue],
         ['Propriétaire dans la rue', proprietaire ? 'Oui' : 'Non précisé'],
         ['Page d’origine', valeur('origine')],
+        ['Inscription', confirmation === 'envoyée'
+          ? 'En attente du clic de confirmation (double opt-in)'
+          : 'L’email de confirmation n’a pas pu partir : voir les journaux de la fonction'],
       ]),
       repondreA: email,
     });
 
-    await embaser(env, {
-      email,
-      attributs: {
-        ORIGINE: 'Suivi de rue',
-        ADRESSE_BIEN: rue,
-        OPT_IN: true,
-        DATE_OPTIN: new Date().toISOString().slice(0, 10),
-      },
-      listes: liste(env, proprietaire ? 'vendeurs' : 'telechargements'),
-    });
-
-    await envoyerEmail(env, {
-      destinataire: email,
-      sujet: `Les ventes signées ${rue}, à chaque parution`,
-      html: gabaritClient('Bonjour,', [
-        `C’est noté : vous recevrez les ventes d’appartements signées ${rue} à chaque parution de la base des valeurs foncières, en avril et en octobre.`,
-        'Pour connaître la valeur de votre appartement sans attendre, l’estimation en ligne prend moins d’une minute : https://www.trudaines.com/estimation',
-        'Un lien de désinscription figure dans chaque envoi.',
-      ]),
-    }).catch(() => null);
-
-    return reponse(request, { ok: true, message: 'Suivi enregistré' });
+    return reponse(request, { ok: true, message: 'Suivi enregistré', complements: confirmation === 'envoyée' ? { doi: true } : {} });
   } catch (erreur) {
     console.error('api/suivi-rue', erreur);
     return reponse(request, { ok: false, message: 'L’envoi a échoué. Réessayez dans un instant.' }, 500);

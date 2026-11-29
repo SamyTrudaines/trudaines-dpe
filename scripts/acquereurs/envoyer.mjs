@@ -204,6 +204,7 @@ for (const bien of biens) {
     continue;
   }
 
+  let partis = 0;
   for (const c of retenus) {
     const prenom = c.attributes?.PRENOM || '';
     try {
@@ -211,9 +212,11 @@ for (const bien of biens) {
       const envoyes = [...String(c.attributes?.BIENS_ENVOYES || '').split(',').filter(Boolean), bien.reference].join(',');
       await brevo('PUT', `/contacts/${encodeURIComponent(c.email)}`, { attributes: { BIENS_ENVOYES: envoyes } });
       c.attributes.BIENS_ENVOYES = envoyes;
-      console.log(`Envoyé : ${c.email}`);
+      partis++;
     } catch (erreur) {
-      console.error(`Échec pour ${c.email} : ${erreur.message}`);
+      // Le journal d'Actions est public : ni adresse ni réponse de Brevo, qui la répète.
+      console.error(`Échec d'un envoi : ${erreur.name}`);
     }
   }
+  console.log(`${bien.reference} : ${partis}/${retenus.length} envoyé(s).`);
 }

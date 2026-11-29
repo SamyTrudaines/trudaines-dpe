@@ -115,6 +115,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 
 - Suivi de rue : formulaire d'un champ (`SuiviRue`, `functions/api/suivi-rue.js`) sur /prix-immobilier/<slug>, email
   seul, case « propriétaire » qui envoie le contact dans la liste vendeurs (sinon téléchargements) ; Samy prévenu par email.
+  Suivi de rue et lettre passent par le double opt-in (`confirmationLettre`, modèle Brevo 35, page /inscription-confirmee) :
+  le contact n'entre dans la liste qu'au clic. Aucun email à un visiteur ne reprend un texte qu'il a saisi.
 - Avis Google : `site.avis.google` (nombre affiché sur la fiche, relevé à la main, 99 en novembre 2026) sert à l'accueil, à /avis,
   aux blocs agence et à llms.txt ; le total de /avis reste calculé sur les fiches importées. Horaires : `site.horaires`
   (19 h 30 en semaine), la fiche Google doit dire la même chose.

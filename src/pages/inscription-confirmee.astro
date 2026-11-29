@@ -1,0 +1,24 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout
+  titre="Ventes signées, inscription confirmée | Trudaines"
+  description="Votre inscription aux ventes signées des quartiers de l'agence Trudaines est confirmée."
+  noindex={true}
+  cta={false}
+>
+  <section class="section pt-20">
+    <div class="conteneur-texte text-center">
+      <p class="surtitre">Inscription confirmée</p>
+      <h1 class="titre-1 mt-6">Merci, c'est confirmé</h1>
+      <p class="chapo mt-8">
+        Vous recevrez les ventes signées à chaque parution, et rien d'autre. Chaque message porte un lien de
+        désinscription en un clic.
+      </p>
+      <div class="mt-12 flex flex-col justify-center gap-4 sm:flex-row">
+        <a href="/estimation" class="bouton">Estimer votre appartement</a>
+        <a href="/prix-immobilier" class="bouton bouton-secondaire">Le prix de votre rue</a>
+      </div>
+    </div>
+  </section>
+</Layout>

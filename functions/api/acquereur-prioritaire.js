@@ -42,9 +42,38 @@ export async function onRequestPost({ request, env }) {
     const pieces = chiffres('pieces');
     const entree = /^\d{4}-\d{2}-\d{2}$/.test(valeur('entree')) ? valeur('entree') : '';
 
+    // Un refus (plafond horaire, contenu douteux, Brevo en panne) ne doit pas faire échouer la demande : Samy a la notification.
+    let confirmation = 'envoyée';
+    try {
+      await demanderConfirmation(env, {
+        email,
+        modele: acquereurs.modeleConfirmation,
+        redirection: acquereurs.redirection,
+        listes: [acquereurs.liste],
+        attributs: {
+          PRENOM: prenom,
+          NOM: nom,
+          SMS: telephoneInternational(valeur('telephone')),
+          TYPE: 'acquéreur',
+          ARRONDISSEMENTS: arrondissements.join(','),
+          BUDGET_MAX: budget,
+          SURFACE_MIN: surface,
+          PIECES_MIN: pieces,
+          FINANCEMENT: financement,
+          DATE_ENTREE: entree,
+          ORIGINE: 'Acquéreurs prioritaires',
+          OPT_IN: true,
+          DATE_OPTIN: new Date().toISOString().slice(0, 10),
+        },
+      });
+    } catch (erreur) {
+      console.error('api/acquereur-prioritaire : demande de confirmation échouée', erreur);
+      confirmation = 'échouée';
+    }
+
     await envoyerEmail(env, {
       sujet: `Acquéreur prioritaire · ${[prenom, nom].filter(Boolean).join(' ')} · ${milliers(budget)} €`,
-      html: gabaritNotification('Acquéreur prioritaire, confirmation envoyée', [
+      html: gabaritNotification(`Acquéreur prioritaire, confirmation ${confirmation}`, [
         ['Prénom', prenom],
         ['Nom', nom],
         ['Email', email],
@@ -56,38 +85,18 @@ export async function onRequestPost({ request, env }) {
         ['Financement', financement],
         ['Date d’entrée souhaitée', entree],
         ['Précisions', borner(String(donnees.get('precisions') || '').trim(), 1500)],
-        ['Statut', 'En attente du clic de confirmation : aucun bien ne lui sera envoyé avant.'],
+        ['Statut', confirmation === 'envoyée'
+          ? 'En attente du clic de confirmation : aucun bien ne lui sera envoyé avant.'
+          : 'L’email de confirmation n’a pas pu partir : le rappeler pour l’inscrire.'],
       ]),
       repondreA: email,
-    });
-
-    await demanderConfirmation(env, {
-      email,
-      modele: acquereurs.modeleConfirmation,
-      redirection: acquereurs.redirection,
-      listes: [acquereurs.liste],
-      attributs: {
-        PRENOM: prenom,
-        NOM: nom,
-        SMS: telephoneInternational(valeur('telephone')),
-        TYPE: 'acquéreur',
-        ARRONDISSEMENTS: arrondissements.join(','),
-        BUDGET_MAX: budget,
-        SURFACE_MIN: surface,
-        PIECES_MIN: pieces,
-        FINANCEMENT: financement,
-        DATE_ENTREE: entree,
-        ORIGINE: 'Acquéreurs prioritaires',
-        OPT_IN: true,
-        DATE_OPTIN: new Date().toISOString().slice(0, 10),
-      },
     });
 
     return reponse(request, {
       ok: true,
       message: 'Confirmation envoyée',
       redirection: '/acquereurs-prioritaires/merci',
-      complements: { doi: true },
+      complements: confirmation === 'envoyée' ? { doi: true } : {},
     });
   } catch (erreur) {
     console.error('api/acquereur-prioritaire', erreur);
