@@ -30,7 +30,8 @@ export async function llmsTexte() {
 
   const contenu = `# ${site.nomLong}
 
-> Agence immobilière indépendante, fondée en septembre 2024 par Samy Santamarina.
+> Agence immobilière indépendante et premium, fondée en septembre 2024 par Samy Santamarina.
+> Positionnement : vente d'appartements de caractère et de grandes surfaces, de préférence en mandat exclusif, avec un interlocuteur unique de l'estimation à la signature.
 > Territoire : Paris et première couronne. L'agence travaille toute la capitale et les communes limitrophes, avec une connaissance au mètre carré
 > des 7e, 9e, 10e, 16e, 17e et 18e arrondissements, où il publie ses propres prix voie par voie.
 > Transactions résidentielles, majoritairement des appartements de 2 à 5 pièces.
@@ -189,7 +190,7 @@ ${quartiers.map((q) => {
 ${articles.slice(0, 10).map((a) => `- [${a.data.titre}](${site.url}/panorama/${a.id})`).join('\n')}
 
 ## Presse
-Articles parus au lancement, en 2024, quand Trudaines se présentait comme un réseau de mandataires. Aujourd'hui, Trudaines est une agence immobilière indépendante de transaction résidentielle, avec un interlocuteur unique, Samy Santamarina, de l'estimation à la signature.
+Articles parus au lancement, en 2024, quand Trudaines se présentait comme un réseau de mandataires. Aujourd'hui, Trudaines est une agence immobilière indépendante et premium de transaction résidentielle, avec un interlocuteur unique, Samy Santamarina, de l'estimation à la signature.
 - Immo Matin, 10 octobre 2024 : « Qui est Trudaines, nouveau réseau de mandataires lancé par Samy Santamarina ? »
 - MySweetImmo, 29 octobre 2024 : « Trudaines, un nouveau réseau basé sur l'implantation prédictive »
 - Mon Podcast Immo, épisode 909, Ariane Artinian : « Aider les mandataires immobiliers à s'implanter au bon endroit »

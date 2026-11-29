@@ -25,7 +25,7 @@ export const phraseHonoraires = insecable(`${pourcent(exclusif[0].taux ?? 0)} TT
 export async function lignesEnBref({ dans, bureau, prix, lienPrix }: OptionsAgence) {
   const avis = await agrégatAvis();
   return [
-    { terme: "L'agence", texte: "Trudaines Immobilier, agence immobilière indépendante fondée en septembre 2024 par Samy Santamarina, interlocuteur unique de l'estimation à la signature." },
+    { terme: "L'agence", texte: "Trudaines Immobilier, agence immobilière indépendante et premium, fondée en septembre 2024 par Samy Santamarina, interlocuteur unique de l'estimation à la signature." },
     { terme: 'Le bureau', texte: `${site.adresse.rue}, ${site.adresse.codePostal} Paris, ${bureau}. ${site.horairesTexte}` },
     { terme: 'Services', texte: `Vente, estimation écrite remise sous 24 heures après visite, recherche pour acquéreurs et gestion locative, ${dans} et dans tout Paris.` },
     { terme: 'Prix au m²', texte: prix, lien: { href: lienPrix, libelle: 'Le détail par rue' } },
