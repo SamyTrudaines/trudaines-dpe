@@ -229,7 +229,7 @@ export const agencesLocales: AgenceLocale[] = [
       {
         question: 'Quelle agence immobilière choisir pour vendre dans le 9e nord ?',
         reponse:
-          "Celle qui vous montre les ventes signées de votre rue avant de parler de prix, et qui connaît les deux côtés du boulevard de Rochechouart. Trudaines est une agence indépendante dont le territoire est l'avenue Trudaine : elle publie le prix au mètre carré de chaque rue du secteur, d'après les ventes enregistrées devant notaire, et un seul interlocuteur, Samy Santamarina, suit la vente de l'estimation à la signature.",
+          "Celle qui vous montre les ventes signées de votre rue avant de parler de prix, et qui connaît les deux côtés du boulevard de Rochechouart. Trudaines est une agence indépendante et premium dont le territoire est l'avenue Trudaine : elle publie le prix au mètre carré de chaque rue du secteur, d'après les ventes enregistrées devant notaire, et un seul interlocuteur, Samy Santamarina, suit la vente de l'estimation à la signature.",
       },
       {
         question: "Comment faire estimer mon appartement près de l'avenue Trudaine ?",
