@@ -30,14 +30,25 @@ const enBref = await lignesEnBref({ dans: 'dans le 9e arrondissement', bureau, p
 const locales = agencesLocales.filter((l) => l.codePostal === '75009');
 const faq = [
   { question: 'Quel est le prix au mètre carré dans le 9e arrondissement ?', reponse: `${prixPhrase} L'écart d'une rue à l'autre est large : nous publions le prix de chaque voie de l'arrondissement.` },
-  { question: 'Quels quartiers du 9e couvrez-vous ?', reponse: "Le 9e nord : Saint-Georges et la Nouvelle Athènes, l'avenue Trudaine, Martyrs et Lorette, Clichy et la Trinité, Rochechouart. Pour un bien ailleurs dans l'arrondissement, nous prenons le rendez-vous avec la même méthode." },
+  { question: 'Quels quartiers du 9e couvrez-vous ?', reponse: "Le 9e nord : l'avenue Trudaine, Rochechouart et Condorcet en premier, puis Martyrs et Lorette, Saint-Georges et la Nouvelle Athènes, Clichy et la Trinité. Pour un bien ailleurs dans l'arrondissement, nous prenons le rendez-vous avec la même méthode." },
+  { question: "Qu'appelez-vous un accompagnement personnalisé ?", reponse: "Un seul interlocuteur du premier au dernier jour : Samy Santamarina, fondateur de l'agence, estime votre appartement, vous remet l'avis de valeur écrit sous 24 heures, fait visiter, négocie et vous accompagne chez le notaire. Vous recevez un compte rendu écrit après chaque visite." },
+  { question: 'Vendez-vous des appartements familiaux de trois pièces et plus ?', reponse: "C'est notre cœur de métier dans le 9e nord. Les acheteurs de grandes surfaces comparent l'étage, la lumière, le calme de la cour, la copropriété et les écoles : nous préparons la présentation et le dossier pour répondre à ces questions avant la première visite, avec les ventes signées de votre rue pour justifier le prix." },
+  { question: 'Mon appartement est à rénover : comment le vendre au bon prix ?', reponse: "Sans tout refaire. Nous réparons avec votre accord ce qui se voit, puis nous donnons à l'acheteur les devis et les plans de nos artisans du patrimoine (parqueteurs, artisans des moulures, fumistes). Il achète un projet chiffré, pas un chantier inconnu." },
+  { question: 'Mon appartement sera-t-il vu par des acheteurs étrangers ?', reponse: "Oui. L'annonce est traduite et diffusée le même jour sur les sites du luxe (Belles Demeures, Lux Résidence, JamesEdition, LuxuryEstate) et sur Properstar, qui la relaie sur plus de 100 portails partenaires dans plus de 60 pays (Properstar, juin 2021)." },
   ...faqAgence({ dans: 'dans le 9e arrondissement', bureau }),
 ];
 
 const services = [
   { titre: 'Vente et mandat', texte: "Mise en marché complète : avis de valeur écrit, photographies, diffusion, visites qualifiées, négociation et suivi jusqu'à l'acte.", href: '/vendre' },
   { titre: 'Estimation', texte: "Un avis de valeur documenté sous 24 heures après la visite, gratuit et sans engagement.", href: '/estimation/paris-9' },
-  { titre: 'Recherche pour acquéreur', texte: "Mandat de recherche pour les acheteurs qui veulent accéder aux biens avant leur diffusion publique.", href: '/chasse' },
+  { titre: 'Préparation clé en main', texte: "Parqueteurs, artisans des moulures, fumistes : ce qui se voit est remis en état avant les photos, sur devis et avec votre accord.", href: '/panorama/renovation-premium-vendre-appartement-exception-paris-9-montmartre' },
+];
+const engagements = [
+  { titre: 'Un seul interlocuteur, le fondateur', texte: "La personne qui estime votre appartement est celle qui fait visiter, négocie et vous accompagne chez le notaire. Un compte rendu écrit après chaque visite.", href: '/samy-santamarina', lien: 'Qui est Samy Santamarina' },
+  { titre: 'Un prix argumenté rue par rue, sous 24 heures', texte: "Un avis de valeur écrit, appuyé sur les ventes signées de votre rue, remis le lendemain de la visite. Un prix que l'on peut défendre devant l'acheteur qui négocie.", href: '/estimation/paris-9', lien: 'Demander mon avis de valeur' },
+  { titre: "Des acheteurs en France, dans le luxe et à l'étranger", texte: "Votre annonce part le même jour sur vingt-quatre supports : grands portails, sites du luxe et Properstar, qui la relaie dans plus de 60 pays. Annonces traduites.", href: '/panorama/diffusion-annonce-portails-france-international-luxe', lien: 'Où votre annonce est vue' },
+  { titre: 'Appartements familiaux et biens à rénover, préparés clé en main', texte: "Pour un trois ou quatre pièces, une présentation qui répond aux questions des familles. Pour un bien à rénover, les devis et plans de nos artisans du patrimoine pour montrer son potentiel.", href: '/panorama/appartement-familial-4-5-pieces-trudaine-martyrs-montmartre', lien: 'Vendre un appartement familial dans le 9e nord' },
+  { titre: 'Un mandat exclusif, avec nos engagements par écrit', texte: "Un seul prix affiché partout, toutes les offres comparées par écrit, des acheteurs vérifiés avant la visite. Exemple : rue Turgot, un quatrième étage sans ascenseur, rénové, de 89 m², vendu 900 000 € en exclusivité.", href: '/mandat-exclusif', lien: 'Le mandat exclusif Trudaines' },
 ];
 ---
 <Layout
@@ -46,9 +57,10 @@ const services = [
   filAriane={[{ nom: 'Agence immobilière Paris 9e' }]}
   donnees={[faqEnDonnees(faq)]}
   ancreEstimation="/estimation/paris-9#estimation-paris-9"
+  alternatives={[{ langue: 'fr', href: '/agence-immobiliere-paris-9' }, { langue: 'en', href: '/en/real-estate-agency-paris-9' }, { langue: 'x-default', href: '/agence-immobiliere-paris-9' }]}
 >
   <BlocAgence
-    h1="Agence immobilière à Paris 9e, du côté nord de l'arrondissement"
+    h1="Agence immobilière premium à Paris 9e : Trudaine, Rochechouart, Martyrs"
     intro={secteur.introAgence}
     secteurNom="le 9e arrondissement"
     hrefEstimation="/estimation/paris-9"
@@ -57,6 +69,26 @@ const services = [
   >
     <EnBref titre="Trudaines dans le 9e, en bref" lignes={enBref} />
   </BlocAgence>
+
+  <section class="section filet" aria-labelledby="obtenez-9">
+    <div class="conteneur">
+      <h2 id="obtenez-9" class="titre-2">Ce que vous obtenez en vendant avec Trudaines</h2>
+      <p class="mt-6 max-w-3xl text-[color:var(--color-ardoise)]">
+        La diffusion d'une maison de prestige, sans que votre dossier passe de main en main. Cinq engagements, chacun
+        vérifiable.
+      </p>
+      <div class="mt-12 grid gap-10 md:grid-cols-2">
+        {engagements.map((e) => (
+          <div class="bloc">
+            <h3 class="titre-3">{e.titre}</h3>
+            <p class="mt-4 text-[color:var(--color-ardoise)]">{e.texte}</p>
+            {e.href && <p class="mt-4"><a href={e.href} class="lien-souligne">{e.lien}</a></p>}
+          </div>
+        ))}
+      </div>
+      <p class="mt-12 text-sm"><a href="/en/real-estate-agency-paris-9" hreflang="en" lang="en" class="lien-souligne">Selling in Paris 9th: read this page in English</a></p>
+    </div>
+  </section>
 
   <section class="section filet" aria-labelledby="secteurs-9">
     <div class="conteneur">
