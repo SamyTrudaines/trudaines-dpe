@@ -40,9 +40,13 @@ interface Props {
   filArianeLarge?: boolean;
   /** Fil d'Ariane masqué sur téléphone, où chaque ligne repousse le formulaire sous le pli. Les données structurées restent. */
   filArianeMasqueMobile?: boolean;
+  /** Langue de la page (attribut lang), le français par défaut. */
+  langue?: string;
+  /** Versions de la même page dans d'autres langues, déclarées en hreflang. */
+  alternatives?: { langue: string; href: string }[];
 }
 
-const { titre, description, image, type = 'website', noindex = false, filAriane = [], donnees = [], cta = true, ctaProps = {}, ancreEstimation, evtEstimation, messageWhatsapp, enteteSurPhoto = false, barreAction, filArianeLarge = false, filArianeMasqueMobile = false } = Astro.props;
+const { titre, description, image, type = 'website', noindex = false, filAriane = [], donnees = [], cta = true, ctaProps = {}, ancreEstimation, evtEstimation, messageWhatsapp, enteteSurPhoto = false, barreAction, filArianeLarge = false, filArianeMasqueMobile = false, langue = 'fr', alternatives = [] } = Astro.props;
 
 /*
  * Note et volume repris des avis publiés sur /avis, et de rien d'autre :
@@ -155,7 +159,7 @@ const agence = {
 };
 ---
 <!doctype html>
-<html lang="fr">
+<html lang={langue}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -170,6 +174,7 @@ const agence = {
     <link rel="preload" href="/fonts/libre-baskerville-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#ffffff" />
+    {alternatives.map((a) => <link rel="alternate" hreflang={a.langue} href={new URL(a.href, site.url).href} />)}
     <Seo titre={titre} description={description} image={image} type={type} noindex={noindex} />
     <script type="application/ld+json" set:html={JSON.stringify(agence)} is:inline />
     {donnees.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} is:inline />)}

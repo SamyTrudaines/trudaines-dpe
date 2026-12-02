@@ -53,14 +53,14 @@ export const secteurs: Secteur[] = [
     titre: 'Estimation appartement Paris 9, estimation immobilière gratuite | Trudaines',
     description:
       "Estimation immobilière gratuite à Paris 9e : visite, ventes signées de votre rue, avis de valeur écrit sous 24 heures.",
-    titreAgence: 'Agence immobilière Paris 9e nord, Trudaine | Trudaines',
+    titreAgence: 'Agence immobilière premium Paris 9e, Trudaine | Trudaines',
     descriptionAgence:
-      "Agence immobilière du 9e nord : Trudaine, Martyrs, Saint-Georges, Nouvelle Athènes. Vente d'appartements, prix rue par rue.",
+      "Agence immobilière indépendante et premium du 9e nord : Trudaine, Rochechouart, Condorcet, Martyrs. Appartements familiaux et biens à rénover, accompagnement personnalisé clé en main.",
     hrefAgence: '/agence-immobiliere-paris-9',
     intro:
       "Le 9e nord se lit rue par rue. Un deux-pièces sur Trudaine ne se vend pas au prix d'un deux-pièces équivalent situé à deux cents mètres, sur Rochechouart. Notre estimation croise les ventes réellement signées dans votre rue, les biens actuellement en concurrence et ce que la visite nous apprend de votre appartement.",
     introAgence:
-      "Nous travaillons le 9e nord depuis notre bureau du 18e, à dix minutes à pied. Ce périmètre réduit est un choix : il nous permet de connaître les immeubles, les syndics, les acheteurs en recherche active et les niveaux de prix qui passent aujourd'hui.",
+      "Trudaines est une agence immobilière indépendante et premium. Nous vendons les appartements de caractère du 9e nord, de l'avenue Trudaine à la rue des Martyrs, avec un seul interlocuteur, le fondateur, de l'avis de valeur écrit sous 24 heures jusqu'à la signature. Ce périmètre réduit est un choix : il nous permet de connaître les immeubles, les syndics, les acheteurs en recherche active et les niveaux de prix qui passent aujourd'hui.",
     quartiers: ['trudaine-maubeuge', 'martyrs-lorette', 'clichy-trinite'],
     prixMoyen: '10 900 € le m², prix médian',
     fourchette:
