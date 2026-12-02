@@ -373,8 +373,8 @@ const agregatAvisFiche = await agrégatAvis();
   )}
   <AlerteExpress
     id="alerte-fiche"
-    titre={archive ? 'Le prochain partira peut-être avant les portails' : 'Pas tout à fait celui-ci ? Recevez les prochains en premier'}
-    texte="Chaque nouveau bien est présenté d'abord à notre fichier d'acquéreurs. Trois champs, et vous en faites partie."
+    titre={archive ? 'Recevez nos prochains biens' : 'Pas tout à fait celui-ci ? Recevez les prochains en premier'}
+    texte="Trois champs, et vous recevez chaque nouveau bien dès sa mise en vente."
     origine={`Fiche ${d.reference}`}
     evt={evt('alerte', archive ? 'reference' : 'fiche')}
     secteur={secteurBien}

@@ -40,11 +40,12 @@ const faq = [
   },
 ];
 
+const court = (texte: string) => texte.replace(/ TTC du prix (de vente|d'achat)/, '');
 const tableaux = [
-  { titre: 'Mandat de vente, honoraires à la charge du vendeur', lignes: honoraires.vente },
-  { titre: "Mandat de recherche, honoraires à la charge de l'acquéreur", lignes: honoraires.chasse },
-  { titre: 'Mandat de gestion, honoraires à la charge du bailleur', lignes: honoraires.gestion },
-  { titre: 'Avis de valeur pour un acte, à la charge du demandeur', lignes: honoraires.avisDeValeur },
+  { titre: 'Vendre', note: 'Honoraires maximum, en pourcentage TTC du prix de vente, à la charge du vendeur. Minimum : 9 600 € TTC.', tranche: 'Prix de vente', lignes: honoraires.vente },
+  { titre: 'Acheter (mandat de recherche)', note: "Honoraires maximum, en pourcentage TTC du prix d'achat, à la charge de l'acquéreur.", tranche: "Prix d'achat", lignes: honoraires.chasse },
+  { titre: 'Faire gérer un bien loué', note: 'Honoraires maximum, à la charge du bailleur.', tranche: '', lignes: honoraires.gestion },
+  { titre: 'Avis de valeur pour un acte', note: 'Pour une donation, une succession ou un partage.', tranche: '', lignes: honoraires.avisDeValeur },
 ];
 ---
 <Layout
@@ -56,49 +57,51 @@ const tableaux = [
   <section class="section pt-10">
     <div class="conteneur max-w-3xl">
       <p class="surtitre">Honoraires</p>
-      <h1 class="titre-1 mt-6">Nos honoraires : un plafond, pas un tarif</h1>
+      <h1 class="titre-1 mt-6">Nos honoraires</h1>
       <p class="chapo mt-8">
-        Les taux ci-dessous sont des maximums. Celui de votre mandat se fixe avec vous, après l'estimation : il peut
-        être inférieur, jamais supérieur. Rien n'est dû tant que la vente, l'achat ou la location n'est pas signé, à l'exception de l'avis de valeur établi pour un acte de donation ou de succession. L'estimation d'un bien que vous envisagez de vendre reste offerte.
+        Ce sont des maximums. L'estimation est offerte. Vous ne payez rien tant que la vente n'est pas signée.
       </p>
       {/* La réponse en une fois, calculée sur le barème : c'est elle qu'un assistant reprend. */}
       <p class="mt-6" id="reponse-courte">{reponseCourte}</p>
       <p class="mt-6 text-sm text-[color:var(--color-ardoise)]">
-        Barème maximum au sens de l'arrêté du 26 janvier 2022. En mandat exclusif, le plafond de chaque tranche baisse
-        d'un point. Le taux retenu figure en toutes lettres dans le mandat, toutes taxes comprises.
+        Barème maximum au sens de l'arrêté du 26 janvier 2022. Le taux de votre mandat y figure en toutes lettres.
       </p>
     </div>
   </section>
 
   <section class="section pt-0">
     <div class="conteneur">
-      {tableaux.map((t) => (
-        <div class="mb-16">
-          <h2 class="titre-2">{t.titre}</h2>
-          <div class="mt-8 overflow-x-auto">
-            <table class="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr class="border-b border-[color:var(--color-encre)]">
-                  <th scope="col" class="py-4 pr-6 font-semibold">Tranche</th>
-                  {t.lignes.some((l) => l.exclusif) && <th scope="col" class="py-4 pr-6 font-semibold">Mandat exclusif, au plus</th>}
-                  <th scope="col" class="py-4 pr-6 font-semibold">{t.lignes.some((l) => l.exclusif) ? 'Mandat simple, au plus' : 'Honoraires, au plus'}</th>
-                  <th scope="col" class="py-4 font-semibold">Minimum</th>
-                </tr>
-              </thead>
-              <tbody>
-                {t.lignes.map((l) => (
-                  <tr class="border-b border-[color:var(--color-trait)]">
-                    <th scope="row" class="py-4 pr-6 font-medium">{l.tranche}</th>
-                    {t.lignes.some((ligne) => ligne.exclusif) && <td class="py-4 pr-6">{l.exclusif}</td>}
-                    <td class="py-4 pr-6">{l.taux}</td>
-                    <td class="py-4 text-[color:var(--color-ardoise)]">{l.minimum ?? 'Sans minimum'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {tableaux.map((t) => {
+        const deux = t.lignes.some((l) => l.exclusif);
+        return (
+          <div class="mb-16 max-w-3xl">
+            <h2 class="titre-2">{t.titre}</h2>
+            <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">{t.note}</p>
+            <div class="mt-6 overflow-x-auto">
+              <table class="w-full border-collapse text-left">
+                {t.tranche && (
+                  <thead>
+                    <tr class="border-b border-[color:var(--color-encre)] text-sm">
+                      <th scope="col" class="py-4 pr-6 font-semibold">{t.tranche}</th>
+                      {deux && <th scope="col" class="py-4 pr-6 font-semibold">Mandat exclusif</th>}
+                      <th scope="col" class="py-4 font-semibold">{deux ? 'Mandat simple' : 'Honoraires maximum'}</th>
+                    </tr>
+                  </thead>
+                )}
+                <tbody>
+                  {t.lignes.map((l) => (
+                    <tr class="border-b border-[color:var(--color-trait)]">
+                      <th scope="row" class="py-4 pr-6 text-sm font-medium">{l.tranche}</th>
+                      {deux && <td class="py-4 pr-6 text-lg">{court(l.exclusif ?? '')}</td>}
+                      <td class={`py-4 ${t.tranche ? 'text-lg' : 'text-sm'}`}>{t.tranche ? court(l.taux) : l.taux}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       <div class="max-w-3xl border-t border-[color:var(--color-trait)] pt-8 text-sm text-[color:var(--color-ardoise)]">
         <p>

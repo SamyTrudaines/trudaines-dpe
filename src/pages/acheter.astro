@@ -91,7 +91,7 @@ const quartiers = [...new Set(biens.map((b) => b.data.quartier))].sort();
           </select>
         </div>
       </form>
-      <p class="mt-6 text-sm text-[color:var(--color-ardoise)]" data-compte-biens>{biens.length} biens</p>
+      <p class="sr-only" data-compte-biens>{biens.length} biens</p>
     </div>
   </section>
   )}
@@ -168,10 +168,9 @@ const quartiers = [...new Set(biens.map((b) => b.data.quartier))].sort();
   <section class="section filet">
     <div class="conteneur grid gap-16 lg:grid-cols-[1fr_1fr] lg:items-start">
       <div class="colonne-suit">
-        <h2 class="titre-2">Acheter avant tout le monde</h2>
+        <h2 class="titre-2">Recevez nos nouveaux biens</h2>
         <p class="chapo mt-6">
-          Les biens que nous rentrons sont présentés d'abord à notre fichier d'acquéreurs. C'est souvent là que se
-          traitent les meilleures affaires, sans surenchère et sans visite groupée.
+          Dites-nous ce que vous cherchez. Vous recevez chaque nouveau bien dès sa mise en vente.
         </p>
         <p class="mt-6 text-sm text-[color:var(--color-ardoise)]">
           Vous cherchez un bien précis et vous ne le trouvez pas ?

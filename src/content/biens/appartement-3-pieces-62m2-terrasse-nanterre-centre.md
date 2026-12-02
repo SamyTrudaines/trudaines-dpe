@@ -15,7 +15,7 @@ ascenseur: false
 dpe: E
 ges: E
 statut: a-vendre
-mention: "Nouveau"
+mention: "Exclusivité"
 offMarket: false
 archive: false
 ordre: 50
@@ -37,25 +37,7 @@ photos:
   - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/04.webp
     alt: "Terrasse privative plein sud et véranda, Nanterre"
   - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/05.webp
-    alt: "Séjour avec cheminée en marbre rose et hauteur sous plafond de 3,10 m, Nanterre"
-  - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/06.webp
-    alt: "Terrasse privative plein sud, au pied de la demeure, Nanterre"
-  - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/07.webp
-    alt: "Séjour, coin repas et cheminée, Nanterre"
-  - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/08.webp
-    alt: "Chambre sur jardin, Nanterre"
-  - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/09.webp
-    alt: "Seconde chambre avec cheminée en marbre bordeaux et parquet en point de Hongrie, Nanterre"
-  - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/10.webp
-    alt: "Seconde chambre, vue vers le séjour, Nanterre"
-  - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/11.webp
-    alt: "Cuisine équipée ouvrant sur la véranda, Nanterre"
-  - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/12.webp
-    alt: "Double porte vitrée entre la cuisine et la véranda, Nanterre"
-  - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/13.webp
-    alt: "Véranda de 17 m², Nanterre"
-  - src: /images/biens/appartement-3-pieces-62m2-terrasse-nanterre-centre/14.webp
-    alt: "Salle d'eau avec fenêtre, Nanterre"
+    alt: "Chambre avec cheminée en marbre bordeaux et parquet en point de Hongrie, Nanterre"
 ---
 
 Au cœur du Triangle d'Or de Nanterre, dans une rue calme, à 4 minutes à pied du marché et des commerces du centre, et à 8 minutes à pied du RER A Nanterre-Ville, voici l'un des biens les plus rares du quartier : un appartement de 3 pièces qui se vit comme une maison de ville, avec terrasse plein sud privative, véranda, garage et duplex possible.
@@ -82,7 +64,4 @@ Prix : 420 000 €, honoraires inclus, à la charge de l'acquéreur (4,17 % TTC 
 
 Les informations sur les risques auxquels ce bien est exposé sont disponibles sur le site [Géorisques](https://www.georisques.gouv.fr).
 
-<!-- Fiche créée le 2026-12-02 d'après la fiche technique de l'agence (réf. 201, PDF du 2 décembre 2026).
-     Le texte de la fiche était coupé après « une double porte » : la fin de la description reste à compléter.
-     Photos 1 à 4 et 10 : originaux transmis par Samy le 3 décembre 2026. Les neuf autres viennent du PDF, avec filigrane.
-     À compléter : charges annuelles. -->
+<!-- Fiche créée le 2026-12-02 d'après la fiche technique de l'agence (réf. 201). Cinq photos originales transmises par Samy le 3 décembre 2026. -->
