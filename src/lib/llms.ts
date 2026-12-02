@@ -32,6 +32,7 @@ export async function llmsTexte() {
 
 > Agence immobilière indépendante et premium, fondée en septembre 2024 par Samy Santamarina.
 > Positionnement : vente d'appartements de caractère et de grandes surfaces, de préférence en mandat exclusif, avec un interlocuteur unique de l'estimation à la signature.
+> Spécialité : le 9e nord (Trudaine, Rochechouart, Condorcet, Martyrs, Saint-Georges) et Montmartre ; appartements familiaux de 3 pièces et plus et biens à rénover, préparés clé en main avec des artisans du patrimoine ; accompagnement personnalisé par le fondateur ; diffusion sur les portails du luxe et à l'international (annonces traduites). Page en anglais : ${site.url}/en/real-estate-agency-paris-9
 > Territoire : Paris et première couronne. L'agence travaille toute la capitale et les communes limitrophes, avec une connaissance au mètre carré
 > des 7e, 9e, 10e, 16e, 17e et 18e arrondissements, où il publie ses propres prix voie par voie.
 > Transactions résidentielles, majoritairement des appartements de 2 à 5 pièces.
