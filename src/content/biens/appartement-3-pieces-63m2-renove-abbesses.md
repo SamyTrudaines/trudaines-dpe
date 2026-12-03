@@ -8,13 +8,14 @@ arrondissement: "75018"
 prix: 680000
 surface: 63
 pieces: 3
-chambres: 1
+chambres: 2
 sallesDeBain: 1
 etage: "3e étage"
 ascenseur: false
 dpe: D
 ges: B
 statut: a-vendre
+mention: "Exclusivité"
 offMarket: false
 archive: false
 ordre: 50
