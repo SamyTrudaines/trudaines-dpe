@@ -26,10 +26,16 @@ export async function onRequestPost({ request, env }) {
      * il est libre, donc il servirait d'appât dans un email signé par notre
      * domaine et adressé à une victime choisie par l'appelant.
      */
-    const titreGuide = guide
-      .split('-')
-      .join(' ')
-      .replace(/^./, (lettre) => lettre.toUpperCase());
+    const TITRES = {
+      'bien-vendre-paris-2026': 'Bien vendre à Paris en 2026',
+      'guide-prix-2026-9e-nord': 'Guide des prix 2026 du 9e nord',
+    };
+    const titreGuide =
+      TITRES[guide] ||
+      guide
+        .split('-')
+        .join(' ')
+        .replace(/^./, (lettre) => lettre.toUpperCase());
     /*
      * Le PDF est joint depuis le déploiement qui sert la page : cette adresse
      * répond toujours, prévisualisation comprise, quand SITE_URL peut désigner

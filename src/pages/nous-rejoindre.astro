@@ -2,26 +2,40 @@
 import Layout from '../layouts/Layout.astro';
 import FormulaireCandidature from '../components/FormulaireCandidature.astro';
 
-const promesses = [
-  { titre: 'Un secteur, pas un département', texte: "Vous travaillez quelques arrondissements limitrophes. Vous connaissez vos rues, vos immeubles et vos syndics au bout de six mois, pas au bout de six ans." },
-  { titre: 'Des outils qui font gagner du temps', texte: "Recherche de comparables, préparation des dossiers, suivi des acheteurs, relances : ce qui peut être automatisé l'est, pour que votre temps aille aux rendez-vous." },
-  { titre: 'Une formation au métier, pas à la prospection seule', texte: "Estimation, droit de la copropriété, diagnostics, négociation, rédaction. Vous êtes accompagné sur vos premiers mandats, en binôme sur les rendez-vous d'estimation." },
-  { titre: 'Une rémunération claire', texte: "Grille de rétrocession écrite, sans palier caché ni condition rétroactive. Nous la présentons dès le premier entretien." },
+const methode = [
+  { titre: 'Des affaires qui viennent par recommandation', texte: "Anciens clients, notaires, courtiers, gardiens d'immeuble : nos prescripteurs nous confient leurs proches. Votre temps va au conseil, pas à la prospection." },
+  { titre: 'Une clientèle haut de gamme', texte: "Appartements de caractère et grandes surfaces, vendeurs et acquéreurs français et internationaux. Ils attendent les codes d'une agence de prestige : la discrétion, la précision, la disponibilité." },
+  { titre: 'Une diffusion qui touche les acquéreurs', texte: "Chaque bien est présenté le jour même sur nos supports, en France et à l'étranger, et proposé à notre fichier d'acquéreurs." },
+  { titre: 'Une agence et un réseau', texte: "Des bureaux, une équipe, une marque, et autour d'elle un cercle de prescripteurs qui grandit avec chaque vente." },
+];
+
+const offre = [
+  { titre: 'Un accompagnement personnel', texte: "Samy Santamarina, fondateur de l'agence, vous suit sur vos dossiers : estimation, présentation, négociation, signature. Les premiers rendez-vous se font à deux." },
+  { titre: "Une formation à l'IA", texte: "Comparables, dossiers vendeurs, comptes rendus, suivi des acquéreurs : vous apprenez à préparer en quelques minutes ce qui prenait une journée." },
+  { titre: 'Des bureaux rue Laffitte', texte: "Nous travaillons au 34 rue Laffitte, dans le 9e, chez Morning, un lieu où se retrouvent les entreprises de la proptech, à quelques rues de nos quartiers." },
+  { titre: 'Un contrat salarié', texte: "Nous proposons le statut salarié, aux profils confirmés comme aux jeunes diplômés. Votre rémunération est écrite et présentée dès le premier entretien. Une très forte production peut ensuite ouvrir le statut d'agent commercial." },
+];
+
+const parcours = [
+  { titre: "Vous venez d'une agence de prestige", texte: "Vous avez les codes du haut de gamme. Vous trouverez ici des outils que peu d'agences utilisent encore, et une marque en pleine croissance où votre travail se voit." },
+  { titre: "Vous venez d'un réseau d'agences", texte: "Vous connaissez la vente de proximité. Vous trouverez ici des biens plus importants, une clientèle plus exigeante et une méthode pour chaque étape de la vente." },
+  { titre: "Vous êtes indépendant dans un réseau", texte: "Vous savez trouver vos affaires seul. Vous trouverez ici des affaires apportées par recommandation, un bureau, une équipe et la stabilité d'un salaire." },
+  { titre: "Vous sortez d'école", texte: "Vous apprenez le métier sur de vrais dossiers dès le premier mois, salarié, accompagné et formé aux outils de l'agence." },
 ];
 ---
 <Layout
-  titre="Devenir mandataire immobilier à Paris | Nous rejoindre - Trudaines"
-  description="Devenir mandataire immobilier à Paris ou agent immobilier Paris 9e et 18e au sein de l'agence Trudaines : secteur dédié, formation, outils et rémunération claire."
+  titre="Devenir consultant immobilier à Paris | Nous rejoindre - Trudaines"
+  description="Devenir consultant immobilier à Paris chez Trudaines : clientèle haut de gamme, affaires apportées par recommandation, contrat salarié, accompagnement, formation à l'IA, bureaux rue Laffitte dans le 9e."
   filAriane={[{ nom: 'Nous rejoindre' }]}
 >
   <section class="section pt-10">
     <div class="conteneur max-w-3xl">
       <p class="surtitre">Nous rejoindre</p>
-      <h1 class="titre-1 mt-6">Devenir mandataire immobilier à Paris, autrement</h1>
+      <h1 class="titre-1 mt-6">Devenir consultant immobilier à Paris</h1>
       <p class="chapo mt-8">
-        Nous cherchons des profils qui veulent apprendre le métier en profondeur sur un territoire restreint, pas
-        courir après le volume. Que vous sortiez d'école, que vous soyez en reconversion ou déjà agent immobilier à
-        Paris, la porte d'entrée est la même : un entretien, un secteur, un accompagnement.
+        Trudaines grandit vite. Nous cherchons des profils de qualité pour accompagner cette croissance : des personnes
+        passionnées par l'immobilier, qui veulent conseiller une clientèle exigeante et faire de la technologie
+        un avantage pour elle.
       </p>
       <div class="mt-10">
         <a href="#candidature" class="bouton">Déposer ma candidature</a>
@@ -31,9 +45,48 @@ const promesses = [
 
   <section class="section filet">
     <div class="conteneur">
-      <h2 class="titre-2">Ce que nous proposons</h2>
+      <h2 class="titre-2">Notre façon de travailler</h2>
       <div class="mt-14 grid gap-12 md:grid-cols-2">
-        {promesses.map((p) => (
+        {methode.map((p) => (
+          <div class="bloc">
+            <h3 class="titre-3">{p.titre}</h3>
+            <p class="mt-4 text-[color:var(--color-ardoise)]">{p.texte}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section filet">
+    <div class="conteneur max-w-3xl">
+      <h2 class="titre-2">L'IA nous sert à être plus humains</h2>
+      <p class="mt-8 text-[color:var(--color-ardoise)]">
+        Les recherches, les dossiers et les relances se préparent en quelques minutes. Le temps gagné revient au
+        client : plus de rendez-vous, un conseil plus complet, une vision d'ensemble de son projet, du règlement de
+        copropriété aux travaux. La technologie ne remplace pas la relation. Elle lui laisse la place.
+      </p>
+    </div>
+  </section>
+
+  <section class="section filet">
+    <div class="conteneur">
+      <h2 class="titre-2">Ce que nous vous proposons</h2>
+      <div class="mt-14 grid gap-12 md:grid-cols-2">
+        {offre.map((p) => (
+          <div class="bloc">
+            <h3 class="titre-3">{p.titre}</h3>
+            <p class="mt-4 text-[color:var(--color-ardoise)]">{p.texte}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section filet">
+    <div class="conteneur">
+      <h2 class="titre-2">Selon votre parcours</h2>
+      <div class="mt-14 grid gap-12 md:grid-cols-2">
+        {parcours.map((p) => (
           <div class="bloc">
             <h3 class="titre-3">{p.titre}</h3>
             <p class="mt-4 text-[color:var(--color-ardoise)]">{p.texte}</p>
@@ -47,10 +100,10 @@ const promesses = [
     <div class="conteneur max-w-3xl">
       <h2 class="titre-2">Ce que nous attendons</h2>
       <ul class="mt-8 space-y-5 text-[color:var(--color-ardoise)]">
-        <li><strong class="text-[color:var(--color-encre)]">De l'écrit.</strong> Un compte rendu de visite mal écrit fait perdre un client. Nous accordons une vraie importance à la qualité rédactionnelle.</li>
-        <li><strong class="text-[color:var(--color-encre)]">De la rigueur.</strong> Les dossiers de copropriété, les diagnostics et les délais ne se traitent pas au dernier moment.</li>
-        <li><strong class="text-[color:var(--color-encre)]">De la présence terrain.</strong> Le travail hybride est possible sur l'administratif, jamais sur les rendez-vous.</li>
-        <li><strong class="text-[color:var(--color-encre)]">De l'honnêteté sur les prix.</strong> Nous ne recrutons pas de profils qui promettent un prix pour rentrer un mandat.</li>
+        <li><strong class="text-[color:var(--color-encre)]">L'adhésion à la marque.</strong> Trudaines a sa manière de recevoir, d'écrire et de conseiller. Vous la portez à chaque rendez-vous.</li>
+        <li><strong class="text-[color:var(--color-encre)]">La qualité de l'écrit.</strong> Un compte rendu, une annonce, un email : chaque texte engage l'agence.</li>
+        <li><strong class="text-[color:var(--color-encre)]">La rigueur.</strong> Les dossiers de copropriété, les diagnostics et les délais se préparent à l'avance.</li>
+        <li><strong class="text-[color:var(--color-encre)]">L'honnêteté sur les prix.</strong> Un mandat se rentre avec un prix juste, jamais avec une promesse.</li>
       </ul>
     </div>
   </section>
@@ -60,8 +113,8 @@ const promesses = [
       <div class="colonne-suit">
         <h2 class="titre-2">Votre candidature</h2>
         <p class="chapo mt-6">
-          CV au format PDF, quelques lignes sur votre parcours et sur le secteur qui vous intéresse. Nous lisons
-          tout et nous répondons sous une semaine, y compris quand la réponse est négative.
+          Votre CV au format PDF et quelques lignes sur votre parcours. Nous lisons chaque candidature et nous
+          répondons sous une semaine.
         </p>
       </div>
       <FormulaireCandidature />

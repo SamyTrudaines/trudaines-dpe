@@ -556,7 +556,7 @@ verifier(
   appelsConfirmation().length === 1 && demande.corps.email === 'abonne@example.com' &&
     demande.corps.templateId === 12 &&
     demande.corps.redirectionUrl === 'https://www.trudaines.com/merci-abonnement' &&
-    demande.corps.attributes.GUIDE === 'Guide prix 2026 9e nord' &&
+    demande.corps.attributes.GUIDE === 'Guide des prix 2026 du 9e nord' &&
     demande.corps.attributes.OPT_IN === true,
   demande ? JSON.stringify(demande.corps).slice(0, 160) : 'aucun appel'
 );

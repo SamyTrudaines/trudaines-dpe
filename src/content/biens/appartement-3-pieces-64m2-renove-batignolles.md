@@ -5,16 +5,17 @@ reference: "T-2627"
 quartier: "Batignolles"
 ville: "Paris"
 arrondissement: "75017"
-prix: 790000
+prix: 765000
 surface: 64
 pieces: 3
-chambres: 1
+chambres: 2
 sallesDeBain: 1
 etage: "2e étage"
 ascenseur: false
 dpe: D
 ges: B
 statut: a-vendre
+mention: "Exclusivité"
 offMarket: false
 archive: false
 ordre: 50

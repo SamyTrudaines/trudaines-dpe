@@ -106,6 +106,9 @@ export async function creerDocument(racine) {
     semi: await pdf.embedFont(lire('Montserrat-SemiBold.ttf')),
     serif: await pdf.embedFont(lire('LibreBaskerville-Regular.ttf')),
     italique: await pdf.embedFont(lire('LibreBaskerville-Italic.ttf')),
+    // Logo de la charte, tracé depuis le vectoriel (scripts/logo-png.mjs).
+    logoComplet: await pdf.embedPng(readFileSync(join(racine, 'scripts/data/logo-trudaines-complet.png'))),
+    logoMot: await pdf.embedPng(readFileSync(join(racine, 'scripts/data/logo-trudaines-mot.png'))),
   };
   return { pdf, polices };
 }
@@ -187,37 +190,17 @@ export class Composeur {
   /* --- logo -------------------------------------------------------------- */
 
   /**
-   * Logo composé en vectoriel avec la police du document : TRUD, AI en orange,
-   * NES, puis IMMOBILIER en dessous. Aucune image, donc net à toute échelle.
+   * Logo de la charte : TRUDAINES, le AI orange, puis IMMOBILIER en dessous. `taille` garde son
+   * ancien sens (corps du texte) : la largeur du logo vaut 7,7 fois cette taille. `y` est la ligne
+   * de base du mot ; avec le sous-titre, l'image descend d'autant sous cette ligne.
    */
   logo(x, y, { taille = 16, sousTitre = true } = {}) {
-    const espacement = taille * 0.24;
-    const morceaux = [
-      ['TRUD', COULEURS.encre],
-      ['AI', COULEURS.orange],
-      ['NES', COULEURS.encre],
-    ];
-    let curseur = x;
-    for (const [texte, couleur] of morceaux) {
-      this.ecrire(texte, { x: curseur, y, police: this.p.semi, taille, couleur, espacement });
-      curseur += this.p.semi.widthOfTextAtSize(texte, taille) + espacement * texte.length;
-    }
-    const largeurTotale = curseur - x - espacement;
-    if (sousTitre) {
-      const petit = taille * 0.42;
-      const espacementPetit = petit * 0.58;
-      const libelle = 'IMMOBILIER';
-      const largeurLibelle = this.largeurTexte(libelle, this.p.medium, petit, espacementPetit);
-      this.ecrire(libelle, {
-        x: x + (largeurTotale - largeurLibelle) / 2,
-        y: y - taille * 0.84,
-        police: this.p.medium,
-        taille: petit,
-        couleur: COULEURS.ardoise,
-        espacement: espacementPetit,
-      });
-    }
-    return largeurTotale;
+    const largeur = taille * 7.7;
+    const image = sousTitre ? this.p.logoComplet : this.p.logoMot;
+    const hauteur = largeur * (image.height / image.width);
+    const decalage = sousTitre ? ((120.0 - 55.7) / 563.2) * largeur : 0;
+    this.page.drawImage(image, { x, y: y - decalage, width: largeur, height: hauteur });
+    return largeur;
   }
 
   /* --- pages ------------------------------------------------------------- */
