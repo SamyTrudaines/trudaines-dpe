@@ -127,6 +127,10 @@ const faq = [
   },
 ];
 
+/* Dates de l'article, affichées sous le chapô et reprises dans le balisage. */
+const publication = '2026-10-03';
+const miseAJour = '2026-12-03';
+
 const donnees = [
   {
     '@context': 'https://schema.org',
@@ -139,15 +143,19 @@ const donnees = [
   },
   {
     '@context': 'https://schema.org',
-    '@type': 'HowTo',
-    name: 'Choisir son agence immobilière à Paris',
+    '@type': 'Article',
+    headline: 'Comment choisir son agence immobilière à Paris',
     description: 'Huit critères vérifiables pour comparer des agences immobilières parisiennes avant de signer un mandat.',
-    step: criteres.map((c) => ({ '@type': 'HowToStep', name: c.titre, text: c.demander })),
+    datePublished: publication,
+    dateModified: miseAJour,
+    author: { '@type': 'Person', '@id': `${site.url}/samy-santamarina#personne`, name: 'Samy Santamarina' },
+    publisher: { '@id': `${site.url}/#agence` },
+    mainEntityOfPage: `${site.url}/choisir-son-agence-immobiliere-paris`,
   },
 ];
 ---
 <Layout
-  titre="Choisir son agence immobilière à Paris, 9e, 18e, Montmartre | Trudaines"
+  titre="Choisir son agence immobilière à Paris, 9e, 18e, Montmartre"
   description="Huit questions à poser avant de signer un mandat à Paris 9e, 10e ou 18e, la bonne réponse attendue et le signal qui doit alerter."
   filAriane={[{ nom: 'Choisir son agence' }]}
   donnees={donnees}
@@ -165,6 +173,9 @@ const donnees = [
       <p class="mt-6 text-sm text-[color:var(--color-ardoise)]">
         Aucun concurrent n'est nommé sur cette page : un classement d'agences écrit par une agence ne serait
         pas fiable. Les critères, eux, se vérifient.
+      </p>
+      <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">
+        Par <a href="/samy-santamarina">Samy Santamarina</a>. Publié le <time datetime={publication}>3 octobre 2026</time>, mis à jour le <time datetime={miseAJour}>3 décembre 2026</time>.
       </p>
     </div>
   </section>

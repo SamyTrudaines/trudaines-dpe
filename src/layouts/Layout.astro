@@ -9,7 +9,6 @@ import Analytics from '../components/Analytics.astro';
 import FilAriane from '../components/FilAriane.astro';
 import BlocCta from '../components/BlocCta.astro';
 import { site } from '../data/site';
-import { agrégatAvis } from '../lib/avis';
 import { secteurs } from '../data/secteurs';
 import { agencesLocales } from '../data/agences-locales';
 import { getCollection } from 'astro:content';
@@ -48,11 +47,6 @@ interface Props {
 
 const { titre, description, image, type = 'website', noindex = false, filAriane = [], donnees = [], cta = true, ctaProps = {}, ancreEstimation, evtEstimation, messageWhatsapp, enteteSurPhoto = false, barreAction, filArianeLarge = false, filArianeMasqueMobile = false, langue = 'fr', alternatives = [] } = Astro.props;
 
-/*
- * Note et volume repris des avis publiés sur /avis, et de rien d'autre :
- * le visiteur comme le moteur peuvent les recompter sur la page.
- */
-const avis = await agrégatAvis();
 const quartiers = (await getCollection('quartiers')).sort((a, b) => a.data.ordre - b.data.ordre);
 
 /*
@@ -144,19 +138,28 @@ const agence = {
   /* La fiche Google relie le site à l'établissement que Google et les assistants connaissent déjà. */
   hasMap: site.reseaux.google,
   sameAs: [site.reseaux.linkedin, site.reseaux.instagram, site.reseaux.google],
-  ...(avis.notés > 0
-    ? {
-        aggregateRating: {
-          '@type': 'AggregateRating',
-          ratingValue: avis.note,
-          bestRating: 5,
-          worstRating: 1,
-          ratingCount: avis.notés,
-          reviewCount: avis.total,
-        },
-      }
-    : {}),
 };
+
+/*
+ * Fiche complète de l'agence (zone servie, horaires, identifiants) sur les pages qui la présentent ;
+ * ailleurs une fiche courte, reliée par son @id. Audit Ahrefs du 3 décembre 2026 : quinze à vingt types
+ * empilés sur chaque page. La note des avis n'est déclarée que sur /avis, où les avis sont affichés.
+ */
+const chemin = Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '').replace(/(.)\/$/, '$1') || '/';
+const agenceAffichee = ['/', '/trudaines', '/contact'].includes(chemin)
+  ? agence
+  : {
+      '@context': 'https://schema.org',
+      '@type': 'RealEstateAgent',
+      '@id': agence['@id'],
+      name: agence.name,
+      url: agence.url,
+      logo: agence.logo,
+      image: agence.image,
+      telephone: agence.telephone,
+      priceRange: agence.priceRange,
+      address: agence.address,
+    };
 ---
 <!doctype html>
 <html lang={langue}>
@@ -176,7 +179,7 @@ const agence = {
     <meta name="theme-color" content="#ffffff" />
     {alternatives.map((a) => <link rel="alternate" hreflang={a.langue} href={new URL(a.href, site.url).href} />)}
     <Seo titre={titre} description={description} image={image} type={type} noindex={noindex} />
-    <script type="application/ld+json" set:html={JSON.stringify(agence)} is:inline />
+    <script type="application/ld+json" set:html={JSON.stringify(agenceAffichee)} is:inline />
     {donnees.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} is:inline />)}
     <Analytics />
   </head>

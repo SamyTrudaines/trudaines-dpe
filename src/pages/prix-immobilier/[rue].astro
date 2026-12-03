@@ -150,7 +150,7 @@ const regard = regardsRues[rue.slug] ?? [];
     aux recherches du nom de la rue, celles d'un passant plus que d'un propriétaire. Prix médian
     ajouté : un chiffre signé se clique plus qu'une promesse.
   */ `Prix au m² ${rue.nom}, ${rue.arrondissement} : ${euros(Math.round(rue.mediane / 10) * 10)} | Trudaines`}
-  description={`Combien vaut un appartement ${rue.nom.replace(/^(Rue|Avenue|Boulevard|Place|Square|Villa|Passage|Impasse|Cité|Quai|Allée)\b/, (m) => m.toLowerCase())} ? ${euros(rue.mediane)} le m² en médiane sur ${rue.ventes} ventes signées de 2024 à mi-2026, prix par taille, estimation en ligne en une minute.`}
+  description={`Combien vaut un appartement ${rue.nom.replace(/^(Rue|Avenue|Boulevard|Place|Square|Villa|Passage|Impasse|Cité|Quai|Allée)\b/, (m) => m.toLowerCase())} ? ${euros(rue.mediane)} le m² en médiane sur ${rue.ventes} ventes signées depuis 2024, prix par taille, estimation en une minute.`}
   filAriane={quartier
     ? [{ nom: 'Quartiers', href: '/quartiers' }, { nom: quartier.data.nom, href: `/quartiers/${quartier.id}` }, { nom: rue.nom }]
     : [{ nom: 'Prix par rue', href: '/prix-immobilier' }, { nom: rue.nom }]}

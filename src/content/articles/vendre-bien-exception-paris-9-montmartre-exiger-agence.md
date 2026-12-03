@@ -5,7 +5,7 @@ image: /images/panorama/vendre-bien-exception-paris-9-montmartre-exiger-agence.w
 imageAlt: "Dernier étage d'un immeuble en pierre de taille, lucarnes et balcon filant"
 chapo: "Pour un appartement qui n'a pas de prix moyen, le choix de l'agence se joue rarement sur l'enseigne. Il se joue sur ce qu'elle prouve : les ventes qui fondent son prix, la personne qui vendra vraiment, ses honoraires à votre niveau de prix, ce que vous saurez de chaque visite. Dix exigences à poser sur la table avant de signer, et nos réponses, par écrit."
 titreSeo: "Bien d'exception Paris 9e, Montmartre : choisir son agence | Trudaines"
-descriptionSeo: "Avenue Junot, avenue Trudaine, rue des Martyrs, rue Lepic : prix signés du haut de gamme et dix exigences avant de confier un bien d'exception à une agence."
+descriptionSeo: "Avenue Junot, avenue Trudaine, rue des Martyrs, rue Lepic : prix signés du haut de gamme et dix exigences avant de choisir son agence."
 motsCles:
   - vendre bien d'exception Paris 9
   - agence immobilière de prestige Montmartre

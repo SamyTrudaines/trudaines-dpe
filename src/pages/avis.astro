@@ -13,9 +13,8 @@ const libelléSource = (source: string) =>
   source === 'google' ? 'Avis Google' : source === 'pagesjaunes' ? 'Avis Pages Jaunes' : "Avis recueilli par l'agence";
 
 /*
- * Balisage des avis cités. La note moyenne et le volume sont portés par la
- * fiche de l'agence, posée par le gabarit sur toutes les pages, et calculés sur
- * ces mêmes fiches : le visiteur peut les recompter ici.
+ * Balisage des avis cités, avec la note moyenne et le volume. Ils ne sont déclarés
+ * que sur cette page, où chaque avis est affiché : le visiteur peut les recompter.
  */
 const donnees = [
   {
@@ -24,6 +23,18 @@ const donnees = [
     '@id': `${site.url}/#agence`,
     name: site.nomLong,
     url: site.url,
+    ...(agregat.notés > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: agregat.note,
+            bestRating: 5,
+            worstRating: 1,
+            ratingCount: agregat.notés,
+            reviewCount: agregat.total,
+          },
+        }
+      : {}),
     review: commentés.slice(0, 12).map((a) => ({
       '@type': 'Review',
       author: { '@type': 'Person', name: a.data.auteur },

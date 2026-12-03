@@ -28,6 +28,8 @@ const { secteur } = Astro.props;
 /* Le prix médian dans l'extrait Google : un chiffre vérifiable fait cliquer plus qu'une promesse. */
 const chiffres = arrondissements[secteur.arrondissement];
 const tousQuartiers = await getCollection('quartiers');
+/* L'article des prix rue par rue de l'arrondissement, quand il existe : un lien entrant de plus vers lui. */
+const analyseRues = (await getCollection('articles')).find((a) => a.id === `prix-m2-rues-${secteur.slug}`);
 const quartiers = tousQuartiers
   .filter((q) => secteur.quartiers.includes(q.id))
   .sort((a, b) => a.data.ordre - b.data.ordre);
@@ -207,6 +209,12 @@ const donnees = [
             <>{i > 0 && ' · '}<a href={`/prix-immobilier/${r.slug}`} class="lien-souligne">{r.nom}</a></>
           ))}
         </p>
+        {analyseRues && (
+          <p class="mt-4 text-sm">
+            <span class="text-[color:var(--color-ardoise)]">L'analyse rue par rue : </span>
+            <a href={`/panorama/${analyseRues.id}`} class="lien-souligne">{analyseRues.data.titre}</a>
+          </p>
+        )}
       </div>
     </section>
   )}
