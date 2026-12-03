@@ -5,7 +5,7 @@ image: /images/panorama/marche-immobilier-paris-fin-octobre-2026.webp
 imageAlt: "Façade en pierre de taille et balcons filants d'un immeuble haussmannien"
 chapo: "Moins d'acheteurs en ligne, des taux qui montent, des bailleurs qui vendent, une proposition de loi sur les successions. Nous avons lu la presse de la semaine, source par source. Voici ce qu'elle dit, et ce que cela change pour vendre à Paris cet automne."
 titreSeo: "Marché immobilier Paris fin octobre 2026 : prix, taux, négociation"
-descriptionSeo: "Demande -22 % (Bien'ici), crédit à 3,73 % sur 20 ans, négociation, DPE, succession : la revue de presse immobilière de fin octobre 2026 et ce qu'elle change pour vendre à Paris."
+descriptionSeo: "Demande -22 % (Bien'ici), crédit à 3,73 % sur 20 ans, négociation, DPE : la revue de presse immobilière de fin octobre 2026 pour vendre à Paris."
 motsCles:
   - marché immobilier Paris octobre 2026
   - prix immobilier Paris 2026

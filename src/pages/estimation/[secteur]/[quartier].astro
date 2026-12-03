@@ -82,7 +82,11 @@ const reponseCourte = `${page.dans.charAt(0).toUpperCase()}${page.dans.slice(1)}
 /* Le prix au m² dans le titre : un chiffre signé se clique plus qu'un titre générique (CTR Search Console d'octobre 2026). */
 /* « Paris 9 » dans le titre : c'est ainsi que les vendeurs tapent leur recherche (Search Console). */
 const titre = page.titreSeo ?? `Estimation appartement ${secteur.nom.replace(/e$/, '')} ${page.nom} : ${medianeArrondie}/m² | Trudaines`;
-const description = `Combien vaut votre appartement ${page.dans} (${secteur.nom}) ? ${prix(Math.round(mediane / 10) * 10)} le m² sur ${nombre(ventes)} ventes signées. Estimation en ligne en une minute, avis de valeur écrit sous 24 h, offert si vous vendez.`;
+/* Sous 155 caractères : la promesse la plus longue qui tient après le prix (audit Ahrefs du 3 décembre 2026). */
+const descriptionBase = `Combien vaut votre appartement ${page.dans} (${secteur.nom}) ? ${prix(Math.round(mediane / 10) * 10)} le m² sur ${nombre(ventes)} ventes signées.`;
+const description = [' Estimation en une minute, avis écrit sous 24 h.', ' Estimation en ligne en une minute.', ' Estimation en une minute.', '']
+  .map((fin) => descriptionBase + fin)
+  .find((d) => d.length <= 155) ?? descriptionBase;
 
 /* Le prix des rues que les vendeurs tapent dans Google, chacune comparée au quartier. */
 const questionsRues = (page.ruesQuestions ?? [])

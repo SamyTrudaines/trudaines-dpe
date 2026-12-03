@@ -9,7 +9,40 @@ interface Props {
   noindex?: boolean;
 }
 
-const { titre, description, image = '/images/og-trudaines.png', type = 'website', noindex = false } = Astro.props;
+const { titre: titreDonne, description: descriptionDonnee, image = '/images/og-trudaines.png', type = 'website', noindex = false } = Astro.props;
+
+/*
+ * Longueurs affichées par Google (audit Ahrefs du 3 décembre 2026) : le titre garde son mot-clé en tête
+ * et perd sa fin, segment par segment (« | Trudaines » d'abord) ; la description est ramenée à la
+ * dernière phrase ou au dernier membre de phrase complet sous 155 caractères. Chaque page garde son texte.
+ */
+const TITRE_MAX = 65;
+const DESCRIPTION_MAX = 155;
+
+function raccourcirTitre(t: string): string {
+  let r = t.trim();
+  while (r.length > TITRE_MAX) {
+    const coupe = Math.max(r.lastIndexOf(' | '), r.lastIndexOf(' - '));
+    if (coupe <= 0) break;
+    r = r.slice(0, coupe).trim();
+  }
+  return r;
+}
+
+function raccourcirDescription(d: string): string {
+  const t = d.replace(/\s+/g, ' ').trim();
+  if (t.length <= DESCRIPTION_MAX) return t;
+  const debut = t.slice(0, DESCRIPTION_MAX + 1);
+  const phrase = Math.max(debut.lastIndexOf('. '), debut.lastIndexOf(' ? '), debut.lastIndexOf(' ! '));
+  if (phrase >= 100) return t.slice(0, phrase + (debut[phrase] === '.' ? 1 : 2)).trim();
+  const membre = debut.slice(0, DESCRIPTION_MAX).lastIndexOf(', ');
+  if (membre >= 100) return `${t.slice(0, membre)}.`;
+  const mot = debut.slice(0, DESCRIPTION_MAX - 1).lastIndexOf(' ');
+  return `${t.slice(0, mot).replace(/[\s,;:]+$/, '')}…`;
+}
+
+const titre = raccourcirTitre(titreDonne);
+const description = raccourcirDescription(descriptionDonnee);
 /*
  * Adresse canonique. La construction en fichiers nomme l'accueil index.html :
  * sans ce nettoyage, l'accueil se déclarait canonique sur /index.html alors que

@@ -56,7 +56,8 @@ const COMMUN = `${SIGNAUX}
 Allow: /
 Disallow: /admin
 Disallow: /merci
-Disallow: /api/`;
+Disallow: /api/
+Disallow: /mcp`;
 
 export const GET: APIRoute = () =>
   new Response(
