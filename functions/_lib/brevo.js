@@ -504,6 +504,9 @@ export function gabaritNotification(titre, lignes) {
 const PHOTO_SIGNATURE =
   'https://ci3.googleusercontent.com/mail-sig/AIorK4xPjfK4ishzP1FGxJT9LzP5Wca-qhajsKSTzUAYHlsl0ZY1dXY9z34lF9yPaQDO3KwMMrX7a-eoyZfC';
 
+/** Logo de la charte, tracé depuis le vectoriel (scripts/logo-png.mjs), servi par le site. */
+const LOGO_EMAIL = 'https://www.trudaines.com/images/mail/logo-trudaines-complet.png';
+
 export const SIGNATURE = `<table cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;border-collapse:collapse;color:#2d2d2d;font-family:Helvetica,Arial,sans-serif">
   <tr>
     <td style="vertical-align:top;padding:0 18px 0 0"><img src="${PHOTO_SIGNATURE}" width="92" height="96" alt="Samy Santamarina" style="display:block;border:0"></td>
@@ -511,8 +514,7 @@ export const SIGNATURE = `<table cellpadding="0" cellspacing="0" border="0" styl
       <p style="margin:0 0 2px;font-size:14px;font-weight:bold;letter-spacing:2px">SAMY SANTAMARINA</p>
       <p style="margin:0 0 10px;font-size:9px;letter-spacing:2px;color:#999999">FONDATEUR</p>
       <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.3px"><a href="tel:+33620465912" style="color:#666666;text-decoration:none">+33 6 20 46 59 12</a></p>
-      <p style="margin:0;font-size:17px;font-weight:bold;letter-spacing:5px">TRUD<span style="color:#e9a64c">AI</span>NES</p>
-      <p style="margin:0;font-size:6px;font-weight:bold;letter-spacing:7px;color:#aaaaaa">IMMOBILIER</p>
+      <img src="${LOGO_EMAIL}" width="130" alt="Trudaines Immobilier" style="display:block;border:0;width:130px;height:auto">
     </td>
   </tr>
   <tr><td colspan="2" style="padding:12px 0 0"><div style="width:320px;max-width:100%;height:1px;background:#eeeeee;font-size:0;line-height:0">&nbsp;</div></td></tr>
@@ -539,7 +541,7 @@ export function gabaritClient(titre, paragraphes) {
 
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#ffffff;font-family:Helvetica,Arial,sans-serif">
   <div style="max-width:600px;margin:0 auto;padding:40px 24px">
-    <p style="margin:0 0 8px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#5f6268">Trudaines</p>
+    <p style="margin:0 0 32px"><img src="${LOGO_EMAIL}" width="200" alt="Trudaines Immobilier" style="display:block;border:0;width:200px;height:auto"></p>
     <h1 style="margin:0 0 24px;font-family:Georgia,serif;font-size:24px;font-weight:400;color:#1d1d1b">${echapper(titre)}</h1>
     ${corps}
     ${SIGNATURE}
