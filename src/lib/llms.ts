@@ -176,7 +176,7 @@ ${situations.map((s) => `- [${s.data.question}](${site.url}/vendre/${s.id})`).jo
 - [fondateur](${site.url}/samy-santamarina)
 - [barème des honoraires](${site.url}/honoraires)
 - [retombées presse](${site.url}/presse)
-- [recrutement de mandataires](${site.url}/nous-rejoindre)
+- [recrutement de consultants immobiliers](${site.url}/nous-rejoindre)
 
 ## Quartiers couverts
 Prix médian au mètre carré des appartements vendus, puis fourchette du premier au neuvième décile, source DVF. Chaque page publie en plus le prix de chacune de ses rues.

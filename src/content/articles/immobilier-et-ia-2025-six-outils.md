@@ -13,7 +13,7 @@ L'intelligence artificielle n'est plus un gadget. En 2025, elle est le moteur de
 
 - Pourquoi l’IA est devenue incontournable en immobilier
 
-Le marché devient plus complexe, plus rapide, plus concurrentiel. Les meilleures agences et mandataires s’équipent d’IA pour :
+Le marché devient plus complexe, plus rapide, plus concurrentiel. Les meilleures agences s’équipent d’IA pour :
 
 Gagner du temps sur les tâches sans valeur ajoutée (annonces, plans, contacts)
 

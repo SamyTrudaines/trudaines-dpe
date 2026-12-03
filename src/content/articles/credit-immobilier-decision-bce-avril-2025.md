@@ -46,7 +46,7 @@ Le risque de flambée des taux est limité à court terme, selon Cafpi.
 
 La volatilité de l’OAT 10 ans incite les banques à faire preuve de prudence… mais aussi d’agressivité commerciale.
 
-Traduction : les courtiers et mandataires bien accompagnés peuvent sécuriser des conditions avantageuses dès maintenant.
+Traduction : les acquéreurs bien accompagnés par leur courtier peuvent sécuriser des conditions avantageuses dès maintenant.
 
 - Contexte politique et fiscal favorable aux acheteurs
 
