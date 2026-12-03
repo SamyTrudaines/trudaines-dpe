@@ -1,5 +1,5 @@
 ---
-titre: "Appartement 3 pièces 62 m² comme une maison, terrasse plein sud, Nanterre centre"
+titre: "Appartement 3 pièces 62 m² avec terrasse, Nanterre centre"
 accroche: "Terrasse plein sud, véranda et garage"
 reference: "T-201"
 quartier: "Triangle d'Or, centre"
@@ -20,7 +20,7 @@ offMarket: false
 archive: false
 ordre: 50
 honorairesCharge: acquéreur
-honorairesTaux: "4,17 % TTC du prix hors honoraires, soit 403 200 € hors honoraires"
+honorairesTaux: "4,17 % TTC, soit 403 200 € hors honoraires"
 taxeFonciere: 699
 depensesEnergieAnnee: "2021, 2022 et 2023"
 depensesEnergieMax: 2060

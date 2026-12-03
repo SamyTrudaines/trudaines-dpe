@@ -1467,7 +1467,8 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
 .fiche-titre { font-size: clamp(2.1rem, 1.45rem + 2.1vw, 3.4rem); max-width: 22ch; }
 .fiche-prix { display: grid; gap: 0.35rem; }
 @media (min-width: 1024px) {
-  .fiche-prix { text-align: right; }
+  /* Largeur bornée : une note de prix longue va à la ligne au lieu d'écraser le titre. */
+  .fiche-prix { text-align: right; max-width: 24rem; }
 }
 .fiche-prix-montant { font-size: clamp(1.6rem, 1.3rem + 0.9vw, 2.1rem); font-weight: 600; color: var(--color-encre); letter-spacing: 0.01em; }
 .fiche-prix-note { font-size: 0.875rem; color: var(--color-ardoise); }
