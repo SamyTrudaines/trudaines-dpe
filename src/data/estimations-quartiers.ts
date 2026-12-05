@@ -68,6 +68,8 @@ export const estimationsQuartiers: EstimationQuartier[] = [
       "La station Pont Cardinet de la ligne 14 et le parc Martin Luther King ont changé la demande sur ce secteur : des actifs qui travaillent rive gauche ou à Saint-Lazare, des familles qui veulent un parc à pied. Ils comparent votre appartement avec le neuf de Clichy Batignolles comme avec l'ancien de la rue Legendre.",
       "Notre avis de valeur tient compte de ce double marché : la qualité de l'immeuble, l'étage, l'exposition, et les ventes signées dans les rues qui entourent la vôtre.",
     ],
+    /* Rues du secteur que Search Console montre en position 5 à 9 (décembre 2026). */
+    ruesQuestions: ['rue-cardinet-17', 'rue-dulong-17'],
   },
   {
     slug: 'legendre-levis',
@@ -340,7 +342,7 @@ export const estimationsQuartiers: EstimationQuartier[] = [
       "Le square des Batignolles, le parc Martin Luther King et la ligne 14 ont renforcé la demande. Les acheteurs comparent l'ancien du village avec le neuf de Clichy Batignolles : l'état de votre appartement et de la copropriété pèse donc lourd dans le prix.",
       "Nous estimons votre appartement à partir des ventes signées dans votre rue et dans les rues voisines, puis nous ajustons après visite. Vous recevez un avis de valeur écrit sous 24 heures. Pour le secteur de la rue Cardinet, voir aussi notre page dédiée.",
     ],
-    ruesQuestions: ['rue-legendre-17', 'rue-nollet-17', 'rue-des-dames-17'],
+    ruesQuestions: ['rue-legendre-17', 'rue-nollet-17', 'rue-des-dames-17', 'rue-jacquemont-17'],
   },
   {
     slug: 'jules-joffrin',

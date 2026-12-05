@@ -18,6 +18,7 @@ import { regardsRues, dateRegards } from '../../data/regards-rues';
 import { estimationsQuartiers } from '../../data/estimations-quartiers';
 import { estimationsDeRue } from '../../lib/estimation-quartier';
 import SuiviRue from '../../components/SuiviRue.astro';
+import { surchargesRues } from '../../data/surcharges-rues';
 
 interface Props { rue: Rue }
 
@@ -140,6 +141,8 @@ const chapo = `${euros(rue.mediane)} le mètre carré, prix médian des appartem
 const surtitre = quartier ? `${rue.arrondissement} · ${quartier.data.nom}` : rue.arrondissement;
 /* Texte de l'agence propre à la rue, s'il existe : rien n'est affiché sinon. */
 const regard = regardsRues[rue.slug] ?? [];
+/* Titre, description et appel propres à une rue, quand Search Console le justifie ; le gabarit commun sinon. */
+const surcharge = surchargesRues[rue.slug]?.({ mediane: euros(rue.mediane), ventes: rue.ventes });
 ---
 <Layout
   ancreEstimation={`#estimation-${rue.slug}`}
@@ -149,8 +152,8 @@ const regard = regardsRues[rue.slug] ?? [];
     d'estimation par semaine ; le titre « <rue> : prix au m² et ventes signées » répondait d'abord
     aux recherches du nom de la rue, celles d'un passant plus que d'un propriétaire. Prix médian
     ajouté : un chiffre signé se clique plus qu'une promesse.
-  */ `Prix au m² ${rue.nom}, ${rue.arrondissement} : ${euros(Math.round(rue.mediane / 10) * 10)} | Trudaines`}
-  description={`Combien vaut un appartement ${rue.nom.replace(/^(Rue|Avenue|Boulevard|Place|Square|Villa|Passage|Impasse|Cité|Quai|Allée)\b/, (m) => m.toLowerCase())} ? ${euros(rue.mediane)} le m² en médiane sur ${rue.ventes} ventes signées de 2024 à mi-2026, prix par taille, estimation en ligne en une minute.`}
+  */ surcharge?.titre ?? `Prix au m² ${rue.nom}, ${rue.arrondissement} : ${euros(Math.round(rue.mediane / 10) * 10)} | Trudaines`}
+  description={surcharge?.description ?? `Combien vaut un appartement ${rue.nom.replace(/^(Rue|Avenue|Boulevard|Place|Square|Villa|Passage|Impasse|Cité|Quai|Allée)\b/, (m) => m.toLowerCase())} ? ${euros(rue.mediane)} le m² en médiane sur ${rue.ventes} ventes signées de 2024 à mi-2026, prix par taille, estimation en ligne en une minute.`}
   filAriane={quartier
     ? [{ nom: 'Quartiers', href: '/quartiers' }, { nom: quartier.data.nom, href: `/quartiers/${quartier.id}` }, { nom: rue.nom }]
     : [{ nom: 'Prix par rue', href: '/prix-immobilier' }, { nom: rue.nom }]}
@@ -219,7 +222,7 @@ const regard = regardsRues[rue.slug] ?? [];
       {/* Le visiteur lit le prix de sa rue puis repart : la proposition d'estimation vient juste après le chiffre. */}
       <div class="mt-8 flex flex-col gap-4 border-l-2 border-[color:var(--color-or)] pl-5 sm:flex-row sm:items-center sm:justify-between">
         <p class="max-w-xl">
-          Votre appartement est {nomEnPhrase} ? La médiane ne dit pas son prix : votre estimation en moins d'une minute, ou un avis de valeur écrit sous 24 h. Gratuit et sans engagement.
+          {surcharge?.appel ?? `Votre appartement est ${nomEnPhrase} ? La médiane ne dit pas son prix : votre estimation en moins d'une minute, ou un avis de valeur écrit sous 24 h. Gratuit et sans engagement.`}
         </p>
         <a href={`#estimation-${rue.slug}`} class="bouton shrink-0" data-evt={evt('rue', 'vers_estimation', contexte)}>Estimer mon appartement</a>
       </div>

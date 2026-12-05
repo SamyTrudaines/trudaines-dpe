@@ -10,7 +10,8 @@
 export type Partenaire = {
   nom: string;
   metier: string;
-  structure: string;
+  /** Structure ou adresse ; absente quand le nom est déjà celui de la structure. */
+  structure?: string;
   photo?: string;
   /** Site du partenaire. */
   site?: string;
@@ -117,6 +118,33 @@ export const partenaires: Partenaire[] = [
     presentation: [
       'Serrurier et menuisier métallique à son compte, installé au Plessis-Robinson depuis 2012, Laurent Chaouat est agréé par la MAIF pour ses interventions.',
       'Avec Trudaines : une serrure à changer entre deux occupants, une porte à sécuriser avant une mise en vente ou une location.',
+    ],
+  },
+  {
+    /* Source : liste des partenaires de décembre 2026 (architectes, wolff-capon.com). Site vérifié le 5 décembre 2026. */
+    nom: 'Wolff & Capon',
+    metier: 'Architectes',
+    site: 'https://www.wolff-capon.com/',
+    presentation: [
+      'Architectes que nous recommandons à nos clients vendeurs et acquéreurs, notamment pour un bien à rénover.',
+    ],
+  },
+  {
+    /* Source : liste des partenaires de décembre 2026 (avocats, bonnard-lawson.com). Site vérifié le 5 décembre 2026. */
+    nom: 'Bonnard Lawson',
+    metier: 'Avocats',
+    site: 'https://www.bonnard-lawson.com/',
+    presentation: [
+      'Cabinet d’avocats avec lequel nous avons conduit un dossier en commun.',
+    ],
+  },
+  {
+    /* Source : liste des partenaires de décembre 2026. Aucun site indiqué : pas de lien. */
+    nom: 'Espace Cadet',
+    metier: 'Espace de bureaux',
+    structure: 'Rue de Rochechouart, Paris 9e',
+    presentation: [
+      'L’espace de bureaux du 5 rue de Rochechouart, dans le 9e, où Trudaines dispose de bureaux.',
     ],
   },
 ];

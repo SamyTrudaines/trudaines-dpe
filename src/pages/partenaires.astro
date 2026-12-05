@@ -1,22 +1,50 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { partenaires } from '../data/partenaires';
+import { site } from '../data/site';
 
 /* Les partenaires avec portrait d'abord, dans l'ordre du fichier ; le tri est stable. */
 const liste = [...partenaires].sort((a, b) => Number(!a.photo) - Number(!b.photo));
+
+/* La liste telle qu'elle est affichée : nom, métier et site quand il existe. Rien de plus que la page. */
+const donnees = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Partenaires de Trudaines',
+    numberOfItems: liste.length,
+    itemListElement: liste.map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      item: {
+        '@type': p.photo ? 'Person' : 'Organization',
+        name: p.nom,
+        ...(p.photo ? { jobTitle: p.metier, image: `${site.url}${p.photo}` } : { description: p.metier }),
+        ...(p.site ? { url: p.site } : {}),
+      },
+    })),
+  },
+];
 ---
 <Layout
-  titre="Partenaires de l'agence | Trudaines, Paris"
-  description="Courtier, diagnostiqueur, architecte d'intérieur, rénovation, patrimoine, plomberie, serrurier : les professionnels qui accompagnent les clients de Trudaines."
+  titre="Partenaires : un accompagnement clé en main | Trudaines"
+  description="Architectes, artisans, courtier, avocats, conseil en patrimoine : le réseau de Trudaines, agence indépendante, innovante et premium à Paris."
   filAriane={[{ nom: 'Partenaires' }]}
+  donnees={donnees}
 >
   <section class="section pt-10">
     <div class="conteneur max-w-3xl">
       <p class="surtitre">Partenaires</p>
       <h1 class="titre-1 mt-6">Ceux avec qui nous travaillons</h1>
       <p class="chapo mt-8">
-        Un projet immobilier mobilise un financement, des diagnostics, parfois des travaux, souvent une question de patrimoine.
-        Voici les professionnels que nous connaissons, avec qui nous travaillons et que nous recommandons à nos clients.
+        Vendre un appartement mobilise un financement, des diagnostics, parfois des travaux, souvent une question de droit ou de patrimoine.
+        Trudaines, agence immobilière indépendante, innovante et premium, reste votre interlocuteur unique et s'entoure de professionnels
+        que nous connaissons et que nous recommandons à nos clients.
+      </p>
+      <p class="mt-6">
+        C'est ce réseau qui rend l'accompagnement clé en main : un architecte ou un artisan du patrimoine pour un bien à rénover,
+        un courtier pour le financement de l'acquéreur, un avocat ou un conseil en gestion de patrimoine quand la vente
+        touche à une succession, une donation ou une société civile.
       </p>
     </div>
   </section>
@@ -33,7 +61,7 @@ const liste = [...partenaires].sort((a, b) => Number(!a.photo) - Number(!b.photo
             )}
             <div class="max-w-3xl">
               <h2 class="titre-3">{p.nom}</h2>
-              <p class="mt-2 text-sm uppercase tracking-[0.12em] text-[color:var(--color-ardoise)]">{p.metier} · {p.structure}</p>
+              <p class="mt-2 text-sm uppercase tracking-[0.12em] text-[color:var(--color-ardoise)]">{p.metier}{p.structure && ` · ${p.structure}`}</p>
               {p.presentation && (
                 <div class="mt-6 space-y-4">
                   {p.presentation.map((paragraphe) => <p>{paragraphe}</p>)}
@@ -59,6 +87,13 @@ const liste = [...partenaires].sort((a, b) => Number(!a.photo) - Number(!b.photo
       <p class="mt-10 text-sm text-[color:var(--color-ardoise)]">
         Nos clients restent libres de choisir leurs prestataires.
       </p>
+      <div class="mt-10 flex flex-col gap-4 border-l-2 border-[color:var(--color-or)] pl-5 sm:flex-row sm:items-center sm:justify-between">
+        <p class="max-w-xl">
+          Vous envisagez de vendre ? Tout commence par la valeur de votre bien : un avis de valeur écrit, remis sous 24 heures après la visite,
+          puis un <a href="/mandat-exclusif" class="lien-souligne">mandat exclusif</a> et un seul interlocuteur jusqu'à la signature.
+        </p>
+        <a href="/estimation" class="bouton shrink-0">Estimer mon bien</a>
+      </div>
     </div>
   </section>
 </Layout>
