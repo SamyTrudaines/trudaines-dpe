@@ -3,7 +3,9 @@
   'use strict';
 
   const RACINE = location.pathname.startsWith('/winwin') ? '/winwin/' : '/';
-  const ADRESSE = location.origin + RACINE;
+  /* Adresse à partager : la racine sur winwin.trudaines.com, même quand l'application installée s'ouvre sous /winwin/. */
+  const ADRESSE = location.origin + (location.hostname.startsWith('winwin.') ? '/' : RACINE);
+  const SITE = 'https://www.trudaines.com';
   const racine = document.getElementById('app');
   const etat = { user: null, config: null };
   const debut = Date.now();
@@ -55,6 +57,9 @@
     setTimeout(() => t.remove(), 4200);
   }
 
+  const telephonePlausible = (v) => { const n = String(v).replace(/\D/g, '').length; return n >= 8 && n <= 15; };
+  const emailPlausible = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim());
+
   function memoire(cle, valeur) {
     try {
       if (valeur === undefined) return localStorage.getItem(cle) || '';
@@ -87,7 +92,7 @@
     const u = etat.user;
     const lien = (route, texte, classe) => h('a', { href: `#${route}`, class: classe, 'aria-current': courant === route ? 'page' : null }, texte);
     return h('header', { class: 'entete' }, h('div', { class: 'page' },
-      h('a', { class: 'marque', href: u ? '#/espace' : '#/' }, 'TRUD', h('span', null, 'AI'), 'NES', h('small', null, 'WINWIN')),
+      h('a', { class: 'marque', href: u ? '#/espace' : '#/', 'aria-label': u ? 'Trudaines WinWin, mon espace' : 'Trudaines WinWin, accueil' }, 'TRUD', h('span', null, 'AI'), 'NES', h('small', null, 'WINWIN')),
       h('nav', { class: 'nav', 'aria-label': 'Navigation' },
         u ? [
           lien('/espace', 'Mon espace'),
@@ -100,14 +105,18 @@
 
   function pied() {
     return h('footer', { class: 'pied' }, h('div', { class: 'page pile' },
-      h('p', null, 'Trudaines Immobilier, 2 rue Livingstone, 75018 Paris. 06 20 46 59 12. Carte professionnelle CPI 9201 2024 000 000 114.'),
-      h('p', null, 'Recommandation occasionnelle, rémunérée après encaissement des honoraires par l\'agence. ',
-        h('a', { href: '#/conditions' }, 'Conditions du programme'), ' · ', h('a', { href: 'https://www.trudaines.com' }, 'trudaines.com'))));
+      h('p', null, 'Trudaines Immobilier, agence immobilière indépendante, innovante et premium. 2 rue Livingstone, 75018 Paris. 06 20 46 59 12. Carte professionnelle CPI 9201 2024 000 000 114.'),
+      h('p', null, 'Recommandation occasionnelle, remerciée après la signature chez le notaire et l\'encaissement des honoraires par l\'agence. ',
+        h('a', { href: '#/conditions' }, 'Conditions du programme'), ' · ', h('a', { href: `${SITE}/mentions-legales` }, 'Mentions légales'), ' · ',
+        h('a', { href: `${SITE}/politique-de-confidentialite` }, 'Confidentialité'), ' · ', h('a', { href: SITE }, 'trudaines.com')),
+      etat.user && h('p', null, `Connecté : ${etat.user.email}. `, h('button', { class: 'lien', type: 'button', onclick: deconnexion }, 'Se déconnecter'))));
   }
 
   function afficher(courant, ...contenu) {
-    racine.replaceChildren(entete(courant), h('main', null, contenu), pied());
+    const principal = h('main', { tabindex: '-1' }, contenu);
+    racine.replaceChildren(entete(courant), principal, pied());
     window.scrollTo(0, 0);
+    principal.focus({ preventScroll: true });
   }
 
   async function deconnexion() {
@@ -122,14 +131,14 @@
     const prime = h('p', { class: 'chiffre' });
     const prix = h('p', { class: 'petit doux' });
     const curseur = h('input', { type: 'range', min: '200000', max: '3000000', step: '25000', value: '650000', 'aria-label': 'Prix de vente du bien' });
-    const maj = () => { const v = Number(curseur.value); prix.textContent = `Bien vendu ${euros(v)}`; prime.textContent = euros(primeVente(v)); };
+    const maj = () => { const v = Number(curseur.value); prix.textContent = `Bien vendu ${euros(v)}`; prime.textContent = euros(primeVente(v)); curseur.setAttribute('aria-valuetext', `${euros(v)}, remerciement ${euros(primeVente(v))}`); };
     curseur.addEventListener('input', maj);
     maj();
     return h('div', { class: 'cadre simulateur pile' },
-      h('p', { class: 'sur' }, 'Votre prime, en un geste'),
+      h('p', { class: 'sur' }, 'Le calcul, en clair'),
       prix, curseur,
-      h('div', { class: 'resultat' }, h('p', { class: 'sur' }, 'Pour vous'), prime,
-        h('p', { class: 'mini doux' }, `${Math.round(etat.config.part * 100)} % de nos honoraires hors taxes, au barème du mandat exclusif. Versés après la signature chez le notaire.`)));
+      h('div', { class: 'resultat' }, h('p', { class: 'sur' }, 'Votre remerciement'), prime,
+        h('p', { class: 'mini doux' }, `${Math.round(etat.config.part * 100)} % de nos honoraires hors taxes, au barème publié du mandat exclusif. Versés après la signature chez le notaire.`)));
   }
 
   async function accueil() {
@@ -139,30 +148,37 @@
     if (code) api(`parrain?code=${encodeURIComponent(code)}`).then((r) => { if (r.prenom) { invitation.textContent = `${r.prenom} vous invite à rejoindre son cercle.`; invitation.hidden = false; } });
     const part = Math.round(etat.config.part * 100);
     const etapes = [
-      ['Vous présentez', 'Un proche, un client ou un voisin vend, achète ou veut faire gérer un bien à Paris. Son prénom et son numéro suffisent, avec son accord. Deux minutes.'],
-      ['Samy s\'en occupe', 'Il appelle votre contact sous 24 heures, de votre part. Vous suivez chaque étape depuis votre espace : rendez-vous, mandat, compromis, acte.'],
-      ['Vous êtes rémunéré', `Si l'affaire se conclut, ${part} % de nos honoraires hors taxes vous reviennent, versés après la signature chez le notaire.`],
+      ['Vous présentez', 'Un proche, un client ou un voisin envisage de vendre ou d\'acheter à Paris. Son prénom et son numéro suffisent, avec son accord. Deux minutes.'],
+      ['Samy s\'en occupe', 'Il appelle votre contact sous 24 heures, de votre part, et l\'accompagne personnellement. Vous suivez chaque étape depuis votre espace : rendez-vous, mandat, compromis, acte.'],
+      ['Nous vous remercions', `Si l'affaire se conclut, ${part} % de nos honoraires hors taxes vous reviennent, versés après la signature chez le notaire.`],
     ];
     afficher('/',
       h('div', { class: 'page' },
         h('section', { class: 'hero' },
           h('div', { class: 'pile-l' },
-            h('div', { class: 'pile' }, invitation, h('p', { class: 'sur' }, 'La recommandation récompensée'),
+            h('div', { class: 'pile' }, invitation, h('p', { class: 'sur' }, 'Le cercle de recommandation de Trudaines'),
               h('h1', null, 'Vous connaissez quelqu\'un qui vend à Paris ?'),
-              h('p', { class: 'accroche' }, `Présentez-le à Trudaines. Si la vente se fait, ${part} % de nos honoraires sont pour vous.`)),
+              h('p', { class: 'accroche' }, 'Confiez-le à Trudaines, agence immobilière indépendante, innovante et premium. Samy Santamarina l\'appelle de votre part sous 24 heures, vous suivez chaque étape en toute transparence, et nous vous remercions à la signature.')),
             h('div', { class: 'rang' }, h('a', { class: 'btn or', href: '#/recommander' }, "Recommander quelqu'un"), h('a', { class: 'btn clair', href: '#/connexion' }, 'J\'ai déjà un espace')),
-            h('p', { class: 'petit doux' }, 'Deux minutes, sans mot de passe. Vous présentez votre contact, puis vous suivez chaque étape et votre prime.')),
-          simulateur()),
+            h('p', { class: 'petit doux' }, 'Deux minutes, sans mot de passe. Votre contact n\'est appelé qu\'avec son accord.')),
+          h('div', { class: 'cadre papier pile' },
+            h('p', { class: 'sur' }, 'Ce à quoi nous nous engageons'),
+            h('ul', { class: 'engagements' },
+              ['Un appel sous 24 heures, de votre part, par Samy Santamarina lui-même.', 'Un seul interlocuteur pour votre contact, de l\'avis de valeur écrit à la signature.', 'Chaque étape visible dans votre espace, et un email à chaque avancée.', 'Un remerciement dont la règle est connue d\'avance, versé après la signature chez le notaire.'].map((e) => h('li', null, e))))),
         h('section', { class: 'section pile-l' },
           h('h2', null, 'Comment cela se passe'),
           h('div', { class: 'grille3' }, etapes.map(([titre, texte], i) => h('div', { class: 'pile' }, h('p', { class: 'numero' }, String(i + 1)), h('h3', null, titre), h('p', { class: 'petit doux' }, texte))))),
+        h('section', { class: 'section grille2' },
+          h('div', { class: 'pile' }, h('h2', null, 'Un remerciement en toute transparence'),
+            h('p', { class: 'petit doux' }, `Si l'affaire se conclut, ${part} % de nos honoraires hors taxes vous reviennent. Le montant dépend du prix de vente : il est estimé dès votre recommandation, précisé au mandat, et versé après la signature chez le notaire.`)),
+          simulateur()),
         h('section', { class: 'section grille2' },
           h('div', { class: 'pile' }, h('h2', null, 'Pour qui'),
             h('p', { class: 'petit doux' }, 'Pour celles et ceux qui entendent parler d\'un projet immobilier avant tout le monde, et qui veulent confier leur contact à quelqu\'un de sûr.'),
             h('p', { class: 'metiers' }, ['Courtiers', 'Notaires', 'Diagnostiqueurs', 'Anciens clients', 'Gardiens', 'Commerçants', 'Syndics'].map((m) => h('span', null, m)))),
           h('div', { class: 'pile' }, h('h2', null, 'Ce que vous voyez'),
-            h('p', { class: 'petit doux' }, 'L\'avancement de chaque recommandation, étape par étape. Votre prime : estimée au dépôt, précisée au mandat, versée après l\'acte. Et votre lien personnel pour inviter votre entourage : '
-              + `${Math.round(etat.config.partParrain * 100)} % de nos honoraires vous reviennent aussi sur les affaires qu'il apporte.`))),
+            h('p', { class: 'petit doux' }, 'L\'avancement de chaque recommandation, étape par étape, et le message de Samy à chaque avancée. Vous disposez aussi d\'un lien personnel pour ouvrir WinWin à votre entourage : '
+              + `${Math.round(etat.config.partParrain * 100)} % de nos honoraires hors taxes vous reviennent sur les affaires conclues grâce à votre cercle.`))),
         h('section', { class: 'section pile-l centre' }, h('h2', null, 'Un nom vous vient en tête ?'),
           h('div', null, h('a', { class: 'btn or', href: '#/recommander' }, "Recommander quelqu'un")))));
   }
@@ -176,14 +192,14 @@
     return bloc;
   }
 
-  function pastilles(options, valeur, auChangement) {
+  function pastilles(options, valeur, auChangement, nom) {
     const boutons = options.map(([v, libelle]) => h('button', { type: 'button', 'aria-pressed': String(v === valeur), onclick: () => {
       boutons.forEach((b) => b.setAttribute('aria-pressed', 'false'));
       bloc.valeur = v; bouton(v).setAttribute('aria-pressed', 'true');
       if (auChangement) auChangement(v);
     } }, libelle));
     const bouton = (v) => boutons[options.findIndex(([o]) => o === v)];
-    const bloc = h('div', { class: 'choix', role: 'group' }, boutons);
+    const bloc = h('div', { class: 'choix', role: 'group', 'aria-label': nom || null }, boutons);
     bloc.valeur = valeur;
     return bloc;
   }
@@ -194,7 +210,7 @@
     const nom = champ('Nom', { id: 'nom', autocomplete: 'family-name', required: true });
     const telephone = champ('Téléphone mobile', { id: 'telephone', type: 'tel', autocomplete: 'tel', inputmode: 'tel', required: true });
     const email = champ('Email', { id: 'email', type: 'email', autocomplete: 'email', inputmode: 'email', required: true });
-    const metier = pastilles(etat.config.metiers.map((m) => [m, m]), '');
+    const metier = pastilles(etat.config.metiers.map((m) => [m, m]), '', null, 'Vous êtes');
     const cgu = h('input', { type: 'checkbox', id: 'cgu' });
     const piege = h('input', { type: 'text', name: 'controle', tabindex: '-1', autocomplete: 'off' });
     const message = h('p', { class: 'erreur', hidden: true, role: 'alert' });
@@ -215,7 +231,7 @@
       aller('/recommander');
     } },
       h('div', null, h('div', { class: 'deux' }, prenom, nom), telephone, email),
-      h('div', null, h('label', null, 'Vous êtes'), metier),
+      h('div', null, h('p', { class: 'libelle', 'aria-hidden': 'true' }, 'Vous êtes'), metier),
       h('label', { class: 'case', for: 'cgu' }, cgu, h('span', null, 'J\'accepte les ', h('a', { href: '#/conditions', target: '_blank' }, 'conditions du programme'), ' et d\'être contacté par Trudaines au sujet de mes recommandations.')),
       h('div', { class: 'piege', 'aria-hidden': 'true' }, piege),
       message, envoyer,
@@ -247,8 +263,11 @@
   }
 
   async function jeton(valeur) {
+    try { history.replaceState(null, '', `${location.pathname}${location.search}#/`); } catch { /* historique indisponible */ }
     afficher('', h('p', { class: 'chargement' }, 'Connexion en cours'));
     const r = await api('jeton', { jeton: valeur });
+    // Lien déjà utilisé sur cet appareil : la session est encore là, inutile d'en demander un autre.
+    if (!r.ok && etat.user) return aller('/espace');
     if (!r.ok) return afficher('/connexion', h('div', { class: 'page etroit section pile' }, h('h2', null, 'Ce lien ne fonctionne plus'), h('p', null, r.message), h('div', null, h('a', { class: 'btn', href: '#/connexion' }, 'Recevoir un nouveau lien'))));
     await charger();
     aller(etat.user && etat.user.role === 'admin' ? '/admin' : '/espace');
@@ -284,8 +303,8 @@
 
   function blocInvitation(compact) {
     const lien = `${ADRESSE}?p=${etat.user.code}`;
-    const part = Math.round(etat.config.part * 100), cercle = Math.round(etat.config.partParrain * 100);
-    const texte = `Je confie mes contacts qui vendent ou achètent à Paris à Samy, de l'agence Trudaines. Si l'affaire se fait, ${part} % de ses honoraires me reviennent. Tu peux faire pareil, l'inscription prend deux minutes : ${lien}`;
+    const cercle = Math.round(etat.config.partParrain * 100);
+    const texte = `Quand quelqu'un autour de moi vend ou achète à Paris, je le présente à Samy Santamarina, de l'agence Trudaines. Il rappelle sous 24 heures, on suit chaque étape, et l'agence remercie à la signature. Si tu veux faire de même, c'est ici : ${lien}`;
     const zone = h('input', { type: 'text', readonly: true, value: lien, 'aria-label': 'Votre lien personnel', onclick: (e) => e.target.select() });
     const copier = async () => {
       try { await navigator.clipboard.writeText(lien); } catch { zone.select(); document.execCommand('copy'); }
@@ -300,7 +319,7 @@
       h('div', { class: 'partage' },
         h('a', { class: 'btn fin clair', href: `https://wa.me/?text=${encodeURIComponent(texte)}`, target: '_blank', rel: 'noopener' }, 'WhatsApp'),
         h('a', { class: 'btn fin clair', href: `sms:?&body=${encodeURIComponent(texte)}` }, 'SMS'),
-        h('a', { class: 'btn fin clair', href: `mailto:?subject=${encodeURIComponent('Trudaines WinWin, la recommandation récompensée')}&body=${encodeURIComponent(texte)}` }, 'Email'),
+        h('a', { class: 'btn fin clair', href: `mailto:?subject=${encodeURIComponent('Trudaines WinWin, le cercle de recommandation de Trudaines')}&body=${encodeURIComponent(texte)}` }, 'Email'),
         partager));
   }
 
@@ -332,13 +351,13 @@
     const apercu = h('p', { class: 'succes', hidden: true });
     const valeur = champ('Valeur approximative du bien', { id: 'valeur', inputmode: 'numeric', placeholder: 'Par exemple 650 000' }, true);
     const loyer = champ('Loyer mensuel envisagé', { id: 'loyer', inputmode: 'numeric', placeholder: 'Par exemple 1 800' }, true);
-    const lire = (c) => Number(c.entree.value.replace(/[^\d]/g, '')) || 0;
+    const lire = (c) => Number(c.entree.value.replace(/[.,]\d{1,2}\s*(?:€|euros?)?\s*$/i, '').replace(/[^\d]/g, '')) || 0;
     const majApercu = () => {
       const p = primeEstimee(type.valeur, lire(valeur), lire(loyer));
       apercu.hidden = !p;
       if (p) apercu.textContent = `Si l'affaire se conclut, votre prime est estimée à ${euros(p)}.`;
     };
-    const type = pastilles(types, 'vente', (v) => { loyer.hidden = v !== 'gestion'; valeur.hidden = v === 'gestion'; majApercu(); });
+    const type = pastilles(types, 'vente', (v) => { loyer.hidden = v !== 'gestion'; valeur.hidden = v === 'gestion'; majApercu(); }, 'Votre contact souhaite');
     loyer.hidden = true;
     valeur.entree.addEventListener('input', majApercu);
     loyer.entree.addEventListener('input', majApercu);
@@ -358,10 +377,16 @@
     };
   }
 
-  function merci(prenomContact, prime, enAttente) {
+  function merci(prenomContact, prime, enAttente, nonEnregistree) {
+    if (nonEnregistree) {
+      return afficher('/recommander', h('div', { class: 'page etroit section pile-l' },
+        h('div', { class: 'pile' }, h('p', { class: 'sur' }, 'Votre espace est ouvert'), h('h2', null, `Bienvenue ${etat.user ? etat.user.prenom : ''}`.trim()),
+          h('p', { class: 'erreur', role: 'alert' }, `Votre espace est créé, mais la recommandation de ${prenomContact} n'a pas pu être enregistrée. Merci de la saisir à nouveau, ou de nous appeler au 06 20 46 59 12.`)),
+        h('div', { class: 'rang' }, h('a', { class: 'btn or', href: '#/recommander', onclick: () => setTimeout(rendre, 0) }, 'Saisir ma recommandation'))));
+    }
     afficher('/recommander', h('div', { class: 'page etroit section pile-l' },
       h('div', { class: 'pile' }, h('p', { class: 'sur' }, "C'est envoyé"), h('h2', null, etat.user ? `Merci ${etat.user.prenom}` : 'Merci'),
-        h('p', null, `Samy appelle ${prenomContact} de votre part sous 24 heures ouvrées. Vous recevez un email à chaque étape.`),
+        h('p', null, `Samy appelle ${prenomContact} de votre part sous 24 heures ouvrées. Vous recevez un email à chaque étape, et tout reste visible dans votre espace.`),
         prime && h('p', { class: 'succes' }, `Prime estimée si l'affaire se conclut : ${euros(prime)}.`),
         enAttente && h('p', { class: 'succes' }, 'Vous aviez déjà un espace à cette adresse : un lien de connexion vient de partir par email pour suivre cette recommandation.')),
       etat.user && h('div', { class: 'rang' }, h('a', { class: 'btn', href: '#/espace' }, 'Suivre ma recommandation'), h('a', { class: 'btn clair', href: '#/recommander', onclick: () => setTimeout(rendre, 0) }, 'En présenter une autre')),
@@ -375,14 +400,17 @@
     const envoyer = h('button', { class: 'btn or plein', type: 'submit' }, 'Envoyer ma recommandation');
     const formulaire = h('form', { class: 'pile-l', novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
-      message.hidden = true; envoyer.disabled = true;
+      message.hidden = true;
+      if (!c.prenom.entree.value.trim() || !telephonePlausible(c.telephone.entree.value)) { message.textContent = 'Le prénom et le téléphone de votre contact sont nécessaires. Merci de vérifier le numéro.'; message.hidden = false; return; }
+      if (!c.accord.checked) { message.textContent = "Merci de confirmer que votre contact est d'accord pour être appelé."; message.hidden = false; return; }
+      envoyer.disabled = true;
       const r = await api('recos', c.valeurs());
       envoyer.disabled = false;
       if (r.statut === 401) return sessionPerdue();
       if (!r.ok) { message.textContent = r.message; message.hidden = false; return; }
       merci(c.prenom.entree.value, r.prime);
     } },
-      h('div', null, h('label', null, 'Votre contact souhaite'), c.type),
+      h('div', null, h('p', { class: 'libelle', 'aria-hidden': 'true' }, 'Votre contact souhaite'), c.type),
       h('div', null, h('div', { class: 'deux' }, c.prenom, c.nom), c.telephone, c.lieu, c.valeur, c.loyer, c.commentaire),
       c.apercu, c.caseAccord, message, envoyer);
     afficher('/recommander', h('div', { class: 'page etroit section pile-l' },
@@ -398,7 +426,7 @@
     const nom = champ('Votre nom', { id: 'nom', autocomplete: 'family-name', required: true });
     const telephone = champ('Votre mobile', { id: 'telephone', type: 'tel', autocomplete: 'tel', inputmode: 'tel', required: true });
     const email = champ('Votre email', { id: 'email', type: 'email', autocomplete: 'email', inputmode: 'email', required: true });
-    const metier = pastilles(etat.config.metiers.map((m) => [m, m]), '');
+    const metier = pastilles(etat.config.metiers.map((m) => [m, m]), '', null, 'Vous êtes');
     const cgu = h('input', { type: 'checkbox', id: 'cgu' });
     const piege = h('input', { type: 'text', name: 'controle', tabindex: '-1', autocomplete: 'off' });
     const message = h('p', { class: 'erreur', hidden: true, role: 'alert' });
@@ -412,10 +440,10 @@
         h('p', { class: 'petit doux' }, "Un proche, un client, un voisin : dès qu'il vous parle d'un projet immobilier à Paris.")),
       h('div', { class: 'pile-l' }, h('h2', null, 'Qui dois-je appeler ?'),
         h('div', null, h('div', { class: 'deux' }, c.prenom, c.nom), c.telephone, c.lieu, c.valeur, c.loyer, c.commentaire), c.apercu, c.caseAccord),
-      h('div', { class: 'pile-l' }, h('div', { class: 'pile' }, h('h2', null, 'Et vous, pour suivre et être rémunéré ?'),
-        h('p', { class: 'doux' }, 'Vos coordonnées ouvrent votre espace : vous y suivez chaque étape et votre prime. Aucun mot de passe.')),
+      h('div', { class: 'pile-l' }, h('div', { class: 'pile' }, h('h2', null, 'Et vous, pour suivre votre recommandation ?'),
+        h('p', { class: 'doux' }, 'Vos coordonnées ouvrent votre espace : vous y suivez chaque étape, et nous savons qui remercier à la signature. Aucun mot de passe.')),
         h('div', null, h('div', { class: 'deux' }, prenom, nom), telephone, email),
-        h('div', null, h('label', null, 'Vous êtes'), metier),
+        h('div', null, h('p', { class: 'libelle', 'aria-hidden': 'true' }, 'Vous êtes'), metier),
         h('label', { class: 'case', for: 'cgu' }, cgu, h('span', null, "J'accepte les ", h('a', { href: '#/conditions', target: '_blank' }, 'conditions du programme'), '.')),
         h('div', { class: 'piege', 'aria-hidden': 'true' }, piege)),
     ];
@@ -424,6 +452,7 @@
       message.hidden = true;
       if (etape === 1) {
         if (!c.prenom.entree.value.trim() || !c.telephone.entree.value.trim()) return erreur('Le prénom et le téléphone de votre contact sont nécessaires.');
+        if (!telephonePlausible(c.telephone.entree.value)) return erreur('Le téléphone de votre contact semble incomplet. Merci de le vérifier.');
         if (!c.accord.checked) return erreur("Merci de confirmer que votre contact est d'accord pour être appelé.");
       }
       return montrer(etape + 1);
@@ -442,7 +471,11 @@
     const formulaire = h('form', { class: 'pile-l', novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       if (etape !== 2) return suite.click();
-      message.hidden = true; envoyer.disabled = true;
+      message.hidden = true;
+      if (!prenom.entree.value.trim() || !nom.entree.value.trim() || !telephone.entree.value.trim() || !email.entree.value.trim()) return erreur('Merci de compléter votre prénom, votre nom, votre mobile et votre email.');
+      if (!emailPlausible(email.entree.value)) return erreur('Votre adresse email ne semble pas valide. Merci de la vérifier.');
+      if (!cgu.checked) return erreur("Merci d'accepter les conditions du programme.");
+      envoyer.disabled = true;
       const r = await api('express', {
         ...c.valeurs(), prenom: prenom.entree.value, nom: nom.entree.value, telephone: telephone.entree.value, email: email.entree.value,
         metier: metier.valeur || 'Autre', cgu: cgu.checked, parrain: memoire('ww_parrain'), controle: piege.value, duree: Date.now() - debut,
@@ -450,7 +483,7 @@
       envoyer.disabled = false;
       if (!r.ok) return erreur(r.message);
       if (r.user) etat.user = r.user;
-      return merci(c.prenom.entree.value, r.prime, Boolean(r.lien));
+      return merci(c.prenom.entree.value, r.prime, Boolean(r.lien), r.enregistree === false);
     } }, ecrans, message, suite, envoyer, h('p', { class: 'centre' }, retour));
     afficher('/recommander', h('div', { class: 'page etroit section pile-l' }, h('div', { class: 'pile' }, compteur, progres), formulaire,
       h('p', { class: 'petit centre doux' }, 'Déjà un espace ? ', h('a', { href: '#/connexion' }, 'Se connecter'))));
@@ -488,14 +521,15 @@
     const articles = [
       ['Le principe', `Vous présentez ponctuellement à Trudaines Immobilier une personne qui a un projet de vente, d'achat ou de gestion locative. Si elle confie son projet à l'agence et que l'opération se conclut, ${part} % des honoraires hors taxes encaissés par l'agence vous reviennent. En gestion locative, la prime porte sur les honoraires de la première année.`],
       ['Votre rôle', 'Vous mettez en relation, rien de plus : ni visite, ni négociation, ni conseil. La recommandation reste occasionnelle. Si elle devient habituelle, parlons-en : un statut adapté existe.'],
-      ['L\'accord de votre contact', 'Vous ne transmettez les coordonnées d\'une personne qu\'avec son accord. Elles servent uniquement à la rappeler au sujet de son projet et ne sont jamais cédées.'],
+      ['L\'accord de votre contact', 'Vous ne transmettez les coordonnées d\'une personne qu\'avec son accord. Elles servent uniquement à la rappeler au sujet de son projet, ne sont jamais cédées et n\'entrent dans aucune liste de diffusion. Dès le premier appel, Samy lui indique que ses coordonnées viennent de vous. Si le projet reste sans suite, elles sont effacées six mois après la recommandation.'],
       ['Le versement', 'La prime est due après la signature de l\'acte chez le notaire et l\'encaissement des honoraires par l\'agence. Un accord écrit la fixe avant la mise en relation. Les montants affichés avant la signature sont des estimations.'],
       ['Votre cercle', `Les personnes inscrites avec votre lien entrent dans votre cercle. Sur chaque affaire conclue grâce à leurs recommandations, ${cercle} % des honoraires hors taxes de l'agence vous reviennent, sans réduire leur propre prime.`],
       ['Fiscalité', 'La prime est un revenu que vous déclarez selon votre situation. Les professionnels soumis à une règle déontologique (notaires, courtiers, syndics) vérifient qu\'elle leur permet de la percevoir.'],
-      ['Vos données', 'Trudaines Immobilier (MIGA SASU, 2 rue Livingstone, 75018 Paris) traite vos données pour gérer le programme. Vous pouvez y accéder, les corriger ou les faire supprimer en écrivant à samy.santamarina@trudaines.com.'],
+      ['Vos données', 'Trudaines Immobilier (MIGA SASU, 2 rue Livingstone, 75018 Paris) traite vos données pour gérer le programme et verser les primes. Les pièces comptables des primes versées sont conservées dix ans. Vous pouvez accéder à vos données, les corriger, vous opposer à leur traitement ou les faire supprimer, ainsi que fermer votre espace, en écrivant à samy.santamarina@trudaines.com. Vous pouvez aussi saisir la CNIL (cnil.fr).'],
     ];
     afficher('/conditions', h('div', { class: 'page etroit section pile-l' }, h('h2', null, 'Conditions du programme WinWin'),
       articles.map(([titre, texte]) => h('div', { class: 'pile' }, h('h3', null, titre), h('p', { class: 'petit' }, texte))),
+      h('p', { class: 'petit' }, 'Le détail des traitements figure dans notre ', h('a', { href: `${SITE}/politique-de-confidentialite` }, 'politique de confidentialité'), '.'),
       h('div', null, h('a', { class: 'btn clair', href: etat.user ? '#/espace' : '#/' }, 'Retour'))));
   }
 

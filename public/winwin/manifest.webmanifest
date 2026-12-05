@@ -1,7 +1,7 @@
 {
   "name": "Trudaines WinWin",
   "short_name": "WinWin",
-  "description": "La recommandation récompensée de Trudaines Immobilier.",
+  "description": "Le cercle de recommandation de Trudaines Immobilier : présentez un proche, suivez chaque étape.",
   "lang": "fr",
   "start_url": "/winwin/",
   "scope": "/winwin/",
