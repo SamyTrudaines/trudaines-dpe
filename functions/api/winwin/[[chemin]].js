@@ -7,12 +7,14 @@
  */
 import { emailValide, telephoneInternational, envoyerSmsAgence, compter } from '../../_lib/brevo.js';
 import {
-  base, maintenant, identifiant, codeParrainage, jetonAleatoire, empreinte, texte, nombre, estAdmin,
+  base, maintenant, identifiant, codeParrainage, jetonAleatoire, empreinte, texte, nombre, telephonePlausible, estAdmin,
   courrier, chiffrer, euros, TYPES, STATUTS, METIERS, libelleStatut, PART_PRESCRIPTEUR, PART_PARRAIN, BAREME,
 } from '../../_lib/winwin.js';
 
 const SESSION_JOURS = 365;
 const LIEN_MINUTES = 45;
+/** Liens de connexion envoyés à une même adresse par quart d'heure : au-delà, on n'écrit plus, sans le dire. */
+const LIENS_PAR_COMPTE = 3;
 
 const json = (corps, statut = 200, entetes = {}) =>
   new Response(JSON.stringify(corps), { status: statut, headers: { 'Content-Type': 'application/json; charset=utf-8', ...entetes } });
@@ -54,6 +56,8 @@ async function ouvrirSession(db, userId) {
 }
 
 async function envoyerLien(request, env, db, user) {
+  // Personne ne doit pouvoir remplir la boîte d'un prescripteur, ni épuiser le plafond horaire des emails, en redemandant son lien.
+  if ((await compter(`winwin-lien-${user.id}`, 900)) > LIENS_PAR_COMPTE) return false;
   const jeton = jetonAleatoire();
   await db.prepare('INSERT INTO liens (jeton, user_id, expire_le) VALUES (?,?,?)')
     .bind(await empreinte(jeton), user.id, Date.now() + LIEN_MINUTES * 60000).run();
@@ -63,8 +67,8 @@ async function envoyerLien(request, env, db, user) {
     sujet: 'Votre lien de connexion à Trudaines WinWin',
     titre: `Bonjour ${user.prenom || ''},`.replace(' ,', ','),
     paragraphes: [
-      `Voici votre lien pour ouvrir votre espace WinWin. Il est valable ${LIEN_MINUTES} minutes et ne sert qu'une fois.`,
-      "Si vous n'avez rien demandé, ignorez simplement ce message.",
+      `Voici votre lien pour ouvrir votre espace WinWin. Il est valable ${LIEN_MINUTES} minutes et ne sert qu'une fois. Ouvrez-le sur l'appareil où vous souhaitez rester connecté.`,
+      "Si vous n'avez rien demandé, ignorez simplement ce message : personne n'entre dans votre espace sans ce lien.",
     ],
     bouton: { texte: 'Ouvrir mon espace', url: `${adresseApp(request)}#/jeton/${jeton}` },
   });
@@ -85,8 +89,10 @@ function lireIdentite(d) {
   const prenom = texte(d.prenom, 60), nom = texte(d.nom, 60), telephone = texte(d.telephone, 30);
   const email = String(d.email || '').trim().toLowerCase();
   const metier = METIERS.includes(d.metier) ? d.metier : 'Autre';
-  if (!prenom || !nom || !telephone || !emailValide(email) || email.length > 120) return { erreur: 'Merci de compléter votre prénom, votre nom, votre téléphone et votre email.' };
-  if (!telephoneInternational(telephone)) return { erreur: 'Votre numéro de téléphone ne semble pas valide.' };
+  if ([prenom, nom, telephone].includes(null)) return { erreur: 'Les liens et le code ne sont pas acceptés dans ce formulaire. Merci de les retirer.' };
+  if (!prenom || !nom || !telephone || !email) return { erreur: 'Merci de compléter votre prénom, votre nom, votre téléphone et votre email.' };
+  if (!emailValide(email) || email.length > 120) return { erreur: 'Votre adresse email ne semble pas valide. Merci de la vérifier.' };
+  if (!telephoneInternational(telephone)) return { erreur: 'Votre numéro de téléphone ne semble pas valide. Écrivez-le par exemple 06 12 34 56 78, ou +44... depuis l\'étranger.' };
   if (d.cgu !== true) return { erreur: "Merci d'accepter les conditions du programme." };
   return { prenom, nom, telephone, email, metier };
 }
@@ -97,6 +103,7 @@ function recoInvalide(d) {
   const contactEmail = String(d.contact_email || '').trim();
   if (contactEmail && !emailValide(contactEmail)) return "L'email de votre contact ne semble pas valide.";
   if (!texte(d.contact_prenom, 60) || !texte(d.contact_telephone, 30)) return 'Le prénom et le téléphone de votre contact suffisent, mais ils sont nécessaires.';
+  if (!telephonePlausible(d.contact_telephone)) return 'Le téléphone de votre contact semble incomplet. Merci de le vérifier.';
   if (d.accord !== true) return "Merci de confirmer que votre contact est d'accord pour être appelé.";
   return '';
 }
@@ -158,6 +165,8 @@ async function inscription(request, env, db, d) {
 async function accueillir(request, env, db, user, parrain) {
   const { prenom, nom, telephone, email, metier } = user;
   const app = adresseApp(request);
+  // L'exemple se calcule sur le barème : jamais de montant recopié à la main.
+  const exemple = chiffrer({ type: 'vente', valeur: 1000000 }, false).prime;
 
   await courrier(env, db, {
     genre: 'bienvenue',
@@ -165,9 +174,9 @@ async function accueillir(request, env, db, user, parrain) {
     sujet: 'Bienvenue dans Trudaines WinWin',
     titre: `Bienvenue ${prenom},`,
     paragraphes: [
-      'Votre espace WinWin est ouvert. Dès qu\'un proche, un client ou un voisin vend, achète ou veut faire gérer un bien à Paris, présentez-le-moi en deux minutes : je l\'appelle de votre part sous 24 heures.',
-      `Si l'affaire se conclut, ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent. Pour un appartement vendu 1 000 000 €, cela représente 5 000 €.`,
-      `Vous pouvez aussi inviter d'autres personnes avec votre lien personnel : ${Math.round(PART_PARRAIN * 100)} % de nos honoraires vous reviennent sur chaque affaire qu'elles apportent. Votre lien : ${app}?p=${user.code}`,
+      'Merci de votre confiance : votre espace WinWin est ouvert. Quand un proche, un client ou un voisin envisage de vendre ou d\'acheter à Paris, présentez-le-moi en deux minutes. Je l\'appelle de votre part sous 24 heures, et vous suivez chaque étape depuis votre espace, du premier rendez-vous à la signature chez le notaire.',
+      `Si l'affaire se conclut, je vous remercie à la signature : ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent${exemple ? `, soit ${euros(exemple)} pour un appartement vendu ${euros(1000000)} en mandat exclusif` : ''}.`,
+      `Vous pouvez aussi ouvrir WinWin à votre entourage : sur chaque affaire conclue grâce à une personne de votre cercle, ${Math.round(PART_PARRAIN * 100)} % de nos honoraires hors taxes vous reviennent également. Votre lien personnel : ${app}?p=${user.code}`,
     ],
     bouton: { texte: 'Ouvrir mon espace', url: app },
   });
@@ -216,12 +225,10 @@ async function echangerJeton(request, env, db, d) {
   const jeton = String(d.jeton || '');
   if (!/^[a-f0-9]{64}$/.test(jeton)) return refus('Ce lien n\'est pas valide.');
   const cle = await empreinte(jeton);
-  const lien = await db.prepare('SELECT * FROM liens WHERE jeton = ? AND utilise = 0 AND expire_le > ?').bind(cle, Date.now()).first();
+  // Lecture et consommation en une seule requête : deux envois simultanés du même lien n'ouvrent qu'une session.
+  const lien = await db.prepare('UPDATE liens SET utilise = 1 WHERE jeton = ? AND utilise = 0 AND expire_le > ? RETURNING user_id').bind(cle, Date.now()).first();
   if (!lien) return refus('Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.', 410);
-  await db.batch([
-    db.prepare('UPDATE liens SET utilise = 1 WHERE jeton = ?').bind(cle),
-    db.prepare('DELETE FROM liens WHERE expire_le < ?').bind(Date.now() - 86400000),
-  ]);
+  await db.prepare('DELETE FROM liens WHERE expire_le < ?').bind(Date.now() - 86400000).run();
   const entetes = await ouvrirSession(db, lien.user_id);
   return json({ ok: true }, 200, entetes);
 }
@@ -254,11 +261,9 @@ async function nouvelleReco(request, env, db, user, d) {
     contact_prenom: texte(d.contact_prenom, 60), contact_nom: texte(d.contact_nom, 60), contact_telephone: texte(d.contact_telephone, 30),
     lieu: texte(d.lieu, 120), commentaire: texte(d.commentaire, 800),
   };
-  if (Object.values(champs).includes(null)) return refus('Les liens et le code ne sont pas acceptés dans ce formulaire. Merci de les retirer.');
+  const invalide = recoInvalide(d);
+  if (invalide) return refus(invalide);
   const contactEmail = String(d.contact_email || '').trim().toLowerCase();
-  if (contactEmail && !emailValide(contactEmail)) return refus("L'email de votre contact ne semble pas valide.");
-  if (!champs.contact_prenom || !champs.contact_telephone) return refus('Le prénom et le téléphone de votre contact suffisent, mais ils sont nécessaires.');
-  if (d.accord !== true) return refus('Merci de confirmer que votre contact est d\'accord pour être appelé.');
 
   const reco = {
     id: identifiant(), user_id: user.id, type, ...champs, contact_email: contactEmail.slice(0, 120),
@@ -333,7 +338,7 @@ const MESSAGES_ETAPE = {
   acte_signe: (c) => `L'acte est signé pour le projet de ${c}. Votre prime est acquise : elle vous est versée dès l'encaissement de nos honoraires.`,
   honoraires_percus: (c) => `Nos honoraires sont encaissés pour le projet de ${c}. Votre virement part sous quelques jours.`,
   prescripteur_paye: (c) => `Votre prime pour la recommandation de ${c} vient de vous être versée. Merci pour votre confiance.`,
-  perdu: (c) => `Le projet de ${c} ne se fera pas avec nous cette fois. Merci de me l'avoir présenté : la prochaine recommandation sera peut-être la bonne.`,
+  perdu: (c) => `Le projet de ${c} ne se fera pas avec nous cette fois. Merci de me l'avoir présenté : votre confiance compte, et je reste à votre écoute.`,
 };
 
 async function majReco(request, env, db, id, d) {
@@ -343,7 +348,11 @@ async function majReco(request, env, db, id, d) {
   const ancien = reco.statut;
 
   if (d.statut !== undefined && STATUTS.some(([s]) => s === d.statut)) reco.statut = d.statut;
-  if (d.date_rdv !== undefined) reco.date_rdv = d.date_rdv ? new Date(d.date_rdv).toISOString() : null;
+  if (d.date_rdv !== undefined) {
+    const rdv = d.date_rdv ? new Date(d.date_rdv) : null;
+    if (rdv && Number.isNaN(rdv.getTime())) return refus('La date du rendez-vous est illisible.');
+    reco.date_rdv = rdv ? rdv.toISOString() : null;
+  }
   if (d.prix !== undefined) reco.prix = nombre(d.prix, 100000000);
   if (d.valeur !== undefined) reco.valeur = nombre(d.valeur, 100000000);
   if (d.loyer !== undefined) reco.loyer = nombre(d.loyer, 100000);
@@ -476,6 +485,7 @@ export async function onRequest({ request, env, params }) {
 
     if (methode === 'GET' && chemin === 'moi') return json({ ok: true, user: publicUser(user), config: config() });
     if (methode === 'GET' && chemin === 'parrain') {
+      if (await limite(request, 'parrain', 40)) return json({ ok: true, prenom: null });
       const code = String(new URL(request.url).searchParams.get('code') || '').trim().toUpperCase().slice(0, 12);
       const parrain = code ? await db.prepare('SELECT prenom FROM users WHERE code = ?').bind(code).first() : null;
       return json({ ok: true, prenom: parrain ? parrain.prenom : null });

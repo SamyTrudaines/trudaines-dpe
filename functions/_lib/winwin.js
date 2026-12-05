@@ -125,7 +125,8 @@ export async function empreinte(texte) {
 
 /* ---------------------------------------------------------------- Saisie */
 
-const LIEN_OU_CODE = /https?:|www\.|<\s*\/?\s*[a-z!]|javascript\s*:/i;
+/* Même règle que les formulaires du site (functions/_middleware.js) : ni adresse web, même sans « http », ni balise. */
+const LIEN_OU_CODE = /https?:|ftp:|www\.|\b[a-z0-9-]+\.(?:com|net|org|ru|su|io|ly|me|link|site|top|xyz|info|biz|click|online|shop|app|dev|co|cc|tk)\/|<\s*\/?\s*[a-z!]|javascript\s*:|\[\/?(?:url|link|a)\b/i;
 
 /** Texte de formulaire : borné, sans lien ni balise. Renvoie null quand le contenu est refusé. */
 export function texte(valeur, longueur = 120) {
@@ -133,8 +134,14 @@ export function texte(valeur, longueur = 120) {
   return LIEN_OU_CODE.test(propre) ? null : propre;
 }
 
+/** Un numéro de téléphone exploitable : de 8 à 15 chiffres, quelle que soit la façon de l'écrire. */
+export const telephonePlausible = (valeur) => {
+  const chiffres = String(valeur ?? '').replace(/\D/g, '').length;
+  return chiffres >= 8 && chiffres <= 15;
+};
+
 export const nombre = (valeur, maximum) => {
-  const n = Number(String(valeur ?? '').replace(/[\s  €]/g, '').replace(',', '.'));
+  const n = Number(String(valeur ?? '').replace(/[\s\u00a0\u202f€]/g, '').replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n <= maximum ? n : null;
 };
 
@@ -148,7 +155,8 @@ export function estAdmin(env, email) {
 
 /* ---------------------------------------------------------------- Emails */
 
-const euros = (n) => `${Math.round(n).toLocaleString('fr-FR').replace(/[  ]/g, ' ')} €`;
+/* Espaces ordinaires entre les milliers : l'espace fine insécable s'affiche mal dans certaines messageries. */
+const euros = (n) => `${Math.round(n).toLocaleString('fr-FR').replace(/[\u00a0\u202f]/g, ' ')} €`;
 export { euros };
 
 function gabarit({ titre, paragraphes = [], bouton, lignes = [], signature = true }) {
@@ -168,7 +176,8 @@ function gabarit({ titre, paragraphes = [], bouton, lignes = [], signature = tru
     ${action}
     ${signature ? SIGNATURE : ''}
     <p style="margin:32px 0 0;padding-top:24px;border-top:1px solid #e3e3e0;font-size:11px;line-height:1.7;color:#5f6268">
-      Trudaines Immobilier, 2 rue Livingstone, 75018 Paris · 06 20 46 59 12<br>
+      Trudaines Immobilier, agence immobilière indépendante, innovante et premium<br>
+      2 rue Livingstone, 75018 Paris · 06 20 46 59 12<br>
       Carte professionnelle CPI 9201 2024 000 000 114
     </p>
   </div></body></html>`;
