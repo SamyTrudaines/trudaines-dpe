@@ -104,9 +104,14 @@ export async function agrégatAvis(): Promise<AgrégatAvis> {
   const notes = liste.map((a) => a.data.note).filter((n): n is number => typeof n === 'number');
   const note = notes.length === 0 ? 0 : notes.reduce((somme, n) => somme + n, 0) / notes.length;
   const arrondie = Math.round(note * 10) / 10;
+  /*
+   * Le nombre affiché partout est celui de la fiche Google, relevé à la main (site.avis.google.total) :
+   * choix de Samy du 6 décembre 2026, un seul chiffre sur tout le site.
+   */
+  const affiche = site.avis.google.total || total;
   return {
-    total,
-    notés: notes.length,
+    total: affiche,
+    notés: Math.min(notes.length, affiche),
     toutesCinq: notes.length > 0 && notes.every((n) => n === 5),
     note: arrondie,
     noteTexte: String(arrondie).replace('.', ','),

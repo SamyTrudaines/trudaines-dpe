@@ -45,8 +45,8 @@ const donnees = [
 ];
 ---
 <Layout
-  titre="Avis clients | Trudaines, agence immobilière Paris"
-  description={`${agregat.total} avis de vendeurs et d'acquéreurs accompagnés par Samy Santamarina, note ${agregat.noteTexte} sur 5, publiés sur Google et Pages Jaunes.`}
+  titre="Nos avis clients | Trudaines, agence immobilière Paris"
+  description={`${agregat.total} avis Google de vendeurs et d'acquéreurs accompagnés par Samy Santamarina, note ${agregat.noteTexte} sur 5.`}
   filAriane={[{ nom: 'Avis clients' }]}
   donnees={donnees}
 >
@@ -72,14 +72,14 @@ const donnees = [
           )}
         </div>
         <div>
-          <dt class="text-xs uppercase tracking-[0.14em] text-[color:var(--color-ardoise)]">Avis publiés</dt>
+          <dt class="text-xs uppercase tracking-[0.14em] text-[color:var(--color-ardoise)]">Avis Google</dt>
           <dd class="mt-3 font-[family-name:var(--font-titre)] text-4xl">{agregat.total}</dd>
         </div>
         <div>
           <dt class="text-xs uppercase tracking-[0.14em] text-[color:var(--color-ardoise)]">Sources</dt>
           <dd class="mt-3 text-sm leading-relaxed text-[color:var(--color-ardoise)]">
-            {site.avis.google.total} sur <a href={site.avis.lienGoogle} rel="noopener" target="_blank" class="lien-souligne">notre fiche Google</a> ({site.avis.google.releve})
-            et {agregat.parSource.pagesjaunes} sur Pages Jaunes. Avis repris ici : relevé {site.avis.releve}.
+            <a href={site.avis.lienGoogle} rel="noopener" target="_blank" class="lien-souligne">Notre fiche Google</a>, relevée en {site.avis.google.releve}.
+            Les avis ci-dessous sont repris dans leur texte d'origine.
           </dd>
         </div>
       </dl>

@@ -74,7 +74,7 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
 <Layout
   ancreEstimation="#accueil-adresse"
   titre="Trudaines, agence immobilière à Paris 9e, 18e et Montmartre"
-  description={`Agence immobilière premium à Paris 9e, 18e et Montmartre : appartements de caractère et grandes surfaces. Avis de valeur offert sous 24 h. ${preuveAvis}.`}
+  description={`Agence immobilière premium à Paris 9e, 18e et Montmartre : appartements de caractère et grandes surfaces. Avis de valeur sous 24 h. ${preuveAvis}.`}
   enteteSurPhoto
   donnees={[siteWeb]}
 >
@@ -170,12 +170,12 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
       <ul class="reperes reperes-deux" aria-label="Estimation : conditions et délais">
         <li>
           <span class="reperes-chiffre">0 €</span>
-          <span class="reperes-texte">Estimation sans frais dans le cadre de votre projet immobilier</span>
+          <span class="reperes-texte">Avis de valeur offert si vous vendez dans les trois mois.</span>
         </li>
         <li>
           <span class="reperes-chiffre">24 h</span>
           <span class="reperes-texte">
-            Estimation en 24 heures. Appelez le{' '}
+            Avis de valeur écrit sous 24 heures après la visite. Appelez le{' '}
             <a href={`tel:${site.telephoneLien}`} data-evt="clic_telephone" class="lien-souligne whitespace-nowrap">{site.telephone}</a>
           </span>
         </li>
@@ -193,15 +193,14 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
     <div class="conteneur">
       <div class="carre-winwin">
         <p class="surtitre">{parrainage.nom}</p>
-        <h2 id="winwin-accueil" class="titre-3 mt-5">Vos proches, entre de bonnes mains.</h2>
-        <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">
-          Trudaines grandit par la recommandation de ses clients. Quand vous nous présentez un proche qui vend,
-          achète ou loue, nous vous remercions : {pourcent(parrainage.part)} de nos honoraires hors taxes, une fois
-          l'opération signée.
+        <h2 id="winwin-accueil" class="titre-3 mt-5">Notre application d'apport d'affaires</h2>
+        <p class="mt-4 text-[color:var(--color-ardoise)]">
+          <span class="block">Vous nous présentez un proche qui vend, achète ou loue.</span>
+          <span class="block">Vous recevez {pourcent(parrainage.part)} de nos honoraires hors taxes, à la signature.</span>
         </p>
         <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <a href="/recommander#formulaire-winwin" class="lien-souligne" data-evt="accueil_winwin_recommander">Recommander un proche</a>
-          <a href="/recommander#simulateur" class="lien-souligne" data-evt="accueil_winwin_simulateur">Calculer ma prime</a>
+          <a href="/recommander#simulateur" class="lien-souligne" data-evt="accueil_winwin_simulateur">Calculer ma commission</a>
         </p>
       </div>
     </div>

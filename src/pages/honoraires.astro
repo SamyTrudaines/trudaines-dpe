@@ -14,7 +14,9 @@ const exemples = [500000, 900000, 2000000].map((prix) => ({
 }));
 const euros = (valeur: number) => `${nombre(Math.round(valeur))} €`;
 
-const reponseCourte = `Chez Trudaines, les honoraires de vente vont de ${pourcent(fourchetteVente.min, ' ')} à ${pourcent(fourchetteVente.max, ' ')} TTC du prix de vente selon la tranche et le type de mandat : ${phraseHonoraires} Rien n'est dû si la vente ne se fait pas, et l'estimation écrite d'un bien à vendre est offerte.`;
+const reponseCourte = `Chez Trudaines, les honoraires de vente vont de ${pourcent(fourchetteVente.min, ' ')} à ${pourcent(fourchetteVente.max, ' ')} TTC du prix de vente selon la tranche et le type de mandat : ${phraseHonoraires} Rien n'est dû si la vente ne se fait pas. L'avis de valeur écrit est offert si vous vendez dans les trois mois.`;
+/* Une phrase par ligne : plus lisible qu'un bloc (choix de Samy du 6 décembre 2026). */
+const phrases = (texte: string) => texte.split(/(?<=\.)\s+(?=[A-ZÀ-Ý])/);
 
 const faq = [
   { question: 'Combien coûte une agence immobilière pour vendre à Paris ?', reponse: reponseCourte },
@@ -28,7 +30,7 @@ const faq = [
   },
   {
     question: 'Quand les honoraires sont-ils payés ?',
-    reponse: `À la signature de l'acte authentique chez le notaire, prélevés sur le prix de vente. Aucun acompte, aucun frais de dossier, aucune somme due si le bien ne se vend pas. Seul l'avis de valeur établi pour un acte de donation, de succession ou de partage est facturé, ${honoraires.avisDeValeur[0].taux.toLowerCase()}.`,
+    reponse: `À la signature de l'acte authentique chez le notaire, prélevés sur le prix de vente. Aucun acompte, aucun frais de dossier, aucune somme due si le bien ne se vend pas. Seul l'avis de valeur écrit sans vente dans les trois mois (rachat de soulte, donation, succession, partage) est facturé : ${honoraires.avisDeValeur[0].taux}.`,
   },
   {
     question: 'Combien coûte un mandat de recherche pour acheter à Paris ?',
@@ -36,7 +38,7 @@ const faq = [
   },
   {
     question: 'Combien coûte la gestion locative chez Trudaines ?',
-    reponse: `${honoraires.gestion[0].taux}, à la charge du bailleur, sans minimum. Les loyers encaissés sont couverts par une garantie financière de ${site.legal.garantieMontant} auprès de ${site.legal.garantie.split(',')[0]}.`,
+    reponse: `${honoraires.gestion[0].taux} au maximum, à la charge du bailleur, sans minimum. En pratique, nos honoraires de gestion sont en moyenne de 8 % TTC, et la garantie loyers impayés de 1,9 % TTC. Les loyers encaissés sont couverts par une garantie financière de ${site.legal.garantieMontant} auprès de ${site.legal.garantie.split(',')[0]}.`,
   },
 ];
 
@@ -45,7 +47,7 @@ const tableaux = [
   { titre: 'Vendre', note: 'Honoraires maximum, en pourcentage TTC du prix de vente, à la charge du vendeur. Minimum : 9 600 € TTC.', tranche: 'Prix de vente', lignes: honoraires.vente },
   { titre: 'Acheter (mandat de recherche)', note: "Honoraires maximum, en pourcentage TTC du prix d'achat, à la charge de l'acquéreur.", tranche: "Prix d'achat", lignes: honoraires.chasse },
   { titre: 'Faire gérer un bien loué', note: 'Honoraires maximum, à la charge du bailleur.', tranche: '', lignes: honoraires.gestion },
-  { titre: 'Avis de valeur pour un acte', note: 'Pour une donation, une succession ou un partage.', tranche: '', lignes: honoraires.avisDeValeur },
+  { titre: 'Avis de valeur écrit', note: 'Offert si vous vendez dans les trois mois. Sinon, 300 € TTC.', tranche: '', lignes: honoraires.avisDeValeur },
 ];
 ---
 <Layout
@@ -59,10 +61,12 @@ const tableaux = [
       <p class="surtitre">Honoraires</p>
       <h1 class="titre-1 mt-6">Nos honoraires</h1>
       <p class="chapo mt-8">
-        Ce sont des maximums. L'estimation est offerte. Vous ne payez rien tant que la vente n'est pas signée.
+        <span class="block">Ce sont des maximums.</span>
+        <span class="block">Vous ne payez rien tant que la vente n'est pas signée.</span>
+        <span class="block">L'avis de valeur est offert si vous vendez dans les trois mois.</span>
       </p>
-      {/* La réponse en une fois, calculée sur le barème : c'est elle qu'un assistant reprend. */}
-      <p class="mt-6" id="reponse-courte">{reponseCourte}</p>
+      {/* La réponse en une fois, calculée sur le barème : c'est elle qu'un assistant reprend. Une phrase par ligne. */}
+      <p class="mt-6" id="reponse-courte">{phrases(reponseCourte).map((p) => <span class="block">{p}</span>)}</p>
       <p class="mt-6 text-sm text-[color:var(--color-ardoise)]">
         Barème maximum au sens de l'arrêté du 26 janvier 2022. Le taux de votre mandat y figure en toutes lettres.
       </p>
@@ -74,26 +78,26 @@ const tableaux = [
       {tableaux.map((t) => {
         const deux = t.lignes.some((l) => l.exclusif);
         return (
-          <div class="mb-16 max-w-3xl">
+          <div class="mb-8 max-w-3xl">
             <h2 class="titre-2">{t.titre}</h2>
             <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">{t.note}</p>
             <div class="mt-6 overflow-x-auto">
               <table class="w-full border-collapse text-left">
                 {t.tranche && (
                   <thead>
-                    <tr class="border-b border-[color:var(--color-encre)] text-sm">
-                      <th scope="col" class="py-4 pr-6 font-semibold">{t.tranche}</th>
-                      {deux && <th scope="col" class="py-4 pr-6 font-semibold">Mandat exclusif</th>}
-                      <th scope="col" class="py-4 font-semibold">{deux ? 'Mandat simple' : 'Honoraires maximum'}</th>
+                    <tr class="border-b border-[color:var(--color-encre)]">
+                      <th scope="col" class="py-2 pr-6 font-semibold">{t.tranche}</th>
+                      {deux && <th scope="col" class="py-2 pr-6 font-semibold">Mandat exclusif</th>}
+                      <th scope="col" class="py-2 font-semibold">{deux ? 'Mandat simple' : 'Honoraires maximum'}</th>
                     </tr>
                   </thead>
                 )}
                 <tbody>
                   {t.lignes.map((l) => (
                     <tr class="border-b border-[color:var(--color-trait)]">
-                      <th scope="row" class="py-4 pr-6 text-sm font-medium">{l.tranche}</th>
-                      {deux && <td class="py-4 pr-6 text-lg">{court(l.exclusif ?? '')}</td>}
-                      <td class={`py-4 ${t.tranche ? 'text-lg' : 'text-sm'}`}>{t.tranche ? court(l.taux) : l.taux}</td>
+                      <th scope="row" class="py-2 pr-6 font-normal">{l.tranche}</th>
+                      {deux && <td class="py-2 pr-6">{court(l.exclusif ?? '')}</td>}
+                      <td class="py-2">{t.tranche ? court(l.taux) : l.taux}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -103,6 +107,37 @@ const tableaux = [
         );
       })}
 
+      <div class="mb-8 max-w-3xl">
+        <h2 class="titre-2">Pourquoi les honoraires à la charge du vendeur sont-ils privilégiés chez nous ?</h2>
+        <p class="mt-6">Pour une vente classique, ils servent le net vendeur.</p>
+        <ul class="mt-4 space-y-3 text-[color:var(--color-ardoise)]">
+          <li>Ils évitent une négociation de plus sur le montant des honoraires.</li>
+          <li>En général, la banque ne finance pas des honoraires à la charge de l'acquéreur : ils pèsent sur son apport, et son prêt est plus souvent refusé ou insuffisant.</li>
+          <li>Dans les deux cas, les honoraires sont un pourcentage du prix frais d'agence inclus, déduit pour arriver au net vendeur. Seule différence : à la charge de l'acquéreur, ils n'entrent pas dans l'assiette des frais de notaire.</li>
+        </ul>
+        <p class="mt-4 text-[color:var(--color-ardoise)]">Pour une succession, des honoraires à la charge de l'acquéreur peuvent être préférables, pour les frais d'enregistrement. Nous le voyons avec le notaire.</p>
+      </div>
+
+      <div class="mb-8 max-w-3xl">
+        <h2 class="titre-2">Acheter avec nous : ce que couvrent nos honoraires</h2>
+        <p class="mt-6">En moyenne, nos honoraires de recherche sont de 3 % TTC du prix d'achat.</p>
+        <ul class="mt-4 space-y-3 text-[color:var(--color-ardoise)]">
+          <li>Arriver les premiers sur les biens qui vous correspondent.</li>
+          <li>Faire passer votre dossier en tête, y compris face à des acheteurs sans prêt.</li>
+          <li>Négocier le prix : une baisse de 10 % sur un bien d'un million d'euros, soit 100 000 €, couvre largement 3 % d'honoraires.</li>
+          <li>Vous faire gagner le temps de la recherche, et le stress qui va avec.</li>
+        </ul>
+      </div>
+
+      <div class="mb-8 max-w-3xl">
+        <h2 class="titre-2">Faire gérer : ce que couvrent nos honoraires</h2>
+        <p class="mt-6">En pratique, nos honoraires de gestion sont en moyenne de 8 % TTC du loyer encaissé, et la garantie loyers impayés de 1,9 % TTC.</p>
+        <ul class="mt-4 space-y-3 text-[color:var(--color-ardoise)]">
+          <li>Le meilleur loyer possible, avec un bail civil quand le bien et le locataire s'y prêtent.</li>
+          <li>Un choix soigné des locataires, pour éviter les impayés.</li>
+        </ul>
+      </div>
+
       <div class="max-w-3xl border-t border-[color:var(--color-trait)] pt-8 text-sm text-[color:var(--color-ardoise)]">
         <p>
           Les honoraires de vente sont calculés sur le prix de vente hors honoraires. Lorsqu'ils sont à la charge de
@@ -110,9 +145,9 @@ const tableaux = [
           à la réglementation.
         </p>
         <p class="mt-4">
-          Vous connaissez quelqu'un qui vend, achète ou loue ? Avec {parrainage.nom}, {Math.round(parrainage.part * 100)} % de nos
-          honoraires hors taxes vous reviennent.{' '}
-          <a href="/recommander" class="lien-souligne">Calculer votre prime</a>.
+          {parrainage.nom}, notre application d'apport d'affaires : vous nous présentez un proche qui vend, achète ou loue,
+          vous recevez {Math.round(parrainage.part * 100)} % de nos honoraires hors taxes.{' '}
+          <a href="/recommander" class="lien-souligne">Calculer ma commission</a>.
         </p>
         <p class="mt-4">
           {site.nomLong}, {site.legal.rcs}. Carte professionnelle {site.legal.carteT}. Garantie financière

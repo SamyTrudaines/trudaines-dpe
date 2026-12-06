@@ -270,23 +270,27 @@ if (!existsSync(pageAvis)) {
       for (const m of contenu.matchAll(/(\d+)\s+avis(?:\s+sur la fiche)?\s+Google\b/g)) {
         if (Number(m[1]) !== ficheGoogle) erreurs.push(`${url} : annonce ${m[1]} avis Google alors que site.avis.google en compte ${ficheGoogle}`);
       }
+      /*
+       * Un seul nombre d'avis sur tout le site, celui de la fiche Google (choix de Samy du 6 décembre 2026) :
+       * « 99 avis clients » comme « Lire nos 99 avis ».
+       */
       const annoncés = [...contenu.matchAll(/(\d+)\s+avis\b(?!(?:\s+sur la fiche)?\s+Google\b)/g)].map((m) => Number(m[1]));
       for (const n of new Set(annoncés)) {
-        if (n !== publiés) {
-          erreurs.push(`${url} : annonce ${n} avis alors que /avis en publie ${publiés}`);
+        if (n !== ficheGoogle) {
+          erreurs.push(`${url} : annonce ${n} avis alors que la fiche Google en compte ${ficheGoogle}`);
         }
       }
 
       const déclaré = /"reviewCount":\s*(\d+)/.exec(contenu);
-      if (déclaré && Number(déclaré[1]) !== publiés) {
+      if (déclaré && Number(déclaré[1]) !== ficheGoogle) {
         erreurs.push(
-          `${url} : AggregateRating déclare ${déclaré[1]} avis aux moteurs alors que /avis en publie ${publiés}`
+          `${url} : AggregateRating déclare ${déclaré[1]} avis aux moteurs alors que la fiche Google en compte ${ficheGoogle}`
         );
       }
       const notesDéclarées = /"ratingCount":\s*(\d+)/.exec(contenu);
-      if (notesDéclarées && Number(notesDéclarées[1]) !== notés) {
+      if (notesDéclarées && Number(notesDéclarées[1]) > notés) {
         erreurs.push(
-          `${url} : AggregateRating déclare ${notesDéclarées[1]} notes alors que /avis en affiche ${notés}`
+          `${url} : AggregateRating déclare ${notesDéclarées[1]} notes alors que /avis n'en affiche que ${notés}`
         );
       }
     }

@@ -18,6 +18,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   ni dans les textes ni dans les commentaires. Pas d'emoji.
 - Design : jetons et classes de `src/styles/global.css` (encre, orange de la marque, filets fins,
   titres Libre Baskerville italique, Montserrat). Fond blanc, pas de cartes à ombre ni de boutons arrondis.
+  Tout est calé à gauche sur le bord du conteneur, une phrase par ligne dans les chapôs, textes lisibles pour 50 à 70 ans.
+  Titres courts et explicites, jamais de phrase-titre énigmatique.
 - Samy surveille sa consommation : travailler sobrement, peu de captures d'écran.
 - La barre d'en-tête reste visible à tout niveau de défilement : ne jamais la masquer.
 - Tout parcours clé (estimer, appeler, voir un bien, demander une visite) tient en deux clics au plus.
@@ -73,8 +75,9 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   se répondent (`typologieCoherente`).
 - Mise en ligne outillée : `scripts/mise-en-ligne/`, workflow `.github/workflows/mise-en-ligne.yml`,
   procédure dans `DEPLOIEMENT.md`.
-- Barème et Trudaines WinWin : `honoraires` et `parrainage` dans `src/data/site.ts` (vente : mandat simple
-  6/5/4 %, exclusif 5/4/3 % TTC, tranches 700 000 € et 1 500 000 €, minimum 8 000 € HT ; prime WinWin 15 %
+- Barème et Trudaines WinWin : `honoraires` et `parrainage` dans `src/data/site.ts` (vente, choix de Samy du 6 décembre 2026 :
+  exclusif 4 % TTC jusqu'à 1 500 000 €, 3 % au-delà, mandat simple un point de plus, minimum 8 000 € HT ; gestion 10 % TTC
+  au maximum, 8 % en moyenne ; prime WinWin 15 %
   des honoraires HT, gestion sur la première année). `src/lib/bareme.ts` lit ces textes en nombres pour le
   simulateur de /recommander (`public/js/winwin.js`), l'accueil et llms.txt : ne jamais y recopier un taux.
 - Pages « agence immobilière » d'un lieu (Montmartre, Saint-Georges, Trudaine) : données et textes dans
@@ -115,8 +118,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 
 - Suivi de rue : formulaire d'un champ (`SuiviRue`, `functions/api/suivi-rue.js`) sur /prix-immobilier/<slug>, email
   seul, case « propriétaire » qui envoie le contact dans la liste vendeurs (sinon téléchargements) ; Samy prévenu par email.
-- Avis Google : `site.avis.google` (nombre affiché sur la fiche, relevé à la main, 99 en novembre 2026) sert à l'accueil, à /avis,
-  aux blocs agence et à llms.txt ; le total de /avis reste calculé sur les fiches importées. Horaires : `site.horaires`
+- Avis Google : `site.avis.google` (nombre affiché sur la fiche, relevé à la main, 99 en novembre 2026) est le seul nombre d'avis affiché
+  partout, /avis compris (choix de Samy du 6 décembre 2026) ; « nos avis », jamais « les avis ». Horaires : `site.horaires`
   (19 h 30 en semaine), la fiche Google doit dire la même chose.
 - Robots des formulaires : `suspect()` écarte aussi tout prénom d'un mot collé à deux majuscules (« CharlestotNZ »,
   « DanieltedGM »), sans email ni inscription dans Brevo.
@@ -128,8 +131,9 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   (`renouvelerTurnstile`, `public/js/formulaires.js`).
 - Regard de l'agence sur une rue : `src/data/regards-rues.ts`, affiché sur /prix-immobilier/<slug> sous « Ce que ces
   chiffres disent », sans aucun chiffre (les prix de la page viennent de rues.json).
-- Avis de valeur : écrit, remis sous 24 heures après la visite (choix de Samy du 26 novembre 2026, jamais « 48 h ») ; offert quand le propriétaire envisage de vendre ; 300 € TTC seulement s'il veut la valeur sans
-  projet de vente avec l'agence, déduits des honoraires si la vente est finalement confiée.
+- Avis de valeur : écrit, remis sous 24 heures après la visite (choix de Samy du 26 novembre 2026, jamais « 48 h ») ; offert si le propriétaire vend
+  dans les trois mois ; sinon (rachat de soulte, donation, succession, partage) 300 € TTC, déduits des honoraires si la vente est finalement
+  confiée (choix de Samy du 6 décembre 2026). Le site sert les ventes à court terme : ne jamais présenter l'agence comme un fournisseur d'estimations.
 
 - Flux des portails : `/feeds/kyero.xml` (Kyero v3 : fr, en, de, es, it, pt ; le schéma refuse zh et ar),
   `/feeds/trovit.xml` (français) et `/feeds/trovit-<langue>.xml` (en, de, es, it, pt, zh, ar), construits par

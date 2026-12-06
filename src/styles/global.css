@@ -858,9 +858,9 @@ html.menu-ouvert { overflow: hidden; }
 }
 .reperes-texte {
   display: block;
-  max-width: 17rem;
+  max-width: 20rem;
   margin-top: 1rem;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.6;
   color: var(--color-ardoise);
 }
@@ -1278,7 +1278,9 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
   .estimer-adresse {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    /* En haut de la colonne : « Combien vaut votre bien ? » à la hauteur de la première ligne de gauche. */
+    justify-content: flex-start;
+    padding-top: 0.5rem;
     border-left: 1px solid var(--color-trait);
     padding-left: 3rem;
   }
@@ -1772,3 +1774,12 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
   border: 1px solid var(--color-trait);
   border-top: 2px solid var(--color-or);
 }
+
+/*
+ * Colonnes de lecture calées sur le bord gauche des autres sections (choix de Samy du 6 décembre 2026) :
+ * une section étroite ne se centre plus dans la page, elle garde sa largeur de lecture à gauche.
+ */
+.conteneur.max-w-3xl,
+.conteneur.max-w-4xl { max-width: 78rem; }
+.conteneur.max-w-3xl > * { max-width: 48rem; }
+.conteneur.max-w-4xl > * { max-width: 56rem; }

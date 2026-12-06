@@ -159,7 +159,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Comment se passe une estimation immobilière à Paris 18 ?",
         reponse:
-          "En deux temps, et l'un n'oblige pas à l'autre. En ligne d'abord : votre adresse, la surface, l'étage, l'état et vos coordonnées suffisent pour recevoir une fourchette calculée sur les ventes signées de votre rue et des rues voisines. Puis, si vous envisagez de vendre, une visite de quarante-cinq minutes et un avis de valeur écrit sous 24 heures, qui cite les ventes comparables. L'estimation est offerte quand vous envisagez de vendre.",
+          "En deux temps, et l'un n'oblige pas à l'autre. En ligne d'abord : votre adresse, la surface, l'étage, l'état et vos coordonnées suffisent pour recevoir une fourchette calculée sur les ventes signées de votre rue et des rues voisines. Puis, si vous envisagez de vendre, une visite de quarante-cinq minutes et un avis de valeur écrit sous 24 heures, qui cite les ventes comparables. L'avis de valeur est offert si vous vendez dans les trois mois.",
       },
       {
         question: "Estimez-vous tout type de bien immobilier dans le 18e ?",
@@ -183,7 +183,7 @@ export const secteurs: Secteur[] = [
       "Estimation immobilière gratuite à Paris 10e, Lariboisière Rocroy : visite, ventes de votre rue, avis de valeur sous 24 h.",
     titreAgence: 'Agence immobilière Paris 10e | Lariboisière Rocroy - Trudaines',
     descriptionAgence:
-      "Agence immobilière du 10e nord, Lariboisière Rocroy : estimation offerte sous 24 h, compte rendu chaque semaine.",
+      "Agence immobilière du 10e nord, Lariboisière Rocroy : avis de valeur sous 24 h, compte rendu chaque semaine.",
     hrefAgence: '/agence-immobiliere-paris-10',
     intro:
       "Le nord du 10e touche le 9e à la rue du Faubourg Poissonnière et le 18e au boulevard de la Chapelle. Les acheteurs y arrivent souvent après avoir cherché dans le 9e, avec le même budget et une exigence différente sur le volume. Estimer ici demande de savoir ce qui se vend juste à côté.",
@@ -296,7 +296,7 @@ export const secteurs: Secteur[] = [
       "Estimation gratuite à Paris 7e : Saint-Germain, Invalides, Gros-Caillou. Avis de valeur écrit sous 24 heures.",
     titreAgence: 'Agence immobilière Paris 7e | Vente et estimation - Trudaines',
     descriptionAgence:
-      "Agence immobilière Paris 7e : faubourg Saint-Germain, Invalides, Gros-Caillou, École militaire. Estimation offerte sous 24 h.",
+      "Agence immobilière Paris 7e : faubourg Saint-Germain, Invalides, Gros-Caillou, École militaire. Avis de valeur sous 24 h.",
     hrefAgence: '/agence-immobiliere-paris-7',
     intro:
       "Le 7e est l'arrondissement le plus cher de nos secteurs, et celui où l'écart entre deux adresses est le plus large. Un étage noble sur une rue du faubourg Saint-Germain, un appartement sur cour près de l'École militaire, un pied-à-terre en étage élevé sans ascenseur : trois marchés, trois acheteurs. Notre estimation part des ventes signées de votre rue.",
@@ -339,7 +339,7 @@ export const secteurs: Secteur[] = [
       "Estimation gratuite à Paris 16e : Passy, Auteuil, Muette, Trocadéro. Avis de valeur écrit sous 24 heures.",
     titreAgence: 'Agence immobilière Paris 16e | Vente et estimation - Trudaines',
     descriptionAgence:
-      "Agence immobilière dans le 16e : Passy, Auteuil, Muette, Trocadéro, Chaillot. Prix par rue, estimation offerte sous 24 h.",
+      "Agence immobilière dans le 16e : Passy, Auteuil, Muette, Trocadéro, Chaillot. Prix par rue, avis de valeur sous 24 h.",
     hrefAgence: '/agence-immobiliere-paris-16',
     intro:
       "Le 16e n'est pas un marché, c'en est plusieurs. Le nord, autour de l'Étoile, du Trocadéro et de l'avenue Foch, ne se vend pas comme Passy ou la Muette, et Auteuil a ses propres acheteurs, souvent des familles qui veulent la Seine, les écoles et le bois. Notre estimation part des ventes signées de votre rue.",
