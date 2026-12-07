@@ -46,9 +46,11 @@ export function datePublication(texte?: string): string | undefined {
   return undefined;
 }
 
-/** Le plus récent d'abord, les avis commentés avant les notes seules. */
+/** Les avis en vedette d'abord (rang croissant), puis le plus récent, les avis commentés avant les notes seules. */
 export function trierAvis(avis: Avis[]): Avis[] {
   return [...avis].sort((a, b) => {
+    const rang = (a.data.vedette ?? Infinity) - (b.data.vedette ?? Infinity);
+    if (rang !== 0 && !Number.isNaN(rang)) return rang;
     const commenté = Number(Boolean(b.data.texte)) - Number(Boolean(a.data.texte));
     if (commenté !== 0) return commenté;
     return anciennetéEnJours(a.data.anciennete) - anciennetéEnJours(b.data.anciennete);
@@ -76,6 +78,8 @@ export type AgrégatAvis = {
   note: number;
   /** Note formatée à la française, « 5 » ou « 4,9 ». */
   noteTexte: string;
+  /** Note exacte, pour les données structurées. */
+  noteExacte: number;
   parSource: { google: number; pagesjaunes: number; direct: number };
 };
 
@@ -93,28 +97,28 @@ export type AgrégatAvis = {
 export async function preuveAvis() {
   const a = await agrégatAvis();
   if (a.total === 0) return '';
-  /* « Tous à cinq étoiles » seulement si chaque avis publié porte sa note, comme sur l'accueil. */
-  const tousCinq = a.toutesCinq && a.notés === a.total;
-  return tousCinq ? `${a.total} avis clients, tous à cinq étoiles.` : `${a.total} avis clients, note moyenne de ${a.noteTexte} sur 5.`;
+  return `${a.total} avis Google, note de ${a.noteTexte} sur 5.`;
 }
 
 export async function agrégatAvis(): Promise<AgrégatAvis> {
   const liste = await getCollection('avis');
-  const total = liste.length;
   const notes = liste.map((a) => a.data.note).filter((n): n is number => typeof n === 'number');
-  const note = notes.length === 0 ? 0 : notes.reduce((somme, n) => somme + n, 0) / notes.length;
-  const arrondie = Math.round(note * 10) / 10;
+  const moyenne = notes.length === 0 ? 0 : notes.reduce((somme, n) => somme + n, 0) / notes.length;
   /*
-   * Le nombre affiché partout est celui de la fiche Google, relevé à la main (site.avis.google.total) :
-   * choix de Samy du 6 décembre 2026, un seul chiffre sur tout le site.
+   * Nombre et note de la fiche Google, relevés à la main (site.avis.google) : un seul chiffre sur tout
+   * le site (choix de Samy des 6 et 7 décembre 2026). La note s'affiche arrondie comme sur Google.
    */
-  const affiche = site.avis.google.total || total;
+  const google = site.avis.google as { total: number; note?: number };
+  const affiche = google.total || liste.length;
+  const exacte = google.note ?? moyenne;
+  const arrondie = Math.round(exacte * 10) / 10;
   return {
     total: affiche,
     notés: Math.min(notes.length, affiche),
-    toutesCinq: notes.length > 0 && notes.every((n) => n === 5),
+    toutesCinq: notes.length > 0 && notes.every((n) => n === 5) && exacte === 5,
     note: arrondie,
     noteTexte: String(arrondie).replace('.', ','),
+    noteExacte: exacte,
     parSource: {
       google: liste.filter((a) => a.data.source === 'google').length,
       pagesjaunes: liste.filter((a) => a.data.source === 'pagesjaunes').length,

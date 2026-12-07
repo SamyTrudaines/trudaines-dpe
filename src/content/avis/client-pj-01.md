@@ -1,4 +1,5 @@
 ---
+vedette: 3
 auteur: "Client Trudaines"
 quartier: "Paris"
 typeProjet: Vente

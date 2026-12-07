@@ -1,4 +1,5 @@
 ---
+vedette: 2
 auteur: "Charles R."
 quartier: "Paris"
 typeProjet: Vente

@@ -32,10 +32,10 @@ const articles = (await getCollection('articles', (a) => !a.data.brouillon))
   .slice(0, 3);
 const avis = await avisCommentés(3);
 const agregatAvis = await agrégatAvis();
-/* Toutes les notes relevées à cinq étoiles, et chaque avis noté : alors seulement « tous à cinq étoiles ». */
-const toutCinq = agregatAvis.toutesCinq && agregatAvis.notés === agregatAvis.total;
+/* Cinq étoiles affichées quand la note arrondie de la fiche Google est de 5, comme Google le fait. */
+const toutCinq = agregatAvis.note >= 5;
 /* Le nombre de la fiche Google, vérifiable par chacun, plutôt que les seuls avis repris sur /avis. */
-const preuveAvis = `${site.avis.google.total} avis Google`;
+const preuveAvis = `${site.avis.google.total} avis Google, note de ${agregatAvis.noteTexte} sur 5`;
 const presse = (await getCollection('presse')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime()).slice(0, 4);
 
 

@@ -105,8 +105,11 @@ const reculMax = Math.ceil(Math.max(...reculs) * 100);
 const avis = readdirSync(join(racine, 'src/content/avis'))
   .filter((f) => f.endsWith('.md'))
   .map((f) => ({ id: f.replace(/\.md$/, ''), ...matter(lire(`src/content/avis/${f}`)).data }));
-const avisNotes = avis.filter((a) => typeof a.note === 'number');
-const toutCinq = avisNotes.length === avis.length && avisNotes.every((a) => a.note === 5);
+/* Nombre et note de la fiche Google, relevés dans src/data/site.ts : un seul chiffre partout. */
+const ficheGoogle = /google:\s*\{\s*total:\s*(\d+),\s*note:\s*([\d.]+)/.exec(lire('src/data/site.ts'));
+if (!ficheGoogle) throw new Error('site.ts : avis Google illisibles');
+const nombreAvis = Number(ficheGoogle[1]);
+const noteAvis = String(Math.round(Number(ficheGoogle[2]) * 10) / 10).replace('.', ',');
 const citation = (id, extrait) => {
   const trouve = avis.find((a) => a.id === id);
   if (!trouve || !String(trouve.texte).includes(extrait)) throw new Error(`avis ${id} : extrait introuvable`);
@@ -849,7 +852,7 @@ page('methode', () => `
       <div><p class="chiffre-valeur">24 h</p><p class="chiffre-libelle">pour votre avis de valeur écrit</p></div>
       <div><p class="chiffre-valeur">${nombre.format(rues.rues.length)}</p><p class="chiffre-libelle">rues analysées, vente par vente</p></div>
       <div><p class="chiffre-valeur">1</p><p class="chiffre-libelle">interlocuteur, de l’estimation à l’acte</p></div>
-      <div><p class="chiffre-valeur">${avis.length}</p><p class="chiffre-libelle">avis clients${toutCinq ? ', tous à cinq étoiles' : ''}</p></div>
+      <div><p class="chiffre-valeur">${nombreAvis}</p><p class="chiffre-libelle">avis Google, note de ${noteAvis} sur 5</p></div>
     </div>
     <div class="liste-appel">
       <p>Votre seule démarche : le premier appel.</p>
@@ -876,8 +879,8 @@ page('trudaines', () => `
     </div>
     <div class="avis">
       <div class="avis-note">
-        <p class="chiffre-valeur">${toutCinq ? '5/5' : ''}</p>
-        <p class="chiffre-libelle">${avis.length} avis clients${toutCinq ? ', tous à cinq étoiles' : ''}</p>
+        <p class="chiffre-valeur">${noteAvis}/5</p>
+        <p class="chiffre-libelle">${nombreAvis} avis Google</p>
         <p class="chiffre-note">Google et Pages Jaunes, relevés en ${contact.releveAvis}</p>
       </div>
       ${temoignages.map((t) => `<blockquote class="avis-citation"><p>« ${t.texte} »</p><footer>${t.auteur}</footer></blockquote>`).join('')}
