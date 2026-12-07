@@ -5,7 +5,7 @@ image: /images/panorama/dpe-2026-chauffage-electrique-coefficient.webp
 imageAlt: Radiateur en fonte sous une fenêtre à croisillons
 chapo: Depuis le 1er janvier 2026, le DPE traite l'électricité plus favorablement, et un nouvel arrêté va plus loin au 1er janvier 2027. Votre appartement a peut-être changé de classe sans travaux. À vérifier avant de mettre en vente.
 titreSeo: "Chauffage électrique et DPE 2026 : ce qui change | Trudaines"
-descriptionSeo: "Depuis le 1er janvier 2026, l'électricité compte 1,9 et non plus 2,3 dans le DPE, puis 1,7 en 2027 : des logements chauffés à l'électricité sortent de F et G. Vérifiez le vôtre."
+descriptionSeo: "DPE 2026 : l'électricité compte 1,9 au lieu de 2,3, puis 1,7 en 2027. Des logements chauffés à l'électricité sortent de F et G. Vérifiez le vôtre."
 motsCles:
   - DPE 2026
   - coefficient électricité DPE

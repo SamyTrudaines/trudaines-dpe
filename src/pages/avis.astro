@@ -13,9 +13,8 @@ const libelléSource = (source: string) =>
   source === 'google' ? 'Avis Google' : source === 'pagesjaunes' ? 'Avis Pages Jaunes' : "Avis recueilli par l'agence";
 
 /*
- * Balisage des avis cités. La note moyenne et le volume sont portés par la
- * fiche de l'agence, posée par le gabarit sur toutes les pages, et calculés sur
- * ces mêmes fiches : le visiteur peut les recompter ici.
+ * Balisage des avis cités, avec la note moyenne et le volume. Ils ne sont déclarés
+ * que sur cette page, où chaque avis est affiché : le visiteur peut les recompter.
  */
 const donnees = [
   {
@@ -24,6 +23,18 @@ const donnees = [
     '@id': `${site.url}/#agence`,
     name: site.nomLong,
     url: site.url,
+    ...(agregat.notés > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: agregat.note,
+            bestRating: 5,
+            worstRating: 1,
+            ratingCount: agregat.notés,
+            reviewCount: agregat.total,
+          },
+        }
+      : {}),
     review: commentés.slice(0, 12).map((a) => ({
       '@type': 'Review',
       author: { '@type': 'Person', name: a.data.auteur },
@@ -34,8 +45,8 @@ const donnees = [
 ];
 ---
 <Layout
-  titre="Avis clients | Trudaines, agence immobilière Paris"
-  description={`${agregat.total} avis de vendeurs et d'acquéreurs accompagnés par Samy Santamarina, note ${agregat.noteTexte} sur 5, publiés sur Google et Pages Jaunes.`}
+  titre="Nos avis clients | Trudaines, agence immobilière Paris"
+  description={`${agregat.total} avis Google de vendeurs et d'acquéreurs accompagnés par Samy Santamarina, note ${agregat.noteTexte} sur 5.`}
   filAriane={[{ nom: 'Avis clients' }]}
   donnees={donnees}
 >
@@ -61,14 +72,14 @@ const donnees = [
           )}
         </div>
         <div>
-          <dt class="text-xs uppercase tracking-[0.14em] text-[color:var(--color-ardoise)]">Avis publiés</dt>
+          <dt class="text-xs uppercase tracking-[0.14em] text-[color:var(--color-ardoise)]">Avis Google</dt>
           <dd class="mt-3 font-[family-name:var(--font-titre)] text-4xl">{agregat.total}</dd>
         </div>
         <div>
           <dt class="text-xs uppercase tracking-[0.14em] text-[color:var(--color-ardoise)]">Sources</dt>
           <dd class="mt-3 text-sm leading-relaxed text-[color:var(--color-ardoise)]">
-            {site.avis.google.total} sur <a href={site.avis.lienGoogle} rel="noopener" target="_blank" class="lien-souligne">notre fiche Google</a> ({site.avis.google.releve})
-            et {agregat.parSource.pagesjaunes} sur Pages Jaunes. Avis repris ici : relevé {site.avis.releve}.
+            <a href={site.avis.lienGoogle} rel="noopener" target="_blank" class="lien-souligne">Notre fiche Google</a>, relevée en {site.avis.google.releve}.
+            Les avis ci-dessous sont repris dans leur texte d'origine.
           </dd>
         </div>
       </dl>

@@ -3,7 +3,7 @@ titre: "Combien de temps pour vendre"
 question: "Combien de temps faut-il pour vendre un appartement à Paris ?"
 chapo: "Une vente se joue en deux temps : trouver l'acheteur, puis aller du compromis à l'acte. Le second est en grande partie fixé par la loi et se compte en mois. Le premier dépend surtout du prix de départ, que vous maîtrisez, et du dossier, que l'on peut préparer avant la mise en vente."
 titreSeo: "Combien de temps pour vendre un appartement à Paris, 18e et 9e | Trudaines"
-descriptionSeo: "Les quatre temps d'une vente à Paris, les délais fixés par la loi entre compromis et acte, et ce qui raccourcit ou allonge la vente à Montmartre et dans le 9e."
+descriptionSeo: "Les quatre temps d'une vente à Paris, les délais fixés par la loi entre compromis et acte, et ce qui raccourcit la vente à Montmartre et dans le 9e."
 dateMaj: 2026-11-26
 ordre: 13
 motsCles:

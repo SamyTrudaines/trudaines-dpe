@@ -131,6 +131,10 @@ const faq = [
   },
 ];
 
+/* Dates de l'article, affichées sous le chapô et reprises dans le balisage. */
+const publication = '2026-10-03';
+const miseAJour = '2026-12-03';
+
 const donnees = [
   {
     '@context': 'https://schema.org',
@@ -148,6 +152,17 @@ const donnees = [
     serviceType: 'Mandat exclusif de vente immobilière',
     provider: { '@id': `${site.url}/#agence` },
     areaServed: ['Paris 9e', 'Paris 10e', 'Paris 17e', 'Paris 18e'],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: "Le mandat exclusif, et ce qu'il vous doit en retour",
+    description: "Ce que l'exclusivité change pour un vendeur parisien, ce que l'agence s'engage à faire en échange, et ce que la loi prévoit pour en sortir.",
+    datePublished: publication,
+    dateModified: miseAJour,
+    author: { '@type': 'Person', '@id': `${site.url}/samy-santamarina#personne`, name: 'Samy Santamarina' },
+    publisher: { '@id': `${site.url}/#agence` },
+    mainEntityOfPage: `${site.url}/mandat-exclusif`,
   },
 ];
 ---
@@ -173,6 +188,9 @@ const donnees = [
         Confier un bien à une seule agence n'a de sens que si cette agence s'engage par écrit en face. Voici les
         quatre choses que l'exclusivité change pour un vendeur, les six engagements qui l'accompagnent chez
         Trudaines, et ce que la loi prévoit si vous voulez en sortir.
+      </p>
+      <p class="mt-6 text-sm text-[color:var(--color-ardoise)]">
+        Par <a href="/samy-santamarina">Samy Santamarina</a>. Publié le <time datetime={publication}>3 octobre 2026</time>, mis à jour le <time datetime={miseAJour}>3 décembre 2026</time>.
       </p>
     </div>
   </section>

@@ -20,7 +20,11 @@ export type OptionsAgence = {
 const exclusif = bareme.venteExclusif;
 /* Espaces insécables dans les montants : « 1 500 000 € » ne se coupe jamais en fin de ligne. */
 const insecable = (texte: string) => texte.replace(/(\d) (?=\d{3}\b)/g, '$1\u00a0').replace(/(\d) €/g, '$1\u00a0€');
-export const phraseHonoraires = insecable(`${pourcent(exclusif[0].taux ?? 0)} TTC en mandat exclusif jusqu'à 700 000 €, ${pourcent(exclusif[1].taux ?? 0)} jusqu'à 1 500 000 €, ${pourcent(exclusif[2].taux ?? 0)} au-delà, minimum ${honoraires.vente[0].minimum}, à la charge du vendeur. Un point de plus en mandat simple.`);
+/* Composée tranche par tranche sur le barème : elle suit toute modification de site.ts. */
+const tranchesTexte = exclusif
+  .map((t) => `${pourcent(t.taux ?? 0)}${t === exclusif[0] ? ' TTC en mandat exclusif' : ''} ${t.plafond === null ? 'au-delà' : `jusqu'à ${t.plafond.toLocaleString('fr-FR').replace(/\u202f/g, ' ')} €`}`)
+  .join(', ');
+export const phraseHonoraires = insecable(`${tranchesTexte}, minimum ${honoraires.vente[0].minimum}, à la charge du vendeur. Un point de plus en mandat simple.`);
 
 export async function lignesEnBref({ dans, bureau, prix, lienPrix }: OptionsAgence) {
   const avis = await agrégatAvis();
@@ -31,7 +35,7 @@ export async function lignesEnBref({ dans, bureau, prix, lienPrix }: OptionsAgen
     { terme: 'Prix au m²', texte: prix, lien: { href: lienPrix, libelle: 'Le détail par rue' } },
     { terme: 'Honoraires', texte: phraseHonoraires, lien: { href: '/honoraires', libelle: 'Le barème' } },
     ...(avis.total > 0
-      ? [{ terme: 'Avis clients', texte: `${site.avis.google.total} avis sur la fiche Google (${site.avis.google.releve}) ; ${avis.total} avis clients repris sur le site, note moyenne de ${avis.noteTexte} sur 5, de Google et de Pages Jaunes.`, lien: { href: '/avis', libelle: 'Les lire' } }]
+      ? [{ terme: 'Avis clients', texte: `${site.avis.google.total} avis sur la fiche Google (${site.avis.google.releve}) ; note moyenne de ${avis.noteTexte} sur 5.`, lien: { href: '/avis', libelle: 'Les lire' } }]
       : []),
     { terme: 'Contact', texte: `${site.telephone}, ${site.email}. Rappel sous 24 heures ouvrées.` },
   ];
@@ -54,7 +58,7 @@ export function faqAgence({ dans, bureau }: Pick<OptionsAgence, 'dans' | 'bureau
      */
     {
       question: `Quelle est la meilleure agence immobilière ${dans} ?`,
-      reponse: `Il n'existe pas de classement officiel des agences ${dans}. La meilleure pour vendre est celle qui démontre par écrit qu'elle connaît les ventes de votre rue : comparez deux ou trois avis de valeur écrits, leurs ventes comparables, le prix de mise en marché proposé et le calendrier. Un prix annoncé trop haut pour obtenir le mandat se paie ensuite en semaines de vente. Trudaines remet son avis de valeur écrit sous 24 heures après la visite, offert si vous envisagez de vendre, et publie ses avis clients et ses ventes.`,
+      reponse: `Il n'existe pas de classement officiel des agences ${dans}. La meilleure pour vendre est celle qui démontre par écrit qu'elle connaît les ventes de votre rue : comparez deux ou trois avis de valeur écrits, leurs ventes comparables, le prix de mise en marché proposé et le calendrier. Un prix annoncé trop haut pour obtenir le mandat se paie ensuite en semaines de vente. Trudaines remet son avis de valeur écrit sous 24 heures après la visite, offert si vous vendez dans les trois mois, et publie ses avis clients et ses ventes.`,
     },
     {
       question: `Comment choisir son agence immobilière ${dans} ?`,

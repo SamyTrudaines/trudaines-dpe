@@ -113,7 +113,8 @@ const donnees = [
   }]),
   {
     '@context': 'https://schema.org',
-    '@type': 'Residence',
+    /* Apartment ou House : les seuls types qui acceptent pièces et surface (Residence les refusait). */
+    '@type': /maison|demeure|hôtel particulier/i.test(d.titre) ? 'House' : 'Apartment',
     name: d.titre,
     address: {
       '@type': 'PostalAddress',

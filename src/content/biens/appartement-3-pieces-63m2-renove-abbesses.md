@@ -18,7 +18,7 @@ statut: a-vendre
 mention: "Exclusivité"
 offMarket: false
 archive: false
-ordre: 50
+ordre: 10
 honorairesCharge: vendeur
 depensesEnergieAnnee: 2022
 depensesEnergieMax: 1300

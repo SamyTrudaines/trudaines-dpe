@@ -118,7 +118,8 @@ export const site = {
  * l'arrêté, le hors taxes entre parenthèses ; il vaut quel que soit le prix.
  *
  * Vente : `taux` en mandat simple, `exclusif` en mandat exclusif, un point de
- * moins (barème fixé par Samy Santamarina le 4 octobre 2026). Le simulateur
+ * moins (barème fixé par Samy Santamarina le 6 décembre 2026 : 4 % en exclusif et
+ * 5 % en simple jusqu'à 1 500 000 €, 3 % et 4 % au-delà). Le simulateur
  * WinWin et l'exemple de l'accueil lisent ces textes par src/lib/bareme.ts :
  * une tranche qu'il ne sait pas lire arrête la construction du site.
  */
@@ -137,8 +138,7 @@ export const ventesRealisees = {
 
 export const honoraires = {
   vente: [
-    { tranche: "Jusqu'à 700 000 €", taux: '6 % TTC du prix de vente', exclusif: '5 % TTC du prix de vente', minimum: '9 600 € TTC (8 000 € HT)' },
-    { tranche: 'De 700 001 € à 1 500 000 €', taux: '5 % TTC du prix de vente', exclusif: '4 % TTC du prix de vente', minimum: '9 600 € TTC (8 000 € HT)' },
+    { tranche: "Jusqu'à 1 500 000 €", taux: '5 % TTC du prix de vente', exclusif: '4 % TTC du prix de vente', minimum: '9 600 € TTC (8 000 € HT)' },
     { tranche: 'Au-delà de 1 500 000 €', taux: '4 % TTC du prix de vente', exclusif: '3 % TTC du prix de vente', minimum: '9 600 € TTC (8 000 € HT)' },
   ],
   chasse: [
@@ -153,12 +153,13 @@ export const honoraires = {
     { tranche: 'Gestion locative', taux: '10 % TTC du loyer hors taxes encaissé', exclusif: null, minimum: null },
   ],
   /**
-   * Avis de valeur écrit destiné à un acte (donation, succession, partage). L'estimation
-   * d'un bien que le propriétaire envisage de vendre reste offerte.
+   * Avis de valeur écrit sans projet de vente à court terme (rachat de soulte, donation,
+   * succession, partage). Il est offert quand le propriétaire vend dans les trois mois
+   * (choix de Samy du 6 décembre 2026).
    */
   avisDeValeur: [
     {
-      tranche: 'Avis de valeur écrit pour une donation, une succession ou un partage',
+      tranche: 'Avis de valeur écrit sans vente dans les trois mois : rachat de soulte, donation, succession, partage',
       taux: '300 € TTC, intégralement déduits de nos honoraires si la vente nous est confiée ensuite',
       exclusif: null,
       minimum: null,
