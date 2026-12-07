@@ -57,7 +57,7 @@ async function contactRecu(request, env, donnees) {
     ['Secteur', valeur('secteur')],
     ['Quartier', valeur('quartier')],
     ['Page d’origine', valeur('origine')],
-    ['Consentement', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
+    ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
   ];
   await envoyerEmail(env, {
     sujet: `ESTIMATION COMMENCÉE · ${valeur('adresse')} · ${nomComplet} · ${valeur('telephone')}`,
@@ -124,7 +124,7 @@ export async function onRequestPost({ request, env }) {
       ['Email', email || 'Non donné'],
       ['Téléphone', valeur('telephone')],
       ['Message', valeur('message')],
-      ['Consentement', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
+      ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
     ];
 
     const { libelle, vendeur } = priorite(valeur('proprietaire'), valeur('horizon'));
