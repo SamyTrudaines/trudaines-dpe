@@ -99,7 +99,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Que se passe-t-il après l'estimation, suis-je engagé ?",
         reponse:
-          "Non. L'estimation et l'avis de valeur écrit sont gratuits et sans engagement. Vous gardez le document, même si vous décidez de vendre plus tard ou avec quelqu'un d'autre. Nous ne faisons jamais signer un mandat le jour d'une première visite d'estimation.",
+          "Non. L'estimation en ligne est gratuite et sans engagement. L'avis de valeur écrit, après visite, est offert si vous vendez dans les trois mois ; sinon 300 € TTC, déduits de nos honoraires si la vente nous est confiée ensuite. Vous gardez le document, même si vous vendez avec quelqu'un d'autre. Nous ne faisons jamais signer un mandat le jour d'une première visite d'estimation.",
       },
     ],
   },
@@ -325,7 +325,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Que se passe-t-il après l'estimation, suis-je engagé ?",
         reponse:
-          "Non. L'avis de valeur écrit est gratuit et sans engagement. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
+          "Non. L'estimation en ligne est gratuite et sans engagement. L'avis de valeur écrit, après visite, est offert si vous vendez dans les trois mois ; sinon 300 € TTC, déduits de nos honoraires si la vente nous est confiée ensuite. Vous gardez le document, même si vous vendez avec une autre agence.",
       },
     ],
   },
@@ -368,7 +368,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Que se passe-t-il après l'estimation, suis-je engagé ?",
         reponse:
-          "Non. L'avis de valeur écrit est gratuit et sans engagement. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
+          "Non. L'estimation en ligne est gratuite et sans engagement. L'avis de valeur écrit, après visite, est offert si vous vendez dans les trois mois ; sinon 300 € TTC, déduits de nos honoraires si la vente nous est confiée ensuite. Vous gardez le document, même si vous vendez avec une autre agence.",
       },
     ],
   },

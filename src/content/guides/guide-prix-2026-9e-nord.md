@@ -171,4 +171,4 @@ Dans cet ordre, et pas dans un autre.
 { "nom": "toits-haussmanniens", "hauteur": 140, "legende": "Le 9e nord et le sud du 18e, vus depuis la Butte." }
 ```
 
-Cette dernière étape est celle que nous faisons pour vous, gratuitement et sans engagement, dans un avis de valeur écrit remis après visite. Il liste les ventes retenues, les ajustements appliqués, le prix de mise en marché conseillé et le calendrier de décision. Vous gardez le document même si vous vendez ailleurs, ou plus tard.
+Cette dernière étape est celle que nous faisons pour vous dans un avis de valeur écrit remis après visite, offert si vous vendez dans les trois mois. Il liste les ventes retenues, les ajustements appliqués, le prix de mise en marché conseillé et le calendrier de décision. Vous gardez le document même si vous vendez ailleurs, ou plus tard.

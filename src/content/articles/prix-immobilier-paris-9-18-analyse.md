@@ -82,4 +82,4 @@ Un quartier reste une moyenne. Le prix au mètre carré de 312 voies du 9e, du 1
 
 Situez votre quartier, pas votre arrondissement. Situez votre typologie. Placez vous dans l'étendue, pas sur la médiane : un rez-de-chaussée sur rue passante, à rénover, sans ascenseur, se situe vers le premier décile, un dernier étage avec vue, refait, dans un immeuble tenu, vers le neuvième. Retranchez ce qui se voit, travaux votés en assemblée, procédure en cours, absence de cave. Puis demandez les comparables : cinq à dix ventes signées dans votre rue ou votre immeuble valent mieux que n'importe quelle médiane de quartier.
 
-Cette dernière étape, nous la faisons pour vous, gratuitement et sans engagement, dans un avis de valeur écrit remis après visite. Vous gardez le document même si vous vendez ailleurs, ou plus tard.
+Cette dernière étape, nous la faisons pour vous dans un avis de valeur écrit remis après visite, offert si vous vendez dans les trois mois. Vous gardez le document même si vous vendez ailleurs, ou plus tard.

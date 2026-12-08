@@ -1,6 +1,7 @@
 ---
 import { preuveAvis } from '../lib/avis';
 import { lienWhatsapp } from '../lib/whatsapp';
+import { site } from '../data/site';
 import PictoBien from './PictoBien.astro';
 
 interface Props {
@@ -152,7 +153,7 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
       </div>
       <p class="mt-4 text-xs text-[color:var(--color-ardoise)]">
         Vos coordonnées servent seulement à vous envoyer votre estimation, puis à vous proposer un avis de valeur
-        écrit, gratuit et sans engagement. Elles ne sont ni vendues ni cédées.{' '}
+        écrit, offert si vous vendez dans les trois mois. Elles ne sont ni vendues ni cédées.{' '}
         <a href="/politique-de-confidentialite" class="lien-souligne">Politique de confidentialité</a>.
       </p>
       <div class="mt-8 flex flex-wrap gap-4">
@@ -375,6 +376,19 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
       Samy Santamarina vous rappelle sous 24 heures ouvrées pour convenir de la visite d'estimation.
       {' '}<span data-mention-email hidden>Un email vient de partir vers votre boîte, avec votre fourchette.</span>
     </p>
+    {/*
+      Vendeur à moins de six mois (choix « Ce bien et vous ») : l'appel direct d'abord, la visite se cale
+      au téléphone. Affiché par la règle CSS .si-vendeur de global.css, sans script.
+    */}
+    <div class="si-vendeur mt-6 border-l-2 border-[color:var(--color-or)] pl-4">
+      <p class="text-[color:var(--color-encre)]">
+        Vous vendez dans les prochains mois : appelez-moi, nous calons la visite dès cette semaine.
+        L'avis de valeur vous est offert si vous vendez dans les trois mois.
+      </p>
+      <p class="mt-4">
+        <a href={`tel:${site.telephoneLien}`} class="bouton" data-evt="estimation_appel_vendeur">Appeler Samy, {site.telephone}</a>
+      </p>
+    </div>
     <p class="mt-6">
       <a href={lienPhotos} rel="noopener" target="_blank" class="bouton bouton-secondaire" data-evt="estimation_photos_whatsapp">Envoyer des photos par WhatsApp</a>
     </p>
