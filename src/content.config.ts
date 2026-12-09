@@ -194,6 +194,8 @@ const avis = defineCollection({
      */
     source: z.enum(['google', 'pagesjaunes', 'direct']).default('direct'),
     lienSource: z.string().url().optional(),
+    /** Rang dans le carrousel : 1 passe en premier. Réservé aux avis les plus parlants pour un vendeur. */
+    vedette: z.number().int().min(1).optional(),
     /** Ancienneté telle que Google la publie, « il y a 2 mois » par exemple. */
     anciennete: z.string().optional(),
     /** Mention de visite telle que Google la publie, « Visité en mars » par exemple. */

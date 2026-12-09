@@ -6,7 +6,9 @@
  * (/estimation-rues.json), rapprochée de celle de son voisinage selon le nombre de
  * ventes, puis place le bien entre le premier et le neuvième décile selon l'étage,
  * l'ascenseur, l'état et les atouts ; faute de voie mesurée, il part de l'arrondissement et le dit.
- * Hors du périmètre mesuré, rien ne s'affiche.
+ * Hors des six arrondissements des pages de prix, il lit les ventes de tout Paris ou des
+ * Hauts-de-Seine dans /donnees/estimation-75.json ou -92.json (scripts/estimation-etendue.py),
+ * chargés seulement à ce moment. Hors de ces deux départements, rien ne s'affiche.
  */
 (function () {
   'use strict';
@@ -19,6 +21,47 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { donnees = d; return d; })
       .catch(function () { return null; });
+  }
+
+  /* Tout Paris et les Hauts-de-Seine : un fichier par département, chargé à la première adresse qui y tombe. */
+  var departements = {};
+  function chargerDepartement(dep) {
+    if (!departements[dep]) {
+      departements[dep] = fetch('/donnees/estimation-' + dep + '.json')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return departements[dep];
+  }
+
+  /*
+   * Ventes de référence d'une adresse géocodée : la voie et sa zone (arrondissement ou commune).
+   * D'abord le jeu des pages de prix (six arrondissements), puis celui du département.
+   * `cle` n'est rempli que pour une voie qui a sa page /prix-immobilier.
+   */
+  function reference(lieu) {
+    var codePostal = lieu.postcode || '';
+    var voie = lieu.street || lieu.name || '';
+    return charger().then(function (d) {
+      var cle = identifiant(voie, codePostal);
+      if (d && (d.voies[cle] || d.arrondissements[codePostal])) {
+        return { periode: d.periode, rue: d.voies[cle] || null, zone: d.arrondissements[codePostal] || null, cle: d.voies[cle] ? cle : '', commune: false };
+      }
+      var dep = codePostal.slice(0, 2);
+      if (dep !== '75' && dep !== '92') return null;
+      return chargerDepartement(dep).then(function (e) {
+        if (!e) return null;
+        /* Le nord du 16e porte le code postal 75116 : ses ventes comptent avec celles du 75016. */
+        var code = codePostal === '75116' ? '75016' : codePostal;
+        var rue = e.voies[slug(voie) + '-' + code] || null;
+        var zone = e.zones[code] || null;
+        return rue || zone ? { periode: e.periode, rue: rue, zone: zone, cle: '', commune: dep === '92' } : null;
+      });
+    });
+  }
+
+  function slug(texte) {
+    return sansAccent(texte).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   }
 
   function sansAccent(texte) {
@@ -38,11 +81,18 @@
 
   /* Une adresse n'est géocodée qu'une fois : l'aperçu des ventes et la fourchette partagent la réponse. */
   var lieux = {};
+  /* Communes des Hauts-de-Seine : une adresse qui en nomme une n'est pas complétée par « Paris ». */
+  var COMMUNES_92 = /\b(antony|asnieres|bagneux|bois-colombes|boulogne|bourg-la-reine|chatenay|chatillon|chaville|clamart|clichy|colombes|courbevoie|fontenay-aux-roses|garches|garenne|gennevilliers|issy|levallois|malakoff|marnes|meudon|montrouge|nanterre|neuilly|plessis-robinson|puteaux|rueil|saint-cloud|sceaux|sevres|suresnes|vanves|vaucresson|ville-d'avray|villeneuve-la-garenne)\b/i;
   function geocoder(adresse) {
     if (lieux[adresse]) return lieux[adresse];
-    var requete = /paris/i.test(adresse) ? adresse : adresse + ' Paris';
-    lieux[adresse] = fetch('https://api-adresse.data.gouv.fr/search/?limit=1&q=' + encodeURIComponent(requete))
-      .then(function (r) { return r.ok ? r.json() : null; })
+    var precise = /\b\d{5}\b/.test(adresse) || /paris/i.test(adresse) || COMMUNES_92.test(sansAccent(adresse));
+    var requete = precise ? adresse : adresse + ' Paris';
+    /* API Adresse d'abord ; à défaut, la Géoplateforme de l'IGN, qui sert la même Base Adresse Nationale et prend sa suite. */
+    var q = '?limit=1&q=' + encodeURIComponent(requete);
+    var lire = function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+    lieux[adresse] = fetch('https://api-adresse.data.gouv.fr/search/' + q)
+      .then(lire)
+      .catch(function () { return fetch('https://data.geopf.fr/geocodage/search' + q).then(lire); })
       .then(function (d) {
         var f = d && d.features && d.features[0];
         return f && f.properties.score >= 0.4 ? f.properties : null;
@@ -72,27 +122,24 @@
     }
     if (zone.dataset.adresse === adresse) return;
     zone.dataset.adresse = adresse;
-    Promise.all([charger(), geocoder(adresse)]).then(function (r) {
-      var d = r[0];
-      var lieu = r[1];
+    geocoder(adresse).then(function (lieu) {
+      return lieu ? reference(lieu) : null;
+    }).then(function (res) {
       if (zone.dataset.adresse !== adresse) return;
-      zone.hidden = true;
-      if (!d || !lieu) return;
-      var codePostal = lieu.postcode || '';
-      var rue = d.voies[identifiant(lieu.street || lieu.name || '', codePostal)];
-      var arrondissement = d.arrondissements[codePostal];
+      var rue = res && res.rue;
+      var secteur = res && res.zone;
       if (rue) {
-        zone.innerHTML = '<strong>' + echapper(rue.n) + (arrondissement ? ', ' + echapper(arrondissement.n) : '') + '</strong> : ' + nombreVentes(rue.v) +
-          ' ventes d\'appartements signées de ' + echapper(d.periode) + '. Votre estimation part de ces ventes.';
-      } else if (arrondissement) {
-        zone.innerHTML = '<strong>' + echapper(arrondissement.n) + '</strong> : ' + nombreVentes(arrondissement.v) +
-          ' ventes d\'appartements signées de ' + echapper(d.periode) + '. Votre estimation part des ventes de ' +
-          'l\'arrondissement ; la visite l\'affine rue par rue.';
+        zone.innerHTML = '<strong>' + echapper(rue.n) + (secteur ? ', ' + echapper(secteur.n) : '') + '</strong> : ' + nombreVentes(rue.v) +
+          ' ventes d\'appartements signées de ' + echapper(res.periode) + '. Votre estimation part de ces ventes.';
+      } else if (secteur) {
+        zone.innerHTML = '<strong>' + echapper(secteur.n) + '</strong> : ' + nombreVentes(secteur.v) +
+          ' ventes d\'appartements signées de ' + echapper(res.periode) + '. Votre estimation part de ces ventes ; ' +
+          'la visite l\'affine rue par rue.';
       } else {
-        zone.textContent = 'Votre adresse est hors des arrondissements que nous mesurons rue par rue : Samy Santamarina vous rappelle pour une estimation sur place.';
+        zone.textContent = 'Nous mesurons les ventes de Paris et des Hauts-de-Seine : pour cette adresse, Samy Santamarina vous rappelle pour une estimation sur place.';
       }
       zone.hidden = false;
-      if (typeof window.trudainesEvent === 'function') window.trudainesEvent('estimation_apercu', { source: rue ? 'rue' : arrondissement ? 'arrondissement' : 'hors_perimetre' });
+      if (typeof window.trudainesEvent === 'function') window.trudainesEvent('estimation_apercu', { source: rue ? 'rue' : secteur ? 'zone' : 'hors_perimetre' });
     });
   }
 
@@ -160,21 +207,19 @@
       return;
     }
 
-    Promise.all([charger(), geocoder(adresse)]).then(function (r) {
-      var d = r[0];
-      var lieu = r[1];
+    geocoder(adresse).then(function (lieu) {
+      return lieu ? reference(lieu) : null;
+    }).then(function (res) {
       bloc.hidden = true;
       if (mention) mention.hidden = true;
       if (cache) cache.value = '';
-      if (!d || !lieu) return;
-      var codePostal = lieu.postcode || '';
-      var cle = identifiant(lieu.street || lieu.name || '', codePostal);
-      var rue = d.voies[cle];
+      if (!res) return;
+      var rue = res.rue;
       /* La page de prix de la rue, renvoyée dans l'email de confirmation de qui vérifie seulement un prix. */
       var champRue = form.querySelector('input[name="rue"]');
-      if (champRue) champRue.value = rue ? cle : '';
-      var reference = rue || d.arrondissements[codePostal];
-      if (!reference) return;
+      if (champRue) champRue.value = res.cle;
+      var base = rue || res.zone;
+      if (!base) return;
 
       /*
        * Repère du calcul. La médiane d'une rue de dix ventes bouge d'une parution à l'autre :
@@ -184,7 +229,7 @@
        * La dispersion (premier et neuvième décile) vient du voisinage : sur dix ventes, un
        * neuvième décile ne se mesure pas.
        */
-      var arrondissement = d.arrondissements[codePostal];
+      var arrondissement = res.zone;
       var cadre = rue && rue.c;
       if (!cadre && arrondissement) {
         cadre = { m: arrondissement.m, a: arrondissement.a / arrondissement.m, b: arrondissement.b / arrondissement.m, t: {} };
@@ -224,23 +269,23 @@
       var bas = centre * (1 - marge) * ponderee / surface;
       var haut = centre * (1 + marge) * ponderee / surface;
 
-      var ventes = rue ? rue.v : reference.v;
+      var ventes = rue ? rue.v : base.v;
       bloc.innerHTML =
         '<p class="surtitre">Votre fourchette</p>' +
         '<p class="mt-3 text-2xl">' + euros(bas * surface) + ' à ' + euros(haut * surface) + '</p>' +
         '<p class="mt-2 text-sm text-[color:var(--color-ardoise)]">Soit ' + euros(bas).replace('\u00a0€', '') + ' à ' +
-        euros(haut) + ' le m², calculé sur ' + nombreVentes(ventes) + ' ventes signées, ' + (rue ? rue.n : reference.n) +
-        ' (' + d.periode + ')' + (rue && rue.c ? ', rapprochées de celles des rues à moins de 400 m' : '') + ', selon l\'étage, l\'ascenseur, la taille, l\'état, le DPE, l\'extérieur et les atouts indiqués. L\'avis de valeur écrit, après visite, ' +
+        euros(haut) + ' le m², calculé sur ' + nombreVentes(ventes) + ' ventes signées, ' + (rue ? rue.n : base.n) +
+        ' (' + res.periode + ')' + (rue && rue.c ? ', rapprochées de celles des rues à moins de 400 m' : '') + ', selon l\'étage, l\'ascenseur, la taille, l\'état, le DPE, l\'extérieur et les atouts indiqués. L\'avis de valeur écrit, après visite, ' +
         'vérifie ces points et ajoute la copropriété et le plan.</p>' +
-        '<p class="mt-2 text-sm"><strong>Fiabilité : ' + fiabilite(rue) + '</strong></p>';
+        '<p class="mt-2 text-sm"><strong>Fiabilité : ' + fiabilite(rue, res.commune) + '</strong></p>';
       bloc.hidden = false;
       /* L'email est facultatif : la phrase « un email vient de partir » seulement s'il a été donné. */
       if (mention) mention.hidden = !valeur(form, 'email').trim();
-      if (cache) cache.value = euros(bas * surface) + ' à ' + euros(haut * surface) + (rue ? ' (rue)' : ' (arrondissement)');
+      if (cache) cache.value = euros(bas * surface) + ' à ' + euros(haut * surface) + (rue ? ' (rue)' : res.commune ? ' (commune)' : ' (arrondissement)');
       /* Le calcul se refait à chaque étape : l'événement ne part qu'une fois par formulaire. */
       if (!form.dataset.fourchetteMesuree && typeof window.trudainesEvent === 'function') {
         form.dataset.fourchetteMesuree = '1';
-        window.trudainesEvent('estimation_fourchette', { source: rue ? 'rue' : 'arrondissement' });
+        window.trudainesEvent('estimation_fourchette', { source: rue ? 'rue' : res.commune ? 'commune' : 'arrondissement' });
       }
     });
   }
@@ -250,8 +295,8 @@
    * de la rue est stable ; de 8 à 29, elle bouge d'une parution à l'autre ; sans voie
    * mesurée, la fourchette part de l'arrondissement et reste indicative.
    */
-  function fiabilite(rue) {
-    if (!rue) return 'indicative, calculée sur l\'arrondissement faute de ventes suffisantes dans votre rue';
+  function fiabilite(rue, commune) {
+    if (!rue) return 'indicative, calculée sur ' + (commune ? 'la commune' : 'l\'arrondissement') + ' faute de ventes suffisantes dans votre rue';
     if (rue.v >= 30) return 'élevée, ' + rue.v + ' ventes dans votre rue';
     return 'moyenne, ' + rue.v + ' ventes dans votre rue ; la visite la précise';
   }

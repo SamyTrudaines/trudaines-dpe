@@ -1,4 +1,5 @@
 ---
+vedette: 1
 auteur: "Mathieu T."
 quartier: "Paris"
 typeProjet: Vente

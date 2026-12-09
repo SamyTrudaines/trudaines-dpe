@@ -110,6 +110,11 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   (`medianePonderee`, `src/lib/rues.ts`), prix par taille (`typologiesDesRues`). Les pages `/quartiers/<id>`, le tableau
   des prix par quartier, les blocs agence et llms.txt lisent `chiffresZone` : le prix et la fourchette du frontmatter des
   quartiers ne servent plus que de repli.
+- Estimation en ligne pour tout Paris et les Hauts-de-Seine (choix de Samy du 8 décembre 2026) : `scripts/estimation-etendue.py`
+  produit `public/donnees/estimation-75.json` et `estimation-92.json` (mêmes règles que rues.json, voies nommées et situées par la
+  Base Adresse Nationale via le géocodeur de l'IGN data.geopf.fr), chargés par le formulaire seulement quand l'adresse tombe hors des six
+  arrondissements de /estimation-rues.json. Aucune page n'en est tirée. Fourchette « (commune) » dans les Hauts-de-Seine. Le formulaire
+  géocode par api-adresse.data.gouv.fr, et par data.geopf.fr si elle ne répond pas.
 - Prix par taille (studio, 2, 3, 4 pièces et plus) : `typologies` des arrondissements et des quartiers administratifs
   dans rues.json (`scripts/prix-rues.py`, groupes d'au moins dix ventes), tableau `PrixParTaille` sur les pages
   d'estimation, agence et quartier. Le calcul de fourchette en ligne s'en sert quand la rue manque de ventes.
@@ -118,8 +123,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 
 - Suivi de rue : formulaire d'un champ (`SuiviRue`, `functions/api/suivi-rue.js`) sur /prix-immobilier/<slug>, email
   seul, case « propriétaire » qui envoie le contact dans la liste vendeurs (sinon téléchargements) ; Samy prévenu par email.
-- Avis Google : `site.avis.google` (nombre affiché sur la fiche, relevé à la main, 99 en novembre 2026) est le seul nombre d'avis affiché
-  partout, /avis compris (choix de Samy du 6 décembre 2026) ; « nos avis », jamais « les avis ». Horaires : `site.horaires`
+- Avis Google : `site.avis.google` (nombre et note de la fiche, relevés à la main : 100 avis, 4,99 en décembre 2026) est le seul
+  nombre d'avis affiché partout, /avis et guide PDF compris ; note affichée arrondie (5 sur 5), note exacte dans les données
+  structurées (choix de Samy des 6 et 7 décembre 2026) ; « nos avis », jamais « les avis ». Carrousel : champ `vedette` des
+  avis (1 en premier) pour les avis de vendeurs les plus parlants, puis les plus récents. Horaires : `site.horaires`
   (19 h 30 en semaine), la fiche Google doit dire la même chose.
 - Robots des formulaires : `suspect()` écarte aussi tout prénom d'un mot collé à deux majuscules (« CharlestotNZ »,
   « DanieltedGM »), sans email ni inscription dans Brevo.

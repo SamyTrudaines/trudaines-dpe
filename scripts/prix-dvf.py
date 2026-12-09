@@ -106,20 +106,35 @@ def nombre(valeur):
         return None
 
 
-def ventes_appartements(chemin):
-    """Ventes d'appartements hors multilots des arrondissements suivis (COMMUNES)."""
+def zone_suivie(ligne):
+    """Code postal de l'arrondissement suivi (COMMUNES), ou None hors du périmètre des pages."""
+    if ligne['Code departement'] != '75':
+        return None
+    return COMMUNES.get(ligne['Code commune'])
+
+
+def ventes_appartements(chemin, selection=zone_suivie):
+    """
+    Ventes d'appartements hors multilots. `selection` reçoit chaque ligne du fichier et rend
+    le code postal à retenir, ou None pour l'écarter : par défaut, les arrondissements suivis
+    (COMMUNES) ; scripts/estimation-etendue.py l'élargit à tout Paris et aux Hauts-de-Seine.
+    """
     par_mutation = defaultdict(list)
+    zones = {}
     with open(chemin, encoding='utf-8', newline='') as f:
         for ligne in csv.DictReader(f, delimiter='|'):
-            if ligne['Code departement'] != '75' or ligne['Code commune'] not in COMMUNES:
+            zone = selection(ligne)
+            if not zone:
                 continue
             # Le fichier brut n'a pas d'identifiant de mutation : la clé
             # conventionnelle est date + numéro de disposition + commune + valeur.
-            par_mutation[(ligne['Date mutation'], ligne['No disposition'],
-                          ligne['Code commune'], ligne['Valeur fonciere'])].append(ligne)
+            cle = (ligne['Date mutation'], ligne['No disposition'],
+                   ligne['Code departement'] + ligne['Code commune'], ligne['Valeur fonciere'])
+            par_mutation[cle].append(ligne)
+            zones[cle] = zone
 
     retenues, ecartees = [], defaultdict(int)
-    for lignes in par_mutation.values():
+    for cle_mutation, lignes in par_mutation.items():
         if lignes[0]['Nature mutation'] != 'Vente':
             ecartees[f"nature {lignes[0]['Nature mutation']}"] += 1
             continue
@@ -162,12 +177,13 @@ def ventes_appartements(chemin):
         jour, mois, annee = bien['Date mutation'].split('/')
         retenues.append({
             'date': f'{annee}-{mois}-{jour}',
-            'commune': COMMUNES[bien['Code commune']],
+            'commune': zones[cle_mutation],
             'adresse': ' '.join(x for x in (bien['No voie'], bien['Type de voie'], bien['Voie']) if x),
             # Voie seule et code postal : servent au calcul par rue de
             # scripts/prix-rues.py, qui réutilise cette extraction.
             'rue': ' '.join(x for x in (bien['Type de voie'], bien['Voie']) if x).strip(),
-            'code_postal': COMMUNES[bien['Code commune']],
+            'code_postal': zones[cle_mutation],
+            'ville': bien.get('Commune', ''),
             'valeur': round(valeur),
             'surface': surface,
             'pieces': int(pieces),
