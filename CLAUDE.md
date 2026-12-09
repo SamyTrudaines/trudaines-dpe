@@ -110,6 +110,11 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   (`medianePonderee`, `src/lib/rues.ts`), prix par taille (`typologiesDesRues`). Les pages `/quartiers/<id>`, le tableau
   des prix par quartier, les blocs agence et llms.txt lisent `chiffresZone` : le prix et la fourchette du frontmatter des
   quartiers ne servent plus que de repli.
+- Estimation en ligne pour tout Paris et les Hauts-de-Seine (choix de Samy du 8 décembre 2026) : `scripts/estimation-etendue.py`
+  produit `public/donnees/estimation-75.json` et `estimation-92.json` (mêmes règles que rues.json, voies nommées et situées par la
+  Base Adresse Nationale via le géocodeur de l'IGN data.geopf.fr), chargés par le formulaire seulement quand l'adresse tombe hors des six
+  arrondissements de /estimation-rues.json. Aucune page n'en est tirée. Fourchette « (commune) » dans les Hauts-de-Seine. Le formulaire
+  géocode par api-adresse.data.gouv.fr, et par data.geopf.fr si elle ne répond pas.
 - Prix par taille (studio, 2, 3, 4 pièces et plus) : `typologies` des arrondissements et des quartiers administratifs
   dans rues.json (`scripts/prix-rues.py`, groupes d'au moins dix ventes), tableau `PrixParTaille` sur les pages
   d'estimation, agence et quartier. Le calcul de fourchette en ligne s'en sert quand la rue manque de ventes.

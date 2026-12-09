@@ -100,10 +100,15 @@
       if (valeur.length < 4) return;
       clearTimeout(minuteur);
       minuteur = setTimeout(function () {
-        fetch('https://api-adresse.data.gouv.fr/search/?limit=6&q=' + encodeURIComponent(valeur))
-          .then(function (r) {
-            return r.ok ? r.json() : null;
-          })
+        /*
+         * API Adresse d'abord ; si elle ne répond pas, la Géoplateforme de l'IGN, qui sert la même
+         * Base Adresse Nationale et prend sa suite.
+         */
+        var q = '?limit=6&q=' + encodeURIComponent(valeur);
+        var lire = function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+        fetch('https://api-adresse.data.gouv.fr/search/' + q)
+          .then(lire)
+          .catch(function () { return fetch('https://data.geopf.fr/geocodage/search' + q).then(lire); })
           .then(function (data) {
             if (!data || !data.features) return;
             liste.innerHTML = '';
