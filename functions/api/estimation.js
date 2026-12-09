@@ -3,6 +3,24 @@ import {
   liste, gabaritNotification, gabaritClient, telephoneInternational,
 } from '../_lib/brevo.js';
 
+/*
+ * Coordonnées exigées pour la demande complète (choix de Samy du 9 décembre 2026) : un email
+ * valable, pas une adresse jetable, et un numéro complet, pas une suite fictive. Sans eux, pas
+ * d'estimation : la fourchette ne s'affiche qu'après un envoi accepté.
+ */
+const JETABLES = /(^|\.)(yopmail\.(com|fr|net)|mailinator\.com|jetable\.org|trashmail\.(com|fr)|guerrillamail\.com|10minutemail\.com|tempmail\.\w+|temp-mail\.org|test\.(com|fr))$/i;
+
+function emailAccepte(email) {
+  return emailValide(email) && !JETABLES.test(email.split('@')[1] || '');
+}
+
+function telephoneAccepte(telephone) {
+  const international = telephoneInternational(telephone);
+  if (!international) return false;
+  const national = international.startsWith('+33') ? `0${international.slice(3)}` : international;
+  return !/^(\d)\1+$/.test(national.replace(/^\+?0?/, '')) && !/^0?(123456789|612345678|712345678)$/.test(national) && !/^0[67]0{8}$/.test(national);
+}
+
 /* « 3 » et « 7 » deviennent « 3e étage, immeuble de 7 étages » ; 0 est le rez-de-chaussée. */
 function etageLisible(etage, etages) {
   if (!etage) return '';
@@ -57,6 +75,7 @@ async function contactRecu(request, env, donnees) {
     ['Secteur', valeur('secteur')],
     ['Quartier', valeur('quartier')],
     ['Page d’origine', valeur('origine')],
+    ['Accord pour être recontacté', valeur('accordRappel') === 'oui' ? 'Oui' : 'Non'],
     ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
   ];
   await envoyerEmail(env, {
@@ -77,17 +96,25 @@ export async function onRequestPost({ request, env }) {
     // Étage et ascenseur n'existent que pour un appartement : le formulaire les retire pour une maison.
     const type = String(donnees.get('type') || 'Appartement').trim();
     /*
-     * Une demande complète sans email est acceptée (page en cache, envoi sans JavaScript, variante du
-     * formulaire) : le téléphone suffit pour rappeler. Elle arrive alors par email et SMS à l'agence et
-     * entre dans Brevo par le téléphone ; aucun email ne part au visiteur.
+     * Depuis le 9 décembre 2026 (choix de Samy), la demande complète exige email, téléphone valables et
+     * l'accord de rappel. Une demande qui en manque est refusée : pas de fourchette affichée. Ses
+     * coordonnées partielles ont déjà pu arriver à l'agence par l'étape « contact ».
      */
-    const requis = ['adresse', 'surface', 'pieces', 'chambres', 'prenom', 'telephone'];
+    const requis = ['adresse', 'surface', 'pieces', 'chambres', 'prenom', 'telephone', 'email'];
     if (['Appartement', 'Duplex', 'Loft ou atelier'].includes(type)) requis.push('etage', 'ascenseur');
     const manquants = champsManquants(donnees, requis);
     const emailSaisi = String(donnees.get('email') || '').trim();
-    const chiffres = String(donnees.get('telephone') || '').replace(/\D/g, '');
-    if (manquants.length || chiffres.length < 9 || (emailSaisi && !emailValide(emailSaisi))) {
-      return reponse(request, { ok: false, message: 'Merci de compléter tous les champs obligatoires.' }, 400);
+    if (manquants.length) {
+      return reponse(request, { ok: false, message: 'Merci de compléter tous les champs obligatoires, dont votre email et votre téléphone.' }, 400);
+    }
+    if (!emailAccepte(emailSaisi)) {
+      return reponse(request, { ok: false, message: 'Votre adresse email semble incorrecte. Vérifiez-la : l’estimation y est envoyée.' }, 400);
+    }
+    if (!telephoneAccepte(String(donnees.get('telephone') || ''))) {
+      return reponse(request, { ok: false, message: 'Votre numéro de téléphone semble incomplet. Vérifiez-le pour recevoir l’estimation.' }, 400);
+    }
+    if (String(donnees.get('accordRappel') || '') !== 'oui') {
+      return reponse(request, { ok: false, message: 'Merci de cocher la case qui nous permet de vous recontacter au sujet de votre estimation.' }, 400);
     }
 
     const valeur = (champ) => String(donnees.get(champ) || '').trim();
@@ -124,6 +151,7 @@ export async function onRequestPost({ request, env }) {
       ['Email', email || 'Non donné'],
       ['Téléphone', valeur('telephone')],
       ['Message', valeur('message')],
+      ['Accord pour être recontacté', valeur('accordRappel') === 'oui' ? 'Oui' : 'Non'],
       ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
     ];
 

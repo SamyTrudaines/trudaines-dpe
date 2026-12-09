@@ -37,8 +37,8 @@ function requete(donnees, { json = true } = {}) {
 const recent = () => String(Date.now() - 20000);
 
 const cas = [
-  ['estimation', '../functions/api/estimation.js', { adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '3', etages: '7', ascenseur: 'Oui', exterieur: 'Balcon', surfaceExterieure: '6', proprietaire: 'Oui', usage: 'Résidence principale', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', consentement: 'oui', secteur: 'paris-9', horodatage: recent() }, 3],
-  ['estimation maison, sans étage', '../functions/api/estimation.js', { adresse: '8 villa des Lilas, 75019 Paris', type: 'Maison', surface: '140', terrain: '320', pieces: '6 et plus', chambres: '4', sallesDeBain: '2', etat: 'Rénové', horizon: 'Plus tard', prenom: 'Luc', nom: 'Bernard', email: 'luc@example.com', telephone: '0601020304', horodatage: recent() }, 3],
+  ['estimation', '../functions/api/estimation.js', { adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '3', etages: '7', ascenseur: 'Oui', exterieur: 'Balcon', surfaceExterieure: '6', proprietaire: 'Oui', usage: 'Résidence principale', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', accordRappel: 'oui', consentement: 'oui', secteur: 'paris-9', horodatage: recent() }, 3],
+  ['estimation maison, sans étage', '../functions/api/estimation.js', { adresse: '8 villa des Lilas, 75019 Paris', type: 'Maison', surface: '140', terrain: '320', pieces: '6 et plus', chambres: '4', sallesDeBain: '2', etat: 'Rénové', horizon: 'Plus tard', prenom: 'Luc', nom: 'Bernard', email: 'luc@example.com', telephone: '0601020304', accordRappel: 'oui', horodatage: recent() }, 3],
   ['rappel', '../functions/api/rappel.js', { prenom: 'Odile', telephone: '06 01 02 03 04', moment: 'Le matin', adresse: '8 rue Lepic, 75018 Paris', consentement: 'oui', secteur: 'paris-18', horodatage: recent() }, 3],
   ['visite', '../functions/api/visite.js', { prenom: 'Paul', nom: 'Durand', email: 'paul@example.com', telephone: '0601020304', creneaux: 'Samedi matin', reference: 'EXEMPLE-01', bien: 'Trois pièces', horodatage: recent() }, 4],
   ['fiche-bien', '../functions/api/fiche-bien.js', { email: 'paul@example.com', telephone: '0601020304', reference: 'EXEMPLE-01', bien: 'Trois pièces', horodatage: recent() }, 4],
@@ -196,25 +196,30 @@ for (const [nom, champs, prefixe, sms, attendus, absents] of [
 }
 
 /*
- * Email facultatif depuis le 26 novembre 2026 : sans email, Samy reçoit quand même l'email et le SMS,
- * le contact entre dans Brevo par son téléphone, et aucun email ne part vers le visiteur.
- * Un email mal formé, lui, reste refusé.
+ * Depuis le 9 décembre 2026 (choix de Samy), la demande complète exige un email valable, un
+ * téléphone complet et l'accord de rappel : sinon refus, aucun envoi, pas de fourchette.
  */
 {
-  appels.length = 0;
   const { email: _sansEmail, ...sansEmail } = cas[0][2];
-  const r = await estimation.onRequestPost({ request: requete(sansEmail), env });
-  const courriels = appels.filter((a) => a.url.endsWith('/smtp/email'));
-  const agence = courriels.find((a) => a.corps.to?.[0]?.email === env.NOTIFICATION_EMAIL);
-  const sms = appels.filter((a) => a.url.endsWith('/transactionalSMS/send')).length;
-  const contact = appels.find((a) => a.url.endsWith('/contacts'));
-  const ok = r.status === 200 && agence && courriels.length === 1 && sms === 1
-    && contact && !contact.corps.email && contact.corps.attributes?.SMS;
-  if (!ok) echecs++;
-  console.log(`${ok ? 'OK   ' : 'ÉCHEC'} estimation sans email : email agence ${agence ? 1 : 0}, SMS ${sms}, Brevo par téléphone ${contact && !contact.corps.email ? 'oui' : 'non'}`);
-  const mauvais = await estimation.onRequestPost({ request: requete({ ...cas[0][2], email: 'claire@' }), env });
-  if (mauvais.status !== 400) echecs++;
-  console.log(`${mauvais.status === 400 ? 'OK   ' : 'ÉCHEC'} estimation : email mal formé refusé · statut ${mauvais.status}`);
+  const { accordRappel: _sansAccord, ...sansAccord } = cas[0][2];
+  for (const [nom, donnees] of [
+    ['sans email', sansEmail],
+    ['email mal formé', { ...cas[0][2], email: 'claire@' }],
+    ['adresse jetable', { ...cas[0][2], email: 'claire@yopmail.com' }],
+    ['téléphone tronqué', { ...cas[0][2], telephone: '06 12 34 56' }],
+    ['téléphone fictif', { ...cas[0][2], telephone: '06 00 00 00 00' }],
+    ['sans accord de rappel', sansAccord],
+  ]) {
+    appels.length = 0;
+    const r = await estimation.onRequestPost({ request: requete(donnees), env });
+    const ok = r.status === 400 && appels.length === 0;
+    if (!ok) echecs++;
+    console.log(`${ok ? 'OK   ' : 'ÉCHEC'} estimation refusée, ${nom} · statut ${r.status}, appels réseau ${appels.length}`);
+  }
+  appels.length = 0;
+  const etranger = await estimation.onRequestPost({ request: requete({ ...cas[0][2], telephone: '+44 20 7946 0958' }), env });
+  if (etranger.status !== 200) echecs++;
+  console.log(`${etranger.status === 200 ? 'OK   ' : 'ÉCHEC'} estimation acceptée, numéro étranger · statut ${etranger.status}`);
 }
 
 const incomplete = await estimation.onRequestPost({ request: requete({ adresse: 'x' }), env });
@@ -232,7 +237,7 @@ console.log(`${piegeOk ? 'OK   ' : 'ÉCHEC'} piège à robots · appels réseau 
  * écartent l'envoi ; une saisie de moins de 2,5 secondes aussi ; un appareil
  * dont l'horloge avance de dix minutes n'est plus pris pour un robot.
  */
-const demandeComplete = { adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', consentement: 'oui', secteur: 'paris-9' };
+const demandeComplete = { adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', accordRappel: 'oui', consentement: 'oui', secteur: 'paris-9' };
 const enAvance = String(Date.now() + 10 * 60 * 1000);
 for (const [nom, champs, ecarte] of [
   ['piège controle rempli', { controle: 'robot', horodatage: recent(), duree: '20000' }, true],
@@ -249,7 +254,7 @@ for (const [nom, champs, ecarte] of [
 }
 
 const sansJs = await estimation.onRequestPost({
-  request: requete({ adresse: '12 avenue Trudaine', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'c@example.com', telephone: '0601020304', consentement: 'oui', horodatage: recent() }, { json: false }),
+  request: requete({ adresse: '12 avenue Trudaine', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'c@example.com', telephone: '0601020304', accordRappel: 'oui', consentement: 'oui', horodatage: recent() }, { json: false }),
   env,
 });
 if (sansJs.status !== 303) echecs++;
@@ -474,7 +479,7 @@ globalThis.fetch = async (url, options = {}) => {
 };
 appels.length = 0;
 const malgrePanne = await estimation.onRequestPost({
-  request: requete({ adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', consentement: 'oui', horodatage: recent() }),
+  request: requete({ adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', accordRappel: 'oui', consentement: 'oui', horodatage: recent() }),
   env,
 });
 verifier(
@@ -650,7 +655,7 @@ verifier(
 /* La page d'où part une demande d'estimation arrive dans la notification de l'agence. */
 appels.length = 0;
 await estimation.onRequestPost({
-  request: requete({ adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', consentement: 'oui', origine: 'Rue des Dames, Paris 17e', quartier: 'Batignolles', horodatage: recent() }),
+  request: requete({ adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', accordRappel: 'oui', consentement: 'oui', origine: 'Rue des Dames, Paris 17e', quartier: 'Batignolles', horodatage: recent() }),
   env,
 });
 verifier(

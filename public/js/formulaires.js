@@ -232,6 +232,99 @@
     });
   }
 
+  /* ------------------------------------------------ fautes de frappe
+   * Choix de Samy du 9 décembre 2026 : trop de demandes arrivaient avec un email absent ou mal
+   * tapé et un numéro douteux. Le domaine de l'email est comparé aux messageries courantes
+   * (gmial.com, hotmal.fr, .con...) et une correction est proposée d'un clic, sans bloquer.
+   * Les adresses jetables et les numéros fictifs (0600000000, 0612345678) sont refusés.
+   */
+  var DOMAINES = ['gmail.com', 'hotmail.fr', 'hotmail.com', 'yahoo.fr', 'yahoo.com', 'orange.fr', 'wanadoo.fr',
+    'free.fr', 'sfr.fr', 'outlook.fr', 'outlook.com', 'live.fr', 'icloud.com', 'laposte.net', 'neuf.fr',
+    'me.com', 'aol.com', 'bbox.fr', 'msn.com', 'club-internet.fr', 'numericable.fr', 'protonmail.com', 'proton.me'];
+  var CORRECTIONS = { 'gmail.fr': 'gmail.com', 'gmail.co': 'gmail.com', 'icloud.fr': 'icloud.com',
+    'laposte.fr': 'laposte.net', 'wanadoo.com': 'wanadoo.fr', 'orange.com': 'orange.fr' };
+  var JETABLES = /(^|\.)(yopmail\.(com|fr|net)|mailinator\.com|jetable\.org|trashmail\.(com|fr)|guerrillamail\.com|10minutemail\.com|tempmail\.\w+|temp-mail\.org|test\.(com|fr))$/i;
+
+  function ecart(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 3;
+    var ligne = [];
+    for (var j = 0; j <= b.length; j++) ligne[j] = j;
+    for (var i = 1; i <= a.length; i++) {
+      var precedent = ligne[0];
+      ligne[0] = i;
+      for (var k = 1; k <= b.length; k++) {
+        var temp = ligne[k];
+        ligne[k] = Math.min(ligne[k] + 1, ligne[k - 1] + 1, precedent + (a[i - 1] === b[k - 1] ? 0 : 1));
+        if (i > 1 && k > 1 && a[i - 1] === b[k - 2] && a[i - 2] === b[k - 1]) ligne[k] = Math.min(ligne[k], precedent);
+        precedent = temp;
+      }
+    }
+    return ligne[b.length];
+  }
+
+  function domaineCorrige(domaine) {
+    domaine = domaine.toLowerCase();
+    if (DOMAINES.indexOf(domaine) >= 0) return '';
+    if (CORRECTIONS[domaine]) return CORRECTIONS[domaine];
+    var fin = domaine.replace(/\.(con|cm|comm|cpm|vom|om|co)$/, '.com').replace(/\.(f|frr|fe|rf)$/, '.fr');
+    if (fin !== domaine && DOMAINES.indexOf(fin) >= 0) return fin;
+    var meilleur = '';
+    var distance = 3;
+    DOMAINES.forEach(function (d) {
+      var e = ecart(domaine, d);
+      if (e < distance) { distance = e; meilleur = d; }
+    });
+    if (meilleur && distance <= 2) return meilleur;
+    return fin !== domaine ? fin : '';
+  }
+
+  function initVerifEmail(champ) {
+    var zone = champ.form && champ.form.querySelector('[data-suggestion-email]');
+    function verifier() {
+      var valeur = champ.value.trim();
+      champ.setCustomValidity('');
+      if (zone) zone.hidden = true;
+      var morceaux = valeur.split('@');
+      if (morceaux.length !== 2 || !morceaux[1]) return;
+      if (JETABLES.test(morceaux[1])) {
+        champ.setCustomValidity('Merci d’indiquer votre adresse email habituelle : l’estimation y est envoyée.');
+        return;
+      }
+      var propose = domaineCorrige(morceaux[1]);
+      if (!propose || !zone) return;
+      var adresse = morceaux[0] + '@' + propose;
+      zone.textContent = 'Vouliez-vous dire ';
+      var bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.className = 'lien-souligne';
+      bouton.textContent = adresse;
+      bouton.addEventListener('click', function () {
+        champ.value = adresse;
+        zone.hidden = true;
+        champ.focus();
+      });
+      zone.appendChild(bouton);
+      zone.appendChild(document.createTextNode(' ?'));
+      zone.hidden = false;
+    }
+    champ.addEventListener('blur', verifier);
+    champ.addEventListener('input', function () { champ.setCustomValidity(''); });
+    champ.addEventListener('change', verifier);
+  }
+
+  function initVerifTelephone(champ) {
+    function verifier() {
+      var chiffres = champ.value.replace(/\D/g, '');
+      var national = chiffres.replace(/^(0033|33)(?=[1-9]\d{8}$)/, '0');
+      var fictif = /^(\d)\1+$/.test(national.slice(1)) || /^0?(123456789|612345678|712345678)$/.test(national)
+        || /^0[67]0{8}$/.test(national);
+      champ.setCustomValidity(fictif ? 'Ce numéro semble incomplet. Indiquez le numéro où vous joindre pour l’estimation.' : '');
+    }
+    champ.addEventListener('input', function () { champ.setCustomValidity(''); });
+    champ.addEventListener('blur', verifier);
+    champ.addEventListener('change', verifier);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('form[data-trudaines]').forEach(function (form) {
       var champHorodatage = form.querySelector('[name="horodatage"]');
@@ -241,5 +334,7 @@
     });
     document.querySelectorAll('[data-autocomplete-adresse]').forEach(initAdresse);
     document.querySelectorAll('input[type="file"][data-max-octets]').forEach(initFichier);
+    document.querySelectorAll('input[data-verif-email]').forEach(initVerifEmail);
+    document.querySelectorAll('input[data-verif-telephone]').forEach(initVerifTelephone);
   });
 })();

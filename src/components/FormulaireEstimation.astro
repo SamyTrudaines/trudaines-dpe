@@ -123,7 +123,7 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
       <legend class="titre-3 mb-2">À qui envoyer votre estimation ?</legend>
       <p class="mb-6 text-sm text-[color:var(--color-ardoise)]">
         Votre fourchette est calculée sur les ventes signées de votre rue. Elle s'affiche à la fin, en quatre
-        questions sur le bien. Avec votre email, elle vous arrive aussi par écrit.
+        questions sur le bien, et vous arrive aussi par écrit à votre adresse email.
       </p>
       <div class="grid gap-6 sm:grid-cols-2">
         <div>
@@ -136,23 +136,36 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
         </div>
         <div>
           <label class="etiquette" for={`telephone-${identifiant}`}>Téléphone</label>
-          <input class="champ" id={`telephone-${identifiant}`} name="telephone" type="tel" autocomplete="tel" inputmode="tel" required minlength="10" title="Un numéro de téléphone, par exemple 06 12 34 56 78" />
+          {/* Numéro français à 10 chiffres ou international en +33, +44... : refuse les saisies tronquées (choix de Samy du 9 décembre 2026). */}
+          <input class="champ" id={`telephone-${identifiant}`} name="telephone" type="tel" autocomplete="tel" inputmode="tel" required pattern="\s*(?:(?:\+|00)[1-9](?:[\s.\-]?\d){7,14}|0[1-9](?:[\s.\-]?\d){8})\s*" title="Un numéro complet, par exemple 06 12 34 56 78 ou +44 20 7946 0958" data-verif-telephone />
         </div>
         <div>
-          {/* Facultatif depuis le 26 novembre 2026, choix de Samy : le téléphone suffit pour rappeler. */}
-          <label class="etiquette" for={`email-${identifiant}`}>Adresse email <span class="font-normal normal-case tracking-normal text-[color:var(--color-ardoise)]">(facultatif)</span></label>
-          <input class="champ" id={`email-${identifiant}`} name="email" type="email" autocomplete="email" inputmode="email" />
+          {/* Obligatoire depuis le 9 décembre 2026, choix de Samy : pas d'estimation sans email ni téléphone valides. */}
+          <label class="etiquette" for={`email-${identifiant}`}>Adresse email</label>
+          <input class="champ" id={`email-${identifiant}`} name="email" type="email" autocomplete="email" inputmode="email" required data-verif-email />
+          <p class="mt-2 text-sm" data-suggestion-email hidden></p>
         </div>
       </div>
+      {/*
+        Accord de rappel obligatoire : il porte sur le service demandé (estimation, avis de valeur).
+        La lettre des prix reste facultative : un consentement marketing imposé pour obtenir un service
+        ne serait pas valable au sens du RGPD.
+      */}
       <div class="mt-6 flex items-start gap-3">
+        <input class="mt-1 h-5 w-5 shrink-0 accent-[color:var(--color-nuit)]" id={`rappel-accord-${identifiant}`} name="accordRappel" type="checkbox" required value="oui" />
+        <label class="text-sm text-[color:var(--color-nuit)]" for={`rappel-accord-${identifiant}`}>
+          J'accepte que Trudaines me contacte par téléphone et par email au sujet de mon estimation et de mon projet.
+        </label>
+      </div>
+      <div class="mt-4 flex items-start gap-3">
         <input class="mt-1 h-5 w-5 shrink-0 accent-[color:var(--color-nuit)]" id={`consentement-${identifiant}`} name="consentement" type="checkbox" value="oui" />
         <label class="text-sm text-[color:var(--color-ardoise)]" for={`consentement-${identifiant}`}>
           Recevoir aussi, deux fois par an, les prix signés de mon quartier. Facultatif.
         </label>
       </div>
       <p class="mt-4 text-xs text-[color:var(--color-ardoise)]">
-        Vos coordonnées servent seulement à vous envoyer votre estimation, puis à vous proposer un avis de valeur
-        écrit, gratuit et sans engagement. Elles ne sont ni vendues ni cédées.{' '}
+        Votre email et votre téléphone sont nécessaires pour recevoir l'estimation. Ils servent seulement à vous
+        l'envoyer, puis à vous proposer un avis de valeur écrit, sans engagement. Ils ne sont ni vendus ni cédés.{' '}
         <a href="/politique-de-confidentialite" class="lien-souligne">Politique de confidentialité</a>.
       </p>
       <div class="mt-8 flex flex-wrap gap-4">
