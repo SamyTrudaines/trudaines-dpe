@@ -1,6 +1,8 @@
 ---
 titre: "Rue de Bretagne et square du Temple : le carnet de tendances du Haut Marais"
 date: 2026-12-10
+image: /images/panorama/rue-de-bretagne-square-du-temple-prix-immobilier.webp
+imageAlt: "Immeubles haussmanniens d'angle et terrasse de café dans le Haut Marais, Paris 3e"
 chapo: "Le Haut Marais vend autour de 12 000 € le mètre carré, la rue de Bretagne au-dessus. Ce carnet réunit les ventes signées du 3e arrondissement, rue par rue autour du square du Temple et du marché des Enfants-Rouges, et ce qu'elles disent à un propriétaire qui pense à vendre."
 titreSeo: "Prix immobilier rue de Bretagne, Paris 3e | Trudaines"
 descriptionSeo: "Rue de Bretagne, square du Temple, Enfants-Rouges : prix au m² des ventes signées dans le 3e, rue par rue, évolution depuis 2021 et conseils pour vendre."
@@ -127,4 +129,4 @@ Nous avons déjà vendu dans le secteur, rue du Pont-aux-Choux et rue Froissart.
 
 Pour connaître la valeur de votre appartement, commencez par l'[estimation en ligne](/estimation) : elle calcule une fourchette sur les ventes signées de votre rue et des rues à moins de 400 mètres. Samy Santamarina vient ensuite visiter, et vous remet un avis de valeur écrit sous 24 heures, offert si vous vendez dans les trois mois.
 
-*Sources : demandes de valeurs foncières, direction générale des finances publiques, data.gouv.fr. Appartements vendus seuls, un logement par acte, prix au m² rapporté à la surface réelle bâtie et retenu entre 2 000 et 30 000 €. Années 2021 à 2025 : calcul du site sur les fichiers annuels ; période de janvier 2024 à juin 2026 et premier semestre 2026 : parution d'octobre 2026.*
+*Photo : Trudaines. Sources : demandes de valeurs foncières, direction générale des finances publiques, data.gouv.fr. Appartements vendus seuls, un logement par acte, prix au m² rapporté à la surface réelle bâtie et retenu entre 2 000 et 30 000 €. Années 2021 à 2025 : calcul du site sur les fichiers annuels ; période de janvier 2024 à juin 2026 et premier semestre 2026 : parution d'octobre 2026.*
