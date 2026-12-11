@@ -182,3 +182,21 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 ## Vérifications avant chaque envoi
 `npm run build`, `npm run check`, `npm run verifier`, `npm run test-formulaires`,
 `npm run test-mise-en-ligne`, `npm run verifier-mobile`, `npm run verifier-flux`.
+
+## Distribution de flyers DPE (routine du jeudi, consignes de Samy du 11 décembre 2026)
+Ces consignes priment sur le texte de la routine « Immeubles DPE » quand ils diffèrent.
+- Toutes les étiquettes, de A à G : ne jamais réduire la liste aux F et G, ni la plafonner à 100 immeubles.
+  Le pire DPE et le nombre de DPE servent seulement à la note du registre, jamais à trier ou couper la liste.
+- Toujours livrer un fichier : CSV (séparateur `;`, UTF-8 avec BOM pour Excel) nommé
+  `immeubles-dpe-semaine-<jour>-<mois>-<année>.csv`, colonnes Arrondissement, Adresse, Code postal, Ville, Fait (oui/non),
+  trié par arrondissement puis par nom de rue (sans « Rue », « de », « des »...) puis par numéro, pour suivre un trajet.
+  Le joindre au mail envoyé à Samy, et ne jamais le verser au dépôt, qui est public.
+- Le mail garde la liste complète dans le corps, groupée par arrondissement, sans étiquette.
+- Registre : onglet « Untitled » de la feuille « Trudaines prospection », source « DPE immeuble », une ligne par immeuble
+  retenu ; on écarte ceux notés depuis moins de 8 semaines.
+- Tout fichier produit pour Samy est donné deux fois : en pièce jointe et par un lien (page publiée).
+- Porte-à-porte : partir de l'agence (2 rue Livingstone), une page à ouvrir sur le téléphone avec l'heure de passage, l'étage et
+  la porte déclarés à l'ADEME (`complement_adresse_logement`), la valeur estimée (surface du DPE fois la médiane DVF de la rue
+  dans rues.json) et les honoraires du barème exclusif, un lien d'itinéraire à pied et un lien de façade par arrêt.
+  L'indice de vente reste un repère qualitatif (G fort, F moyen, autres faibles, immeubles d'au moins cinq DPE dans la semaine
+  rétrogradés), jamais présenté comme une probabilité chiffrée.
