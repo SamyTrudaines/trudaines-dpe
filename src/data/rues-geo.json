@@ -761,7 +761,7 @@
     "villa-saint-michel-18": { "lon": 2.32755, "lat": 48.889917, "score": 0.974 }
   },
   "ecartees": {
-    "avenue-bugeaud-16": { "raison": "score faible", "score": 0.49, "propose": "Avenue Boudon 75016 Paris" }
+    "avenue-bugeaud-16": { "raison": "score faible", "score": 0.471, "propose": "Avenue Marceau 75116 Paris" }
   },
   "reperes": {
     "75009 Avenue Trudaine": { "lon": 2.343221, "lat": 48.881253, "score": 0.971 },
