@@ -194,3 +194,9 @@ Ces consignes priment sur le texte de la routine « Immeubles DPE » quand ils d
 - Le mail garde la liste complète dans le corps, groupée par arrondissement, sans étiquette.
 - Registre : onglet « Untitled » de la feuille « Trudaines prospection », source « DPE immeuble », une ligne par immeuble
   retenu ; on écarte ceux notés depuis moins de 8 semaines.
+- Tout fichier produit pour Samy est donné deux fois : en pièce jointe et par un lien (page publiée).
+- Porte-à-porte : partir de l'agence (2 rue Livingstone), une page à ouvrir sur le téléphone avec l'heure de passage, l'étage et
+  la porte déclarés à l'ADEME (`complement_adresse_logement`), la valeur estimée (surface du DPE fois la médiane DVF de la rue
+  dans rues.json) et les honoraires du barème exclusif, un lien d'itinéraire à pied et un lien de façade par arrêt.
+  L'indice de vente reste un repère qualitatif (G fort, F moyen, autres faibles, immeubles d'au moins cinq DPE dans la semaine
+  rétrogradés), jamais présenté comme une probabilité chiffrée.
