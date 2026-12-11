@@ -6,7 +6,8 @@ import BoutonCreneau from './BoutonCreneau.astro';
  * Module d'estimation des pages quartier et rue : l'argument, puis le
  * formulaire en deux étapes. L'argument tient en une idée, la médiane d'une
  * rue n'est pas le prix d'un appartement, et en une promesse : un avis de
- * valeur écrit sous 24 heures après la visite, sans frais.
+ * valeur écrit sous 24 heures après la visite, offert si la vente suit dans les trois mois,
+ * puis la mise en vente. Le module parle au vendeur, pas à qui vérifie un prix.
  *
  * `donnee` porte la phrase chiffrée de la page, tirée de rues.json : l'écart
  * entre les rues d'un quartier, ou entre les ventes d'une rue.
@@ -45,13 +46,13 @@ const colonnes = disposition === 'colonnes';
     {colonnes ? (
       <ul class="mt-6 space-y-2 text-[color:var(--color-ardoise)]">
         <li>Nous visitons votre bien.</li>
-        <li>Vous recevez un avis de valeur écrit sous 24 heures après la visite.</li>
-        <li>Sans frais et sans engagement.</li>
+        <li>Vous recevez un avis de valeur écrit sous 24 heures, offert si vous vendez dans les trois mois.</li>
+        <li>Nous préparons la mise en vente : prix de mise en marché, acheteurs vérifiés, un compte rendu après chaque visite.</li>
       </ul>
     ) : (
       <p class="mt-6 text-[color:var(--color-encre)]">
-        Nous visitons votre bien et vous remettons un avis de valeur écrit sous 24 heures après la visite. Sans frais
-        et sans engagement.
+        Vous envisagez de vendre ? Nous visitons votre bien et vous remettons un avis de valeur écrit sous 24 heures,
+        offert si vous vendez dans les trois mois. Puis nous préparons la mise en vente avec vous.
       </p>
     )}
     <BoutonCreneau

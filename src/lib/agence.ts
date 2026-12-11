@@ -49,7 +49,7 @@ export function faqAgence({ dans, bureau }: Pick<OptionsAgence, 'dans' | 'bureau
     },
     {
       question: 'Combien de temps pour obtenir une estimation ?',
-      reponse: "Deux minutes en ligne : vos coordonnées, quelques questions sur le bien, et la fourchette tirée des ventes signées de votre rue s'affiche. Pour l'avis de valeur écrit, une visite d'environ quarante-cinq minutes, puis le document sous 24 heures, avec les ventes comparables de votre rue. Gratuit, sans engagement, et il vous reste même si vous vendez ailleurs.",
+      reponse: "Deux minutes en ligne : vos coordonnées, quelques questions sur le bien, et la fourchette tirée des ventes signées de votre rue s'affiche. Pour l'avis de valeur écrit, une visite d'environ quarante-cinq minutes, puis le document sous 24 heures, avec les ventes comparables de votre rue. Il est offert si vous vendez dans les trois mois et il vous reste même si vous vendez ailleurs.",
     },
     /*
      * Les deux questions que les vendeurs tapent pour choisir (suggestions Google du 26 novembre 2026 :
