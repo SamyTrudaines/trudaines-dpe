@@ -100,6 +100,8 @@ const quartiers = defineCollection({
     ordre: z.number().default(0),
     /** Dernière révision de la page, affichée et déclarée aux moteurs (dateModified). */
     dateMaj: z.coerce.date().optional(),
+    /** Slug rues.json de la voie qui donne son nom au quartier : lien direct depuis /quartiers vers son prix au m². */
+    ruePhare: z.string().optional(),
   }),
 });
 
