@@ -6,6 +6,8 @@ prixMoyenM2: 10 650 € le m²
 fourchette: 8 000 à 14 300 € le m², du premier au neuvième décile
 chapo: L'avenue Trudaine et ses rues adjacentes forment l'un des micro-marchés les plus tendus du 9e, porté par les familles et par des immeubles de belle facture.
 ordre: 1
+# Google montre /quartiers pour « avenue trudaine » (159 impressions, position 9, aucun clic du 13/11 au 10/12/2026) : le lien porte la recherche vers la page de la rue.
+ruePhare: avenue-trudaine-09
 dateMaj: 2026-10-18
 titreSeo: Immobilier Trudaine-Maubeuge, Paris 9e | Prix et vente - Trudaines
 descriptionSeo: "Prix au m² de chaque rue autour de l'avenue Trudaine, d'après les ventes notariées : appartements familiaux, haussmanniens. Agence Trudaines, 9e."
