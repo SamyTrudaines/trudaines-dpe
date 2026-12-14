@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/generate-pdfs.mjs && astro build",
+    "build": "node scripts/generate-pdfs.mjs && astro build && node scripts/images-partage.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "fiches": "node scripts/generate-pdfs.mjs",
