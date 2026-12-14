@@ -80,8 +80,9 @@ const agence = {
     'Gestion locative',
   ],
   url: site.url,
-  logo: `${site.url}/images/logo.svg`,
-  image: `${site.url}/images/logo.svg`,
+  /* Logo carré en PNG (scripts/icones.mjs) : Google le recadre en carré, un logo large y serait coupé. */
+  logo: `${site.url}/images/logo-trudaines-carre.png`,
+  image: `${site.url}/images/og-trudaines-accueil.jpg`,
   description: site.description,
   email: site.email,
   telephone: site.telephoneLien,
@@ -168,6 +169,9 @@ const agenceAffichee = ['/', '/trudaines', '/contact'].includes(chemin)
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="trudaines-version" content={version} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     {/*
       Polices du premier écran seulement : les titres (Libre Baskerville
       italique), le chapô (Libre Baskerville droit) et le texte courant. Les autres arrivent à la demande, sans

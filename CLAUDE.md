@@ -148,6 +148,12 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   build (`/feeds/photos/<bien>/<n>.jpg`). Traductions dans le champ `traductions` de chaque bien, adresse
   approximative par le champ `rue`. `npm run verifier-flux` valide contre `scripts/schemas/`.
 
+- Aperçus des liens et icônes (audit du 14 décembre 2026) : image par défaut `public/images/og-trudaines-accueil.jpg`
+  (photo de l'accueil, logo centré pour rester entier en recadrage carré), logo Google `images/logo-trudaines-carre.png`,
+  favicon.ico, apple-touch-icon, icônes 192 et 512 et site.webmanifest, tous produits par `scripts/icones.mjs` (versionnés).
+  Toute photo .webp d'aperçu est annoncée en « .partage.jpg », tirée après `astro build` par `scripts/images-partage.mjs`
+  (WhatsApp et LinkedIn n'affichent pas le WebP).
+
 - Liens courts suivis : `/l/<canal>` dans `public/_redirects` (signature, google, linkedin, instagram, panneau, flyer,
   winwin...), redirection 302 avec paramètres utm vers la page cible ; GA4 `G-VP03SDNLJG` dans `site.ga4`.
 

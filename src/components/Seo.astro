@@ -9,7 +9,7 @@ interface Props {
   noindex?: boolean;
 }
 
-const { titre: titreDonne, description: descriptionDonnee, image = '/images/og-trudaines.png', type = 'website', noindex = false } = Astro.props;
+const { titre: titreDonne, description: descriptionDonnee, image = '/images/og-trudaines-accueil.jpg', type = 'website', noindex = false } = Astro.props;
 
 /*
  * Longueurs affichées par Google (audit Ahrefs du 3 décembre 2026) : le titre garde son mot-clé en tête
@@ -54,7 +54,13 @@ const chemin = Astro.url.pathname
   .replace(/\.html$/, '')
   .replace(/(.)\/$/, '$1');
 const canonique = new URL(chemin || '/', site.url).href;
-const imageAbsolue = new URL(image, site.url).href;
+/*
+ * Image d'aperçu des liens. WhatsApp et LinkedIn n'affichent pas le WebP : une photo .webp est servie
+ * en JPEG (« .partage.jpg »), tiré du WebP après la construction par scripts/images-partage.mjs.
+ */
+const IMAGE_DEFAUT = '/images/og-trudaines-accueil.jpg';
+const imagePartage = image.endsWith('.webp') ? image.replace(/\.webp$/, '.partage.jpg') : image;
+const imageAbsolue = new URL(imagePartage, site.url).href;
 ---
 <title>{titre}</title>
 <meta name="description" content={description} />
@@ -71,6 +77,9 @@ const imageAbsolue = new URL(image, site.url).href;
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonique} />
 <meta property="og:image" content={imageAbsolue} />
+{image === IMAGE_DEFAUT && <meta property="og:image:width" content="1200" />}
+{image === IMAGE_DEFAUT && <meta property="og:image:height" content="630" />}
+<meta property="og:image:alt" content={image === IMAGE_DEFAUT ? 'Trudaines Immobilier, square d\'Anvers et Sacré-Cœur, Paris' : titre} />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={titre} />
 <meta name="twitter:description" content={description} />
