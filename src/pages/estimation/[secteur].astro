@@ -92,10 +92,22 @@ const faqRues = (secteur.ruesQuestions ?? [])
     question: `Quel est le prix au mètre carré ${enPhrase(r.nom)}, ${r.arrondissement} ?`,
     reponse: `${prix(r.mediane)} le m² en médiane ${enPhrase(r.nom)}, sur ${nombre(r.ventes)} ventes d'appartements signées de ${periode}${chiffres ? `, contre ${prix(chiffres.mediane)} pour l'ensemble du ${secteur.nom.replace('Paris ', '')}` : ''}. Huit ventes sur dix s'y sont faites entre ${prix(r.d1)} et ${prix(r.d9)} le m². Le détail est sur la page de la rue.`,
   }));
-const faq = [...faqTailles, ...faqQuartiers, ...faqRues, ...secteur.faq];
+/*
+ * Saison de vente du printemps 2027 (audit du 14 décembre 2026) : les vendeurs cherchent à faire
+ * estimer avant les vacances d'hiver de la zone C (6 au 22 février 2027, calendrier de l'Éducation
+ * nationale). Le bloc et la question disparaissent d'eux-mêmes après le 1er mars 2027.
+ */
+const saisonActive = new Date() < new Date('2027-03-01');
+const faqSaison = saisonActive
+  ? [{
+      question: `Quand faire estimer son appartement ${secteur.nom.replace('Paris', 'à Paris')} pour vendre au printemps 2027 ?`,
+      reponse: "En janvier, avant les vacances d'hiver : à Paris, elles vont du 6 au 22 février 2027. L'estimation de janvier laisse février pour réunir les diagnostics et les documents de copropriété, préparer l'appartement et ses photos, puis le mettre en vente début mars, au moment où les familles cherchent pour la rentrée de septembre. L'avis de valeur écrit est remis sous 24 heures après la visite.",
+    }]
+  : [];
+const faq = [...faqSaison, ...faqTailles, ...faqQuartiers, ...faqRues, ...secteur.faq];
 /* Titre de recherche : le prix médian, arrondi à la dizaine, quand la donnée existe. */
 const titrePage = secteur.titrePrix && chiffres
-  ? `Estimation appartement ${secteur.nom.replace(/e$/, '')} : ${prix(Math.round(chiffres.mediane / 10) * 10)}/m² | Trudaines`
+  ? `Estimation immobilière ${secteur.nom.replace(/e$/, '')} : ${prix(Math.round(chiffres.mediane / 10) * 10)}/m² | Trudaines`
   : secteur.titre;
 
 /* Cartes « estimer par quartier » et rues les plus vendues de l'arrondissement : un clic vers la page la plus proche du bien. */
@@ -173,6 +185,12 @@ const donnees = [
         <p class="mt-8 text-sm text-[color:var(--color-ardoise)]">
           Maison ou immeuble {secteur.nom} : même méthode, à partir des ventes de biens comparables.
         </p>
+        {saisonActive && (
+          <p class="mt-6 border-l-2 border-[color:var(--color-or)] pl-4 text-sm">
+            Vendre au printemps 2027 : faites estimer en janvier, avant les vacances d'hiver du 6 au 22 février.{' '}
+            <a href="/panorama/vendre-printemps-2027-estimation-paris-9-18" class="lien-souligne">Le calendrier d'une vente de printemps</a>
+          </p>
+        )}
         <BoutonCreneau
           class="mt-10"
           evt={evt('estimation', 'creneau', secteur.slug)}

@@ -111,9 +111,9 @@ export const secteurs: Secteur[] = [
     titre: 'Estimation appartement Paris 18, estimation immobilière gratuite | Trudaines',
     description:
       "Estimation immobilière gratuite à Paris 18e et Montmartre : visite, ventes de votre rue, avis de valeur écrit sous 24 h.",
-    titreAgence: 'Agence immobilière indépendante Paris 18e, rue Livingstone | Trudaines',
+    titreAgence: 'Agence immobilière premium Paris 18e, Montmartre | Trudaines',
     descriptionAgence:
-      "Agence immobilière au 2 rue Livingstone, au pied de la Butte : vente d'appartements à Montmartre, Abbesses, Lamarck.",
+      "Agence immobilière indépendante et premium au pied de la Butte, 2 rue Livingstone : appartements familiaux et de caractère à Montmartre, Abbesses, Lamarck.",
     hrefAgence: '/agence-immobiliere-paris-18',
     intro:
       "Dans le 18e, le prix du mètre carré va du simple au double d'une vente à l'autre. Entre un immeuble de l'avenue Junot et un immeuble des années soixante situé deux rues plus loin, la différence se compte en milliers d'euros au mètre carré. Une moyenne d'arrondissement y renseigne mal : notre estimation part de votre rue, de votre immeuble et de votre étage.",
