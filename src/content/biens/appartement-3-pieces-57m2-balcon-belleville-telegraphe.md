@@ -15,6 +15,7 @@ ascenseur: true
 dpe: D
 ges: D
 charges: 3936
+lotsCopropriete: 65
 depensesEnergieMin: 1110
 depensesEnergieMax: 1550
 depensesEnergieAnnee: "2021, 2022 et 2023"
@@ -138,7 +139,7 @@ Les fenêtres sont en double vitrage oscillo-battant.
 
 ## L'immeuble
 
-Une copropriété des années 1970, bien tenue et sécurisée, avec gardienne.
+Une copropriété des années 1970 de 65 lots principaux, répartis sur deux escaliers, bien tenue et sécurisée, avec gardienne.
 Chauffage et eau chaude collectifs.
 La cave est bétonnée ; le parking fermé reçoit une voiture et une moto, ou deux vélos.
 
@@ -146,7 +147,7 @@ La cave est bétonnée ; le parking fermé reçoit une voiture et une moto, ou d
 
 Le métro Télégraphe (ligne 11) est à deux minutes à pied, le village Jourdain à huit minutes.
 Prolongée jusqu'à Rosny-sous-Bois, la ligne 11 met les centres commerciaux Rosny 2 et Domus à une quinzaine de minutes.
-Commerces au pied de l'immeuble, excellente carte scolaire.
+Commerces au pied de l'immeuble, très bonne carte scolaire.
 Le parc des Buttes-Chaumont, le parc de la Villette et le canal, le bois de Vincennes et la coulée verte sont à portée.
 
 ## Le dossier
@@ -164,4 +165,5 @@ Bien soumis au statut de la copropriété. Les informations sur les risques auxq
      honoraires vendeur, exposition, temps de trajet), dossier de diagnostics 26/IMO/2343 du 9 décembre 2026
      (DPE 2675E3100924K, Carrez, amiante, termites, électricité), échanges avec la propriétaire des 18 et 21 novembre
      (prestations, gardienne, parking, ligne 11). Photos du reportage du 2 décembre, originaux sans filigrane.
-     À compléter : nombre de lots de la copropriété, procédure en cours ou non, taxe foncière. -->
+     65 lots principaux sur deux escaliers et carte scolaire confirmés par Samy le 17 décembre 2026.
+     À compléter : procédure en cours ou non, taxe foncière. -->
