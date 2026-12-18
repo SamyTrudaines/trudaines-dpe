@@ -1,23 +1,52 @@
 ---
+import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import BlocCta from '../components/BlocCta.astro';
-import { site } from '../data/site';
+import { site, honoraires } from '../data/site';
+import rues from '../data/rues.json';
+import { phraseHonoraires } from '../lib/agence';
+import { preuveAvis } from '../lib/avis';
+import { nombre } from '../lib/format';
 
 /*
- * Page de comparaison, sans citer aucun concurrent.
+ * Page de critères pour choisir une agence, sans citer aucun concurrent.
  *
  * Un vendeur qui hésite entre trois agences ne cherche pas un avis sur elles, il
  * cherche des critères. Nommer un concurrent, ou pire glisser son nom dans le
  * texte pour capter ses recherches, expose à deux titres : l'usage de la marque
- * d'autrui dans un contenu commercial relève de la contrefaçon et du
- * parasitisme, et la publicité comparative n'est licite, aux termes de
- * l'article L122-1 du code de la consommation, que si elle est objective,
- * vérifiable et loyale. Un texte dissimulé ne peut être ni l'un ni l'autre, et
- * les moteurs de recherche sanctionnent le procédé par le déclassement.
+ * d'autrui dans un contenu commercial peut relever de la contrefaçon si la
+ * comparaison est illicite, et du parasitisme ; la publicité comparative n'est
+ * licite, aux termes de l'article L122-1 du code de la consommation, que si
+ * elle est objective, vérifiable et non trompeuse. L'article 10 du code de déontologie des agents
+ * immobiliers (décret n° 2015-1090) interdit en outre d'émettre un avis sur les
+ * pratiques d'un confrère sans y avoir été invité. Un « top 10 » d'agences
+ * nommées, écrit par l'une d'elles, ne peut être ni objectif ni présenté comme
+ * indépendant (articles L121-2 à L121-4).
  *
- * Les critères ci-dessous sont donc opposables à n'importe quelle agence, y
- * compris Trudaines.
+ * La page répond donc à la recherche « meilleure agence immobilière » par des
+ * critères opposables à n'importe quelle agence, y compris Trudaines, et donne
+ * les réponses de Trudaines avec leur source, lues dans les données du site :
+ * aucun chiffre n'est recopié ici. Étude du 18 décembre 2026 : aucun classement
+ * 2027 des agences parisiennes n'existait ; les classements publiés reposent sur
+ * la note Google pondérée par le nombre d'avis, sur les annonces actives ou sur
+ * les ventes déclarées.
  */
+
+const dvf = rues.arrondissements as Record<string, { nom: string; ventes: number; mediane: number }>;
+const periode = rues.periode;
+
+/* Références vendues, comptées par arrondissement parisien : jamais recopiées. */
+const vendus = await getCollection('biens', (b) => b.data.statut === 'vendu' && !b.data.exemple);
+const vendusA = (code: string) => vendus.filter((b) => b.data.arrondissement === code).length;
+const vendusParis = vendus.filter((b) => b.data.arrondissement.startsWith('75')).length;
+const avisTexte = await preuveAvis();
+const ventes = (n: number) => `${n} vente${n > 1 ? 's' : ''}`;
+const vendusHorsParis = vendus.length - vendusParis;
+const tarifAvis = honoraires.avisDeValeur[0].taux;
+/* Arrondissements des pages de prix où aucune référence vendue n'est encore présentée. */
+const sansReference = [['75010', '10e'], ['75016', '16e']].filter(([code]) => vendusA(code) === 0).map(([, nom]) => nom);
+const referenceNord18 = vendus.some((b) => /lamarck|caulaincourt|joffrin/i.test(`${b.data.quartier} ${b.data.rue ?? ''}`));
+
 const criteres = [
   {
     titre: "Sur quoi repose le prix qu'on vous annonce",
@@ -26,28 +55,36 @@ const criteres = [
       "Des ventes enregistrées devant notaire, citées une par une, avec leur date et leur surface. La base des valeurs foncières est publique : n'importe qui peut la vérifier.",
     signal:
       "Un chiffre annoncé au téléphone, avant toute visite, ou une moyenne d'arrondissement présentée comme une estimation.",
+    trudaines: `Les ventes signées de la base DVF, rue par rue : ${nombre(dvf['75009'].ventes)} ventes dans le 9e, ${nombre(dvf['75018'].ventes)} dans le 18e, de ${periode}. Chaque rue d'au moins ${rues.ventesMinimum} ventes a sa page de prix, et l'avis de valeur écrit cite les ventes comparables une par une.`,
+    lien: { href: '/prix-immobilier', texte: 'Les prix rue par rue' },
   },
   {
     titre: 'Ce que vous repartez avec',
     demander: '« Qu’est-ce que je garde, par écrit, à la fin du rendez-vous ? »',
     bonneReponse:
-      "Un document écrit, remis sous quelques jours, qui liste les comparables, les ajustements et une fourchette. Vous le gardez même si vous ne signez pas.",
+      "Un document écrit, remis rapidement après la visite, qui liste les comparables, les ajustements et une fourchette. Vous le gardez même si vous ne signez pas.",
     signal: "Rien d'écrit, ou un document qui apparaît seulement après la signature du mandat.",
+    trudaines: `Un avis de valeur écrit, remis sous 24 heures après la visite, offert si vous vendez dans les trois mois ; sinon ${tarifAvis}.`,
+    lien: { href: '/estimation', texte: 'Notre méthode d’estimation' },
   },
   {
     titre: 'Le périmètre réellement travaillé',
-    demander: '« Combien de ventes avez vous conclues dans ce quartier ces douze derniers mois ? »',
+    demander: '« Combien de ventes avez-vous conclues dans ce quartier ? »',
     bonneReponse:
-      "Une réponse chiffrée et vérifiable, et un refus assumé des secteurs que l'agence ne connaît pas.",
+      "Une réponse chiffrée et vérifiable, des ventes que l'on peut situer, et un refus assumé des secteurs que l'agence ne connaît pas.",
     signal:
-      "Une couverture qui s'étend à toute l'Île-de-France. Personne ne connaît les cages d'escalier de cent quartiers.",
+      "Une agence qui ne peut citer aucune vente dans votre quartier.",
+    trudaines: `${vendusParis} références vendues à Paris, présentées une par une : ${ventes(vendusA('75009'))} dans le 9e, ${ventes(vendusA('75018'))} dans le 18e, ${ventes(vendusA('75017'))} dans le 17e${vendusHorsParis ? `, et ${vendusHorsParis} en première couronne` : ''}.`,
+    lien: { href: '/references', texte: 'Nos références' },
   },
   {
     titre: 'La forme du mandat, et sa sortie',
     demander: '« Quelle durée, quelle irrévocabilité, comment j’en sors ? »',
     bonneReponse:
-      "Un mandat écrit, numéroté, inscrit au registre des mandats, avec sa durée. Et le rappel que la loi permet de dénoncer un mandat exclusif à durée déterminée passé trois mois, par lettre recommandée, avec effet quinze jours après réception.",
+      "Un mandat écrit, numéroté, inscrit au registre des mandats, avec sa durée. Et le rappel que les textes permettent de dénoncer un mandat exclusif à durée déterminée passé trois mois, par lettre recommandée, ou par courrier électronique, avec effet quinze jours après réception.",
     signal: "Une pression à signer le jour même, ou une durée présentée comme non négociable.",
+    trudaines: "Les contreparties et la sortie de notre mandat exclusif sont publiées : canaux de diffusion nommés, compte rendu après chaque visite, rendez-vous chiffré en semaine 5.",
+    lien: { href: '/mandat-exclusif', texte: 'Notre mandat exclusif' },
   },
   {
     titre: 'Les honoraires, et qui les paie',
@@ -55,6 +92,8 @@ const criteres = [
     bonneReponse:
       "Un barème affiché, toutes taxes comprises, avec la charge du paiement indiquée pour chaque prestation. C'est une obligation, pas une faveur : arrêté du 10 janvier 2017 et arrêté du 26 janvier 2022.",
     signal: "Un taux annoncé oralement, une fourchette d'honoraires, ou un barème introuvable sur le site.",
+    trudaines: phraseHonoraires,
+    lien: { href: '/honoraires', texte: 'Notre barème' },
   },
   {
     titre: 'La carte professionnelle et la garantie',
@@ -62,27 +101,61 @@ const criteres = [
     bonneReponse:
       "Un numéro de carte professionnelle délivré par la chambre de commerce, un garant nommé et un montant de garantie. Les deux figurent obligatoirement sur les documents et le site.",
     signal: "Une réponse évasive. L'entremise immobilière sans carte professionnelle est un délit.",
+    trudaines: `Carte professionnelle ${site.legal.carteT}, garantie financière ${site.legal.garantie}, ${site.legal.garantieMontant}.`,
+    lien: { href: '/mentions-legales', texte: 'Nos mentions légales' },
   },
   {
     titre: 'Le suivi pendant la commercialisation',
     demander: '« Qu’est-ce que je reçois après chaque visite, et à quel rythme ? »',
     bonneReponse:
-      "Un compte rendu écrit après chaque visite et un point de synthèse hebdomadaire. Au bout de six visites, ces comptes rendus disent s'il faut corriger le prix ou la présentation.",
+      "Un compte rendu écrit après chaque visite et un point de synthèse hebdomadaire. Après quelques visites, ces comptes rendus disent s'il faut corriger le prix ou la présentation.",
     signal: "Un rappel seulement quand il y a une offre, ou des retours donnés de mémoire au téléphone.",
+    trudaines: "Un compte rendu écrit après chaque visite, le jour même, et un point de synthèse chaque semaine : c'est écrit dans le mandat exclusif.",
+    lien: { href: '/mandat-exclusif', texte: 'Nos engagements écrits' },
   },
   {
     titre: 'Qui fera le travail',
     demander: '« Qui visite, qui négocie, qui me suit jusqu’à la signature ? »',
     bonneReponse:
-      "Un nom, et la même personne d'un bout à l'autre. Savoir qui vous appellera un samedi à 19 heures vaut mieux qu'un organigramme.",
+      "Un nom, et la même personne d'un bout à l'autre. Savoir qui vous appellera un samedi après-midi vaut mieux qu'un organigramme.",
     signal: "Un interlocuteur pour l'estimation, un autre pour les visites, un troisième pour la négociation.",
+    trudaines: "Samy Santamarina, fondateur, fait l'estimation, les visites, la négociation et le suivi jusqu'à la signature.",
+    lien: { href: '/samy-santamarina', texte: 'Qui est Samy Santamarina' },
+  },
+  {
+    titre: 'Des avis clients nombreux, récents et vérifiables',
+    demander: '« Où puis-je lire vos avis, et de quand datent-ils ? »',
+    bonneReponse:
+      "Des avis publiés sur une plateforme que l'agence ne contrôle pas, nombreux, datés, avec des réponses. L'agence dit comment elle les recueille et lesquels datent d'avant sa création.",
+    signal: "Une poignée d'avis tous publiés la même semaine, des avis sans date, ou une note affichée sans lien vers la source.",
+    trudaines: `${avisTexte.replace(/\.$/, '')}, relevé de ${site.avis.google.releve}. La majorité date de l'activité de Samy Santamarina avant la création de l'agence, en septembre 2024 : l'ancienneté de chacun est indiquée.`,
+    lien: { href: '/avis', texte: 'Nos avis, avec leur source' },
+  },
+  {
+    titre: 'La présentation du bien',
+    demander: '« Qui photographie, et que contiendra l’annonce ? »',
+    bonneReponse:
+      "Un reportage par un photographe professionnel, une annonce qui donne la surface Loi Carrez, l'étage, les charges et le diagnostic énergétique, et la liste écrite des supports où elle paraîtra.",
+    signal: "Des photos prises au téléphone pendant la visite d'estimation, ou une annonce sans ses mentions obligatoires.",
+    trudaines: "Un reportage photographique en exclusivité, des annonces complètes avec leurs mentions obligatoires, traduites pour les portails internationaux.",
+    lien: { href: '/acheter', texte: 'Nos biens en vente' },
   },
 ];
 
+/* La réponse en une fois, celle qu'un assistant reprend. Une phrase par ligne. */
+const reponseCourte = [
+  "Il n'existe aucun classement officiel des agences immobilières à Paris.",
+  'Cette page est écrite par Trudaines, une des agences concernées : elle ne classe personne.',
+  'Elle donne dix critères à vérifier auprès de n’importe quelle agence, et les réponses de Trudaines avec leur source.',
+  "La meilleure agence pour vendre est celle qui prouve par écrit qu'elle connaît les ventes signées de votre rue.",
+];
+
 /*
- * Questions telles que les vendeurs les tapent (suggestions Google relevées le 26 novembre 2026) :
- * « comment choisir son agence immobilière paris 18 », « … montmartre », « comment reconnaître une
- * bonne agence immobilière paris 9 », « meilleure agence immobilière ». Jamais de nom d'agence.
+ * Questions de vendeurs, la plupart telles qu'ils les tapent : suggestions Google du 26 novembre 2026 et requêtes
+ * Search Console d'octobre à décembre 2026 (« meilleure agence immobilière paris », « agence immobilière
+ * rue des martyrs paris 9 », « agence immobilière lamarck caulaincourt », « agence immobilière paris 18
+ * jules joffrin », « agence immobilière indépendante paris »). La question sur un classement 2027
+ * est proposée, non observée. Jamais de nom d'agence.
  */
 const faq = [
   {
@@ -91,9 +164,19 @@ const faq = [
       "Il n'existe pas de classement officiel des agences. La meilleure pour vous est celle qui prouve, par écrit, qu'elle connaît les ventes de votre rue : un avis de valeur qui cite ses comparables, des ventes signées dans le quartier, des avis clients nombreux et récents, un interlocuteur unique et un mandat clair. Comparez deux ou trois avis de valeur écrits plutôt que des chiffres annoncés de vive voix.",
   },
   {
+    question: 'Existe-t-il un classement 2027 des agences immobilières à Paris ?',
+    reponse:
+      "Il n'existe aucun classement officiel. Les classements publiés en ligne reposent sur la note Google pondérée par le nombre d'avis, sur le nombre d'annonces actives ou sur les ventes déclarées par les agences : ils mesurent la satisfaction déclarée ou l'activité d'annonces, pas la façon dont une vente est suivie de bout en bout. Un classement écrit par une agence qui s'y place n'est pas indépendant. Les dix critères de cette page se vérifient, eux, auprès de chaque agence.",
+  },
+  {
     question: 'Comment choisir son agence immobilière à Montmartre et dans le 18e ?',
     reponse:
-      "Sur la Butte, le prix change d'une rue à l'autre : vue, étage sans ascenseur, calme, état de la copropriété. Demandez à l'agence les ventes qu'elle a signées entre les Abbesses, Lepic, Junot et Caulaincourt, la façon dont elle chiffre la vue et l'escalier, et le profil des acheteurs qu'elle a en fichier. Trudaines a son bureau au 2 rue Livingstone, au pied de la Butte, et publie les prix signés rue par rue.",
+      "Sur la Butte, le prix change d'une rue à l'autre : vue, étage sans ascenseur, calme, état de la copropriété. Demandez à l'agence les ventes qu'elle a signées entre la place des Abbesses, la rue Lepic, l'avenue Junot et la rue Caulaincourt, la façon dont elle chiffre la vue et l'escalier, et le profil des acheteurs qu'elle a en fichier. Trudaines a son siège au 2 rue Livingstone, au pied de la Butte, et publie les prix signés rue par rue.",
+  },
+  {
+    question: 'Quelle agence immobilière choisir à Lamarck-Caulaincourt ou à Jules-Joffrin ?',
+    reponse:
+      "Les mêmes critères valent, avec une question de plus : l'agence connaît-elle la différence de prix entre le versant de la Butte et le nord du 18e ? Les ventes signées le montrent, rue par rue. Trudaines publie ces prix pour Lamarck-Caulaincourt et Jules-Joffrin, et y estime sur place.",
   },
   {
     question: 'Comment reconnaître une bonne agence immobilière dans le 9e, à Trudaine, Martyrs ou Saint-Georges ?',
@@ -106,30 +189,70 @@ const faq = [
       "Vérifiez trois documents : la carte professionnelle (numéro et chambre de commerce qui l'a délivrée), l'attestation de garantie financière et d'assurance, et le barème des honoraires affiché. Puis lisez les avis clients récents, sur plusieurs sources, et demandez les références de ventes signées. Trudaines affiche sa carte professionnelle, son barème et ses avis sur son site.",
   },
   {
-    question: 'Faut il choisir une grande enseigne ou une agence indépendante ?',
+    question: 'Faut-il choisir une grande enseigne ou une agence indépendante ?',
     reponse:
-      "La question utile n'est pas la taille mais le nombre de mandats traités en même temps par la personne qui s'occupera du vôtre. Une agence indépendante qui suit huit mandats et une agence de réseau qui en suit huit font le même travail ; à trente, ni l'un ni l'autre ne tient ses engagements de suivi.",
+      "La question utile n'est pas la taille mais le nombre de mandats traités en même temps par la personne qui s'occupera du vôtre. Une agence indépendante et une agence de réseau qui suivent chacune peu de mandats peuvent faire le même travail ; quand la charge déborde, ni l'une ni l'autre ne tient ses engagements de suivi.",
   },
   {
-    question: 'Faut il faire estimer son bien par plusieurs agences ?',
+    question: 'Faut-il faire estimer son bien par plusieurs agences ?',
     reponse:
-      "Oui, deux ou trois, et il faut comparer les documents écrits plutôt que les chiffres annoncés. L'agence qui annonce le prix le plus élevé n'est pas celui qui vendra le plus cher : un bien surévalué se vend plus bas après deux corrections.",
+      "Oui, deux ou trois, et il faut comparer les documents écrits plutôt que les chiffres annoncés. L'agence qui annonce le prix le plus élevé n'est pas celle qui vendra le plus cher : un bien surévalué se vend souvent plus bas, après des baisses successives.",
   },
   {
-    question: 'Les honoraires se négocient ils ?',
+    question: 'Les honoraires se négocient-ils ?',
     reponse:
       "Le barème affiché est un maximum au sens de l'arrêté du 26 janvier 2022 : une agence peut pratiquer moins, jamais plus. Ce qui se négocie utilement, ce sont les contreparties écrites dans le mandat, pas seulement le taux.",
   },
   {
-    question: 'Une estimation en ligne suffit elle ?',
+    question: 'Une estimation en ligne suffit-elle ?',
     reponse:
       "Elle situe un ordre de grandeur, elle ne remplace pas la visite. Dans un même quartier parisien, l'écart entre le premier et le neuvième décile atteint plusieurs milliers d'euros au mètre carré : cet écart mesure exactement ce qu'aucun formulaire ne voit, l'étage, l'ascenseur, la vue, le calme réel et l'état de la copropriété.",
   },
 ];
 
+/* Secteurs où Trudaines a des preuves : prix DVF lus dans rues.json, références comptées. */
+const secteurs = [
+  {
+    titre: 'Dans le 9e : Trudaine-Maubeuge, Martyrs-Lorette, Saint-Georges',
+    code: '75009',
+    texte: "Le 9e nord se joue à l'immeuble : pierre de taille, gardien, étage élevé, calme sur cour.",
+    liens: [
+      { href: '/agence-immobiliere-trudaine', texte: 'Agence immobilière Trudaine' },
+      { href: '/agence-immobiliere-paris-9', texte: 'Agence immobilière Paris 9' },
+      { href: '/estimation/paris-9/trudaine-maubeuge', texte: 'Estimation Trudaine-Maubeuge' },
+      { href: '/estimation/paris-9/martyrs-lorette', texte: 'Estimation Martyrs-Lorette' },
+      { href: '/estimation/paris-9/saint-georges', texte: 'Estimation Saint-Georges' },
+    ],
+  },
+  {
+    titre: 'Dans le 18e : Montmartre, Abbesses, Lamarck-Caulaincourt, Jules-Joffrin',
+    code: '75018',
+    texte: "Sur la Butte, la vue, l'escalier et le calme font le prix ; au nord, la ligne 12, les écoles et l'état de la copropriété. Le siège de l'agence est au 2 rue Livingstone, au pied de la Butte.",
+    liens: [
+      { href: '/agence-immobiliere-montmartre', texte: 'Agence immobilière Montmartre' },
+      { href: '/agence-immobiliere-paris-18', texte: 'Agence immobilière Paris 18' },
+      { href: '/estimation/paris-18/montmartre', texte: 'Estimation Montmartre' },
+      { href: '/estimation/paris-18/abbesses', texte: 'Estimation Abbesses' },
+      { href: '/estimation/paris-18/lamarck', texte: 'Estimation Lamarck-Caulaincourt' },
+      { href: '/estimation/paris-18/jules-joffrin', texte: 'Estimation Jules-Joffrin' },
+    ],
+  },
+  {
+    titre: 'Dans le 17e : Batignolles, Épinettes, Cardinet',
+    code: '75017',
+    texte: "Entre le square des Batignolles, les Épinettes et la plaine Monceau, les écarts tiennent à l'immeuble, au bruit de la rue et à la lumière.",
+    liens: [
+      { href: '/agence-immobiliere-paris-17', texte: 'Agence immobilière Paris 17' },
+      { href: '/estimation/paris-17/batignolles', texte: 'Estimation Batignolles' },
+      { href: '/estimation/paris-17/epinettes', texte: 'Estimation Épinettes' },
+      { href: '/estimation/paris-17/cardinet', texte: 'Estimation Cardinet' },
+    ],
+  },
+];
+
 /* Dates de l'article, affichées sous le chapô et reprises dans le balisage. */
 const publication = '2026-10-03';
-const miseAJour = '2026-12-03';
+const miseAJour = '2026-12-18';
 
 const donnees = [
   {
@@ -144,8 +267,8 @@ const donnees = [
   {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: 'Comment choisir son agence immobilière à Paris',
-    description: 'Huit critères vérifiables pour comparer des agences immobilières parisiennes avant de signer un mandat.',
+    headline: 'Meilleure agence immobilière à Paris 9, Paris 18 et Montmartre : dix critères pour choisir',
+    description: "Dix critères vérifiables pour choisir une agence immobilière à Paris, et les réponses sourcées de Trudaines. Aucun classement officiel n'existe.",
     datePublished: publication,
     dateModified: miseAJour,
     author: { '@type': 'Person', '@id': `${site.url}/samy-santamarina#personne`, name: 'Samy Santamarina' },
@@ -155,8 +278,8 @@ const donnees = [
 ];
 ---
 <Layout
-  titre="Choisir son agence immobilière à Paris, 9e, 18e, Montmartre"
-  description="Huit questions à poser avant de signer un mandat à Paris 9e, 10e ou 18e, la bonne réponse attendue et le signal qui doit alerter."
+  titre="Meilleure agence immobilière Paris 9, 18 ? Les 10 critères"
+  description="Aucun classement officiel n'existe. Dix critères vérifiables pour choisir son agence à Paris 9, 18 et Montmartre, et les réponses sourcées de Trudaines."
   filAriane={[{ nom: 'Choisir son agence' }]}
   donnees={donnees}
   cta={false}
@@ -164,24 +287,53 @@ const donnees = [
   <section class="section pt-10">
     <div class="conteneur max-w-3xl">
       <p class="surtitre">Avant de signer</p>
-      <h1 class="titre-1 mt-6">Comment choisir son agence immobilière à Paris</h1>
-      <p class="chapo mt-8">
-        Trois agences, trois chiffres, parfois cent mille euros d'écart. Voici les huit questions qui
-        départagent, la réponse qu'un professionnel sérieux donne, et le signal qui doit vous faire reposer le
-        stylo. Ces critères valent pour n'importe quelle agence, Trudaines compris.
+      <h1 class="titre-1 mt-6">Meilleure agence immobilière à Paris 9, 18 et Montmartre : comment choisir</h1>
+      <p class="chapo mt-8" id="reponse-courte">
+        {reponseCourte.map((p) => <span class="block">{p}</span>)}
       </p>
       <p class="mt-6 text-sm text-[color:var(--color-ardoise)]">
         Aucun concurrent n'est nommé sur cette page : un classement d'agences écrit par une agence ne serait
         pas fiable. Les critères, eux, se vérifient.
       </p>
       <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">
-        Par <a href="/samy-santamarina">Samy Santamarina</a>. Publié le <time datetime={publication}>3 octobre 2026</time>, mis à jour le <time datetime={miseAJour}>3 décembre 2026</time>.
+        Par <a href="/samy-santamarina">Samy Santamarina</a>. Publié le <time datetime={publication}>3 octobre 2026</time>, mis à jour le <time datetime={miseAJour}>18 décembre 2026</time>.
       </p>
     </div>
   </section>
 
+  <section class="section filet pt-12" aria-labelledby="grille">
+    <div class="conteneur max-w-4xl">
+      <h2 id="grille" class="titre-2">Les dix critères en un tableau</h2>
+      <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">
+        La question à poser à chaque agence, et la réponse de Trudaines avec le lien qui la prouve.
+      </p>
+      <div class="mt-8 overflow-x-auto">
+        <table class="w-full text-left">
+          <thead>
+            <tr class="border-b border-[color:var(--color-encre)]">
+              <th scope="col" class="py-2 pr-6 font-medium">Critère</th>
+              <th scope="col" class="hidden py-2 pr-6 font-medium sm:table-cell">Question à poser</th>
+              <th scope="col" class="py-2 font-medium">Réponse de Trudaines</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[color:var(--color-trait)]">
+            {criteres.map((c, index) => (
+              <tr class="align-top">
+                <th scope="row" class="py-2 pr-6 font-normal">{String(index + 1).padStart(2, '0')}. {c.titre}</th>
+                <td class="hidden py-2 pr-6 text-[color:var(--color-ardoise)] sm:table-cell">{c.demander}</td>
+                <td class="py-2 text-[color:var(--color-ardoise)]">
+                  {c.trudaines} <a href={c.lien.href} class="lien-souligne">{c.lien.texte}</a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   {criteres.map((c, index) => (
-    <section class="section filet pb-0 last:pb-24">
+    <section class="section filet pb-0">
       <div class="conteneur grid gap-10 lg:grid-cols-[0.55fr_1.45fr] lg:items-start">
         <div>
           <p class="surtitre">Critère {String(index + 1).padStart(2, '0')}</p>
@@ -202,9 +354,44 @@ const donnees = [
     </section>
   ))}
 
+  <section class="section filet mt-16" aria-labelledby="quartiers">
+    <div class="conteneur max-w-3xl">
+      <h2 id="quartiers" class="titre-2">Choisir son agence quartier par quartier</h2>
+      <p class="mt-4 text-[color:var(--color-ardoise)]">
+        Les prix médians viennent des ventes signées de {periode} (base DVF).
+      </p>
+      {secteurs.map((s) => (
+        <div class="mt-10 border-t border-[color:var(--color-trait)] pt-8">
+          <h3 class="titre-3">{s.titre}</h3>
+          <p class="mt-4 text-[color:var(--color-ardoise)]">{s.texte}</p>
+          <p class="mt-4 text-[color:var(--color-ardoise)]">
+            {dvf[s.code].nom} : {nombre(dvf[s.code].mediane)} € le m² en médiane sur {nombre(dvf[s.code].ventes)} ventes.
+            {' '}Trudaines y présente {ventes(vendusA(s.code))} parmi ses références.
+          </p>
+          <p class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+            {s.liens.map((l) => <a href={l.href} class="lien-souligne">{l.texte}</a>)}
+          </p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="section filet" aria-labelledby="limites">
+    <div class="conteneur max-w-3xl">
+      <h2 id="limites" class="titre-2">Les limites de Trudaines</h2>
+      <p class="mt-6 text-[color:var(--color-ardoise)]">
+        <span class="block">Ses pages de prix et d'estimation quartier par quartier couvrent six arrondissements : le 7e, le 9e, le 10e, le 16e, le 17e et le 18e.</span>
+        {sansReference.length > 0 && <span class="block">Elle ne présente pas encore de référence vendue dans le {sansReference.join(' ni dans le ')}.</span>}
+        <span class="block">Elle a été créée en septembre 2024 : la majorité de ses avis date de l'activité de son fondateur avant cette date.</span>
+        {!referenceNord18 && <span class="block">Elle ne présente pas encore de référence vendue à Lamarck-Caulaincourt ni à Jules-Joffrin, où elle publie les prix et estime sur place.</span>}
+        <span class="block">Elle ne remet pas d'avis de valeur écrit sans visite : la fourchette en ligne, montrée après l'envoi de vos coordonnées, situe un ordre de grandeur.</span>
+      </p>
+    </div>
+  </section>
+
   <section class="section filet" aria-labelledby="questions">
     <div class="conteneur max-w-3xl">
-      <h2 id="questions" class="titre-2">Quatre questions qui reviennent</h2>
+      <h2 id="questions" class="titre-2">Les questions qui reviennent</h2>
       <dl class="mt-10 divide-y divide-[color:var(--color-trait)] border-y border-[color:var(--color-trait)]">
         {faq.map((q) => (
           <div class="py-8">
@@ -218,6 +405,7 @@ const donnees = [
         <a href="/mandat-exclusif" class="lien-souligne">Notre mandat exclusif, et sa sortie</a>
         <a href="/prix-immobilier" class="lien-souligne">Nos prix au mètre carré, rue par rue</a>
         <a href="/avis" class="lien-souligne">Nos avis clients, avec leur source</a>
+        <a href="/references" class="lien-souligne">Nos références</a>
       </p>
       <p class="mt-8 text-xs text-[color:var(--color-ardoise)]">
         {site.nomLong}, carte professionnelle {site.legal.carteT}, garantie financière {site.legal.garantie},
@@ -227,7 +415,7 @@ const donnees = [
   </section>
 
   <BlocCta
-    titre="Posez nous ces huit questions"
+    titre="Posez-nous ces dix questions"
     texte="Nous y répondons par écrit, avant toute signature, et vous gardez le document quoi qu'il arrive."
   />
 </Layout>
