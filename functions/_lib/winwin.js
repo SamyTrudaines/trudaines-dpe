@@ -146,6 +146,25 @@ export function estAdmin(env, email) {
   return liste.includes(String(email || '').toLowerCase());
 }
 
+/* ---------------------------------------------------------------- Session */
+
+/** Jeton de session WinWin, posé par l'application (cookie ww, chemin /). Aussi lu par /api/demandes/releve. */
+export function lireCookie(request) {
+  const trouve = /(?:^|;\s*)ww=([a-f0-9]{64})/.exec(request.headers.get('Cookie') || '');
+  return trouve ? trouve[1] : null;
+}
+
+export async function utilisateurCourant(request, env, db) {
+  const jeton = lireCookie(request);
+  if (!jeton) return null;
+  const ligne = await db.prepare(
+    'SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.jeton = ? AND s.expire_le > ?'
+  ).bind(await empreinte(jeton), Date.now()).first();
+  if (!ligne) return null;
+  ligne.role = estAdmin(env, ligne.email) ? 'admin' : 'prescripteur';
+  return ligne;
+}
+
 /* ---------------------------------------------------------------- Emails */
 
 const euros = (n) => `${Math.round(n).toLocaleString('fr-FR').replace(/[  ]/g, ' ')} €`;

@@ -123,14 +123,20 @@ export async function onRequest(context) {
    * winwin.trudaines.com n'ouvre que l'application des prescripteurs : sa racine sert /winwin/,
    * toute autre page renvoie au site, pour qu'il n'existe jamais deux adresses du même contenu.
    */
-  if (new URL(url).hostname === HOTE_WINWIN && !chemin.startsWith('/api/winwin/')) {
+  // Le relevé des demandes (/api/demandes/releve) lit la session WinWin : il s'ouvre aussi sur cet hôte.
+  if (new URL(url).hostname === HOTE_WINWIN && !chemin.startsWith('/api/winwin/') && !chemin.startsWith('/api/demandes/')) {
     if (chemin === '/') return context.env.ASSETS.fetch(new Request(new URL('/winwin/', url), context.request));
     return Response.redirect(`https://www.trudaines.com${chemin}`, 302);
   }
   // L'application WinWin a ses propres limites, par action : un prescripteur connecté envoie plus de six requêtes.
   if (method === 'POST' && chemin.startsWith('/api/') && !chemin.startsWith('/api/winwin/')) {
     const ip = context.request.headers.get('CF-Connecting-IP') || 'inconnue';
-    if ((await compter(`formulaire-${ip}`, FENETRE_SECONDES)) > ENVOIS_PAR_IP) {
+    /*
+     * Lien « appelé » des demandes : Samy note dix appels d'affilée depuis son téléphone. Ses envois ne
+     * comptent pas dans la limite de six ; chacun exige la signature du lien, vérifiée avant la base.
+     */
+    const plafonne = !chemin.startsWith('/api/demandes/');
+    if (plafonne && (await compter(`formulaire-${ip}`, FENETRE_SECONDES)) > ENVOIS_PAR_IP) {
       return refus("Trop d'envois depuis votre connexion. Merci de réessayer dans un quart d'heure ou de nous appeler.", 429);
     }
     const interdit = await contenuInterdit(context.request);

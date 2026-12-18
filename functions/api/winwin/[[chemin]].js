@@ -9,6 +9,7 @@ import { emailValide, telephoneInternational, envoyerSmsAgence, compter } from '
 import {
   base, maintenant, identifiant, codeParrainage, jetonAleatoire, empreinte, texte, nombre, estAdmin,
   courrier, chiffrer, euros, TYPES, STATUTS, METIERS, libelleStatut, PART_PRESCRIPTEUR, PART_PARRAIN, BAREME,
+  lireCookie, utilisateurCourant,
 } from '../../_lib/winwin.js';
 
 const SESSION_JOURS = 365;
@@ -21,26 +22,10 @@ const refus = (message, statut = 400) => json({ ok: false, message }, statut);
 const cookie = (jeton, duree) =>
   `ww=${jeton}; Path=/; Max-Age=${duree}; HttpOnly; Secure; SameSite=Lax`;
 
-function lireCookie(request) {
-  const trouve = /(?:^|;\s*)ww=([a-f0-9]{64})/.exec(request.headers.get('Cookie') || '');
-  return trouve ? trouve[1] : null;
-}
-
 /** Adresse publique de l'application : la racine sur winwin.trudaines.com, /winwin/ ailleurs. */
 function adresseApp(request) {
   const { origin, hostname } = new URL(request.url);
   return hostname.startsWith('winwin.') ? `${origin}/` : `${origin}/winwin/`;
-}
-
-async function utilisateurCourant(request, env, db) {
-  const jeton = lireCookie(request);
-  if (!jeton) return null;
-  const ligne = await db.prepare(
-    'SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.jeton = ? AND s.expire_le > ?'
-  ).bind(await empreinte(jeton), Date.now()).first();
-  if (!ligne) return null;
-  ligne.role = estAdmin(env, ligne.email) ? 'admin' : 'prescripteur';
-  return ligne;
 }
 
 async function ouvrirSession(db, userId) {

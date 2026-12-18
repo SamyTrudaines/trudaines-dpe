@@ -101,7 +101,7 @@ for (const [nom, chemin, donnees] of [
   const sms = appels.filter((a) => a.url.endsWith('/transactionalSMS/send'));
   const ok = r.status === 200 && courriels.length === 1 && courriels[0].corps.to?.[0]?.email === env.NOTIFICATION_EMAIL
     && courriels[0].corps.subject.startsWith('ESTIMATION COMMENCÉE ·') && courriels[0].corps.subject.includes('Claire Martin')
-    && sms.length === 1 && sms[0].corps.content.includes('estimation commencée')
+    && sms.length === 1 && /^Estimation commencee/.test(sms[0].corps.content)
     && !appels.some((a) => a.url.endsWith('/contacts'));
   if (!ok) echecs++;
   console.log(`${ok ? 'OK   ' : 'ÉCHEC'} estimation, coordonnées à la 2e étape : « ${courriels[0]?.corps.subject} » · SMS ${sms.length}`);
@@ -911,6 +911,235 @@ verifier('acquéreur prioritaire : refus sans arrondissement', sansArr.status ==
 const partSite = Number(/parrainage\s*=\s*\{[\s\S]*?part:\s*([\d.]+)/.exec(readFileSync(new URL('../src/data/site.ts', import.meta.url), 'utf8'))?.[1]);
 const partFonction = Number(/PART_WINWIN\s*=\s*([\d.]+)/.exec(readFileSync(new URL('../functions/api/recommandation.js', import.meta.url), 'utf8'))?.[1]);
 verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 && partSite === partFonction, `${partSite} et ${partFonction}`);
+
+
+/* ------------------------------------------- journal des demandes et lien « appelé » ----
+ *
+ * Action 1 du 18 décembre 2026 : rappeler en moins d'une heure, et le mesurer. Les notifications
+ * partent d'un expéditeur distinct (repli sur l'habituel si Brevo le refuse), chaque demande est
+ * notée dans D1 quand la base est liée, et le lien signé n'écrit qu'en POST. La base est simulée
+ * par node:sqlite (Node 22) ; sans lui, ces contrôles sont signalés et ignorés.
+ */
+{
+  const estimationJ = await import(new URL('../functions/api/estimation.js', import.meta.url).href);
+  const rappelJ = await import(new URL('../functions/api/rappel.js', import.meta.url).href);
+  const demandesApi = await import(new URL('../functions/api/demandes/[[chemin]].js', import.meta.url).href);
+  const demandesLib = await import(new URL('../functions/_lib/demandes.js', import.meta.url).href);
+  const winwinLib = await import(new URL('../functions/_lib/winwin.js', import.meta.url).href);
+  const smsEnvoyes = () => appels.filter((a) => a.url.endsWith('/transactionalSMS/send'));
+  const courrielsEnvoyes = () => appels.filter((a) => a.url.endsWith('/smtp/email'));
+  const contactEtape = {
+    etape: 'contact', adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', prenom: 'Claire', nom: 'Martin',
+    email: 'claire.martin@example.com', telephone: '06 01 02 03 04', secteur: 'paris-9', horodatage: String(Date.now() - 30000),
+  };
+  const complete = { ...cas[0][2], telephone: '06 01 02 03 04' };
+
+  /* Expéditeur distinct pour les notifications, réponse vers le visiteur. */
+  appels.length = 0;
+  await estimationJ.onRequestPost({ request: requete(complete), env });
+  const notif = courrielsEnvoyes().find((a) => a.corps.to?.[0]?.email === env.NOTIFICATION_EMAIL);
+  const confirmationVisiteur = courrielsEnvoyes().find((a) => a.corps.to?.[0]?.email === 'claire@example.com');
+  verifier(
+    'notification d’estimation expédiée par demandes@trudaines.com, réponse au visiteur ; confirmation visiteur inchangée',
+    notif?.corps.sender.email === 'demandes@trudaines.com' && notif?.corps.sender.name === 'Trudaines Demandes' &&
+      notif?.corps.replyTo?.email === 'claire@example.com' && confirmationVisiteur?.corps.sender.email === env.BREVO_SENDER_EMAIL,
+    `${notif?.corps.sender.email} · ${confirmationVisiteur?.corps.sender.email}`
+  );
+
+  /* Brevo refuse l'expéditeur distinct : un second envoi part avec l'expéditeur habituel. */
+  const fetchAvantExpediteur = globalThis.fetch;
+  const erreurAvantExpediteur = console.error;
+  console.error = () => {};
+  globalThis.fetch = async (url, options = {}) => {
+    const corps = options.body ? JSON.parse(options.body) : null;
+    appels.push({ url: String(url), corps });
+    if (String(url).endsWith('/smtp/email') && corps?.sender?.email === 'demandes@trudaines.com') {
+      return new Response(JSON.stringify({ code: 'invalid_parameter', message: 'Sender is invalid / inactive' }), { status: 400 });
+    }
+    return new Response(JSON.stringify({ messageId: 'test' }), { status: 201 });
+  };
+  appels.length = 0;
+  const repliRappel = await rappelJ.onRequestPost({ request: requete({ prenom: 'Odile', telephone: '0601020304', moment: 'Le matin', horodatage: recent() }), env });
+  globalThis.fetch = fetchAvantExpediteur;
+  console.error = erreurAvantExpediteur;
+  const essaisRappel = courrielsEnvoyes().map((a) => a.corps.sender.email);
+  verifier(
+    'expéditeur distinct refusé par Brevo : repli sur l’expéditeur habituel, réponse vers l’agence',
+    repliRappel.status === 200 && essaisRappel.join() === `demandes@trudaines.com,${env.BREVO_SENDER_EMAIL}` &&
+      courrielsEnvoyes()[1].corps.replyTo === undefined,
+    essaisRappel.join(' puis ')
+  );
+
+  /* Sans base liée, ou base en panne : la demande passe, sans lien et sans erreur. */
+  appels.length = 0;
+  const sansJournal = await estimationJ.onRequestPost({ request: requete(contactEtape), env });
+  verifier(
+    'journal absent : demande acceptée, SMS sans lien',
+    sansJournal.status === 200 && smsEnvoyes().length === 1 && !smsEnvoyes()[0].corps.content.includes('/api/demandes/'),
+    smsEnvoyes()[0]?.corps.content
+  );
+  const erreurAvantPanne = console.error;
+  console.error = () => {};
+  const basePanne = { prepare: () => { throw new Error('D1 indisponible'); }, batch: async () => { throw new Error('D1 indisponible'); } };
+  appels.length = 0;
+  const journalEnPanne = await rappelJ.onRequestPost({ request: requete({ prenom: 'Odile', telephone: '0601020304', horodatage: recent() }), env: { ...env, WINWIN_DB: basePanne } });
+  console.error = erreurAvantPanne;
+  verifier('journal en panne : demande acceptée, email et SMS partis', journalEnPanne.status === 200 && courrielsEnvoyes().length >= 1 && smsEnvoyes().length === 1, `statut ${journalEnPanne.status}`);
+
+  let DatabaseSync = null;
+  const emettre = process.emitWarning;
+  process.emitWarning = (alerte, ...reste) => (/SQLite/i.test(String(alerte)) ? undefined : emettre.call(process, alerte, ...reste));
+  try { ({ DatabaseSync } = await import('node:sqlite')); } catch { DatabaseSync = null; }
+
+  if (!DatabaseSync) {
+    console.log('IGNORÉ journal D1 : node:sqlite absent de cette version de Node');
+  } else {
+    /* Double de D1 : même interface (prepare, bind, first, all, run, batch), écritures comptées. */
+    const sqlite = new DatabaseSync(':memory:');
+    const ecritures = [];
+    const instruction = (sql, valeurs = []) => ({
+      bind: (...v) => instruction(sql, v),
+      first: async () => sqlite.prepare(sql).get(...valeurs) ?? null,
+      all: async () => ({ results: sqlite.prepare(sql).all(...valeurs), meta: {} }),
+      run: async () => {
+        if (/^\s*(INSERT|UPDATE|DELETE)/i.test(sql)) ecritures.push(sql.trim().split(/\s+/)[0].toUpperCase());
+        const r = sqlite.prepare(sql).run(...valeurs);
+        return { success: true, meta: { changes: Number(r.changes) } };
+      },
+    });
+    const d1 = { prepare: (sql) => instruction(sql), batch: async (liste) => { const r = []; for (const i of liste) r.push(await i.run()); return r; } };
+    const envD1 = { ...env, WINWIN_DB: d1, DEMANDES_SECRET: 'secret-de-test' };
+    const lignes = () => sqlite.prepare('SELECT * FROM demandes ORDER BY recue_le').all();
+
+    appels.length = 0;
+    await estimationJ.onRequestPost({ request: requete(contactEtape), env: envD1 });
+    const premiere = lignes();
+    const smsContact = smsEnvoyes()[0]?.corps.content || '';
+    const lienContact = /https:\/\/www\.trudaines\.com\/api\/demandes\/([a-z2-9]{12})\?s=([A-Za-z0-9_-]{16})/.exec(smsContact);
+    const notifContact = courrielsEnvoyes()[0]?.corps.htmlContent || '';
+    verifier(
+      'étape contact : demande notée « commencée », lien signé dans le SMS (160 signes au plus) et dans l’email',
+      premiere.length === 1 && premiere[0].etape === 'commencee' && premiere[0].telephone === '+33601020304' && premiere[0].commune === 'Paris 9e' &&
+        lienContact && lienContact[1] === premiere[0].id && smsContact.length <= 160 && notifContact.includes(lienContact[0]),
+      `${smsContact.length} signes · ${smsContact}`
+    );
+
+    appels.length = 0;
+    await estimationJ.onRequestPost({ request: requete(complete), env: envD1 });
+    const apres = lignes();
+    const smsComplet = smsEnvoyes()[0]?.corps.content || '';
+    verifier(
+      'demande complète du même téléphone dans les 24 heures : même ligne, passée à « complète »',
+      apres.length === 1 && apres[0].id === premiere[0].id && apres[0].etape === 'complete' && apres[0].horizon === 'Moins de 3 mois' &&
+        apres[0].recue_le === premiere[0].recue_le && smsComplet.includes(`/api/demandes/${apres[0].id}?s=`) && smsComplet.length <= 160,
+      `${apres.length} ligne(s) · ${smsComplet.length} signes`
+    );
+
+    appels.length = 0;
+    await rappelJ.onRequestPost({ request: requete({ prenom: 'Odile', telephone: '06 11 22 33 44', moment: 'Le matin', adresse: '8 rue Lepic, 75018 Paris', horodatage: recent() }), env: envD1 });
+    const rappelNote = lignes().find((l) => l.genre === 'rappel');
+    verifier(
+      'rappel : nouvelle ligne avec le moment souhaité, lien dans le SMS',
+      rappelNote && rappelNote.moment === 'Le matin' && rappelNote.commune === 'Paris 18e' && (smsEnvoyes()[0]?.corps.content || '').includes(`/api/demandes/${rappelNote.id}?s=`),
+      smsEnvoyes()[0]?.corps.content
+    );
+
+    /* Coordonnées renvoyées par le même téléphone (page rechargée) : pas de seconde ligne, la complète le reste. */
+    appels.length = 0;
+    await estimationJ.onRequestPost({ request: requete(contactEtape), env: envD1 });
+    const estimations = lignes().filter((l) => l.genre === 'estimation');
+    verifier(
+      'coordonnées renvoyées dans les 24 heures : même demande, toujours « complète », même lien',
+      estimations.length === 1 && estimations[0].etape === 'complete' && (smsEnvoyes()[0]?.corps.content || '').includes(`/api/demandes/${estimations[0].id}?s=`),
+      `${estimations.length} ligne(s) · ${estimations[0]?.etape}`
+    );
+    verifier(
+      'SMS : caractères hors alphabet de base remplacés',
+      demandesLib.texteSms('a`b [c] {d} e\\f ^~|') === "a'b (c) (d) e f"
+    );
+
+    const id = apres[0].id;
+    const signature = await demandesLib.signer(envD1, id);
+    const adresseDemande = (s, suite = '') => `https://www.trudaines.com/api/demandes/${id}?s=${encodeURIComponent(s)}${suite}`;
+    const ouvrir = (adresse, options = {}) => demandesApi.onRequest({ request: new Request(adresse, options), env: envD1, params: { chemin: new URL(adresse).pathname.split('/').slice(3) } });
+    const formulaireStatut = (statut, note = '') => { const fd = new FormData(); fd.append('statut', statut); fd.append('note', note); return fd; };
+
+    const fausse = `${signature.slice(0, 15)}${signature[15] === 'A' ? 'B' : 'A'}`;
+    const avantRefus = ecritures.length;
+    const refusGet = await ouvrir(adresseDemande(fausse));
+    const refusPost = await ouvrir(adresseDemande(fausse), { method: 'POST', body: formulaireStatut('appele') });
+    const refusSans = await ouvrir(`https://www.trudaines.com/api/demandes/${id}`);
+    verifier(
+      'lien « appelé » : signature fausse ou absente refusée (403), rien d’écrit',
+      refusGet.status === 403 && refusPost.status === 403 && refusSans.status === 403 && ecritures.length === avantRefus && !lignes().find((l) => l.id === id).appele_le,
+      `${refusGet.status} · ${refusPost.status} · ${refusSans.status}`
+    );
+
+    const autreCle = await demandesLib.signer({ ...envD1, DEMANDES_SECRET: 'autre-secret' }, id);
+    const autreRefus = await ouvrir(adresseDemande(autreCle));
+    verifier('lien « appelé » : signature d’un autre secret refusée', autreRefus.status === 403, `statut ${autreRefus.status}`);
+
+    const avantLecture = ecritures.length;
+    const lecture = await ouvrir(adresseDemande(signature));
+    const htmlLecture = await lecture.text();
+    verifier(
+      'lien « appelé » en GET : la demande s’affiche, en noindex, sans aucune écriture',
+      lecture.status === 200 && /no-store/.test(lecture.headers.get('Cache-Control') || '') && htmlLecture.includes('Claire') && htmlLecture.includes('href="tel:+33601020304"') && htmlLecture.includes('noindex') &&
+        htmlLecture.includes('method="post"') && ecritures.length === avantLecture && !lignes().find((l) => l.id === id).appele_le,
+      `statut ${lecture.status}`
+    );
+
+    const appel = await ouvrir(adresseDemande(signature), { method: 'POST', body: formulaireStatut('appele', 'Rappeler jeudi') });
+    const apresAppel = lignes().find((l) => l.id === id);
+    verifier(
+      'lien « appelé » en POST : premier contact horodaté, statut et note enregistrés, retour à la page',
+      appel.status === 303 && apresAppel.statut === 'appele' && apresAppel.note === 'Rappeler jeudi' && Boolean(apresAppel.appele_le) &&
+        (appel.headers.get('Location') || '').endsWith('&fait=1'),
+      `statut ${appel.status} · ${apresAppel.appele_le}`
+    );
+
+    await new Promise((r) => setTimeout(r, 5));
+    await ouvrir(adresseDemande(signature), { method: 'POST', body: formulaireStatut('rdv') });
+    const apresRdv = lignes().find((l) => l.id === id);
+    const inconnu = await ouvrir(adresseDemande(signature), { method: 'POST', body: formulaireStatut('vendu') });
+    verifier(
+      'second bouton : le statut change, l’heure du premier contact reste ; statut inconnu refusé',
+      apresRdv.statut === 'rdv' && apresRdv.appele_le === apresAppel.appele_le && inconnu.status === 400,
+      `${apresRdv.statut} · ${inconnu.status}`
+    );
+
+    /* Relevé : réservé aux administrateurs WinWin connectés. */
+    const releveSans = await ouvrir('https://www.trudaines.com/api/demandes/releve');
+    const jeton = 'a'.repeat(64);
+    const comptes = await winwinLib.base(envD1);
+    const maintenantIso = new Date().toISOString();
+    await comptes.prepare("INSERT INTO users (id, email, code, cree_le) VALUES ('u1', 'samy.santamarina@trudaines.com', 'CODE1', ?)").bind(maintenantIso).run();
+    await comptes.prepare("INSERT INTO users (id, email, code, cree_le) VALUES ('u2', 'prescripteur@example.com', 'CODE2', ?)").bind(maintenantIso).run();
+    await comptes.prepare('INSERT INTO sessions (jeton, user_id, expire_le) VALUES (?, ?, ?)').bind(await winwinLib.empreinte(jeton), 'u1', Date.now() + 3600000).run();
+    await comptes.prepare('INSERT INTO sessions (jeton, user_id, expire_le) VALUES (?, ?, ?)').bind(await winwinLib.empreinte('b'.repeat(64)), 'u2', Date.now() + 3600000).run();
+    const releveTiers = await ouvrir('https://www.trudaines.com/api/demandes/releve', { headers: { Cookie: `ww=${'b'.repeat(64)}` } });
+    const releveAdmin = await ouvrir('https://www.trudaines.com/api/demandes/releve', { headers: { Cookie: `ww=${jeton}` } });
+    const htmlReleve = await releveAdmin.text();
+    verifier(
+      'relevé : refusé sans session et pour un prescripteur, ouvert à l’administrateur avec les demandes à rappeler',
+      releveSans.status === 403 && releveTiers.status === 403 && releveAdmin.status === 200 && htmlReleve.includes('À rappeler (1)') &&
+        htmlReleve.includes('Odile') && htmlReleve.includes('8 semaines') && /<td>2<\/td><td>1<\/td><td>\d+ min<\/td><td>1 sur 2 \(50 %\)<\/td><td>1<\/td>/.test(htmlReleve),
+      `${releveSans.status} · ${releveTiers.status} · ${releveAdmin.status}`
+    );
+  }
+  process.emitWarning = emettre;
+
+  /* Le relevé s'ouvre aussi sur winwin.trudaines.com, où la session WinWin peut vivre. */
+  fonctionAtteinte = false;
+  const surWinwin = await gardeSite.onRequest({ request: new Request('https://winwin.trudaines.com/api/demandes/releve'), env: {}, next: suivant });
+  verifier('relevé joignable depuis winwin.trudaines.com', surWinwin.status === 200 && fonctionAtteinte, `statut ${surWinwin.status}`);
+
+  verifier(
+    'SMS : accents retirés, lien jamais coupé, 160 signes',
+    demandesLib.texteSms('Estimation commencée : Hélène, 12 m² '.repeat(8), 'https://www.trudaines.com/api/demandes/abcdefghjkmn?s=AAAAAAAAAAAAAAAA').length <= 160 &&
+      demandesLib.texteSms('Hélène', 'https://x.test/l').endsWith('https://x.test/l') && demandesLib.texteSms('Hélène m²') === 'Helene m2'
+  );
+}
 
 console.log(echecs ? `${echecs} échec(s)` : 'Tous les formulaires répondent correctement.');
 process.exit(echecs ? 1 : 0);
