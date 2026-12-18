@@ -15,7 +15,7 @@ export const PART_PARRAIN = 0.05;
 const TVA = 0.2;
 
 /** Barème publié sur /honoraires (src/data/site.ts) : vente en mandat exclusif, mandat de recherche, gestion. */
-const VENTE = [[700000, 0.05], [1500000, 0.04], [null, 0.03]];
+const VENTE = [[1500000, 0.04], [null, 0.03]];
 const VENTE_MINIMUM_TTC = 9600;
 const ACHAT = [[400000, 0.04], [800000, 0.037], [1200000, 0.035], [1600000, 0.03], [2500000, 0.029], [null, null]];
 const GESTION = 0.1;
