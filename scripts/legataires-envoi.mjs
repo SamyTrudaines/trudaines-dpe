@@ -16,7 +16,7 @@
  *   reel                les lettres partent le jour même ; la colonne statut note « lettre
  *                       envoyée le ... », ou l'adresse qui manque.
  * Une clé de la sandbox (refusée en production) ne poste jamais rien, quel que soit le mode.
- * Sans clé, Samy reçoit le fichier destinataires.csv du publipostage Merci Facteur.
+ * Dans tous les cas, Samy reçoit par email un PDF de toutes les lettres, signées, une par page.
  *
  * Le PDF de chaque lettre est imprimé par Chrome (présent sur les machines GitHub).
  * Le journal de GitHub Actions, public, ne montre que des nombres.
@@ -41,7 +41,6 @@ const SANDBOX = 'https://sandbox-api.servicepostal.com';
 const MAX_LETTRES = 40;
 const SAMY = { email: 'samy.santamarina@trudaines.com', nom: 'Samy Santamarina' };
 const SHEETS = `https://sheets.googleapis.com/v4/spreadsheets/${feuille}`;
-const COLONNES = ['nom', 'adresse', 'code_postal', 'ville', 'pays', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
 const EXPEDITEUR = {
   nom: 'Samy Santamarina',
   nom_societe: 'Trudaines',
@@ -83,46 +82,82 @@ export function codeEtVille(...morceaux) {
 /** Les paragraphes de la lettre entre l'adresse et la signature. */
 const corps = (texte) => texte.split('\n\n').slice(1, -1);
 
-/** Ligne du fichier de publipostage : l'adresse de l'enveloppe, puis les paragraphes. */
+/** L'adresse de l'enveloppe, puis les paragraphes de la lettre. */
 function ligneCsv(texte, nom, adresse, cp, ville) {
   const paragraphes = [...corps(texte), ...Array(7).fill('')].slice(0, 7);
   return [nom, adresse, cp, ville, 'France', ...paragraphes];
 }
 
-const cellule = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-const csv = (lignes) => `﻿${[COLONNES, ...lignes].map((l) => l.map(cellule).join(';')).join('\r\n')}\r\n`;
 const echapper = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/**
- * La lettre en HTML, une page A4. L'adresse du destinataire est imprimée par Service Postal sur
- * un porte-adresse (insertion_page_adresse) : la mise en page n'a pas à réserver la fenêtre.
- */
-export function lettreHtml(texte, signature, jour) {
-  const date = new Date(`${jour}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const paragraphes = corps(texte)
-    .map((p) => (p.startsWith('Objet') ? `<p class="objet">${echapper(p)}</p>` : `<p>${echapper(p)}</p>`))
+/** Polices de la marque, embarquées dans la lettre : le PDF ne dépend d'aucun réseau. */
+const police = (fichier) => readFileSync(new URL(`../public/fonts/${fichier}`, import.meta.url)).toString('base64');
+let polices;
+function stylePolices() {
+  polices ??= [
+    ['Baskerville', 400, 'normal', 'libre-baskerville-latin-400-normal.woff2'],
+    ['Baskerville', 400, 'italic', 'libre-baskerville-latin-400-italic.woff2'],
+    ['Montserrat', 500, 'normal', 'montserrat-latin-500-normal.woff2'],
+  ]
+    .map(([famille, graisse, style, fichier]) => `@font-face{font-family:${famille};font-weight:${graisse};font-style:${style};src:url(data:font/woff2;base64,${police(fichier)}) format('woff2')}`)
     .join('');
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
+  return polices;
+}
+
+const STYLE_LETTRE = `
 @page { size: A4; margin: 0 }
-body { margin: 0; padding: 22mm 22mm 18mm; font-family: Georgia, 'Times New Roman', serif; font-size: 11pt; line-height: 1.5; color: #1d1d1b }
-.entete { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14mm }
-.marque { font-family: Helvetica, Arial, sans-serif; font-size: 13pt; letter-spacing: .25em; font-weight: bold }
-.date { font-size: 10.5pt }
-p { margin: 0 0 3.5mm }
-.objet { font-weight: bold; margin-bottom: 7mm }
-.signe { display: flex; align-items: center; gap: 10mm; margin-top: 6mm }
-.signe img { height: 22mm }
-.tampon { border: 1.2pt solid #1d1d1b; padding: 2.5mm 5mm; text-align: center; font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; line-height: 1.45 }
-.tampon b { display: block; font-size: 11pt; letter-spacing: .2em }
-.tampon small { font-size: 6.5pt }
-.contact { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; margin-top: 4mm }
-</style></head><body>
-<div class="entete"><span class="marque">TRUDAINES</span><span class="date">Paris, le ${date}</span></div>
-${paragraphes}
-<div class="signe">${signature ? `<img src="data:image/png;base64,${signature}" alt="">` : ''}<div class="tampon"><b>TRUDAINES</b>2 rue Livingstone, 75018 Paris<br>Carte professionnelle CPI 9201 2024 000 000 114<br>SIREN 930 663 646<br><small>MIGA SAS</small></div></div>
-<p class="contact">Samy Santamarina · 06 20 46 59 12 · samy.santamarina@trudaines.com</p>
+* { box-sizing: border-box }
+body { margin: 0; color: #1d1d1b; font-family: Baskerville, Georgia, serif; font-size: 10.5pt; line-height: 1.62 }
+.page { position: relative; width: 210mm; height: 297mm; padding: 16mm 24mm 0; page-break-after: always; overflow: hidden }
+.page:last-child { page-break-after: auto }
+.marque { text-align: center; font-family: Montserrat, Helvetica, sans-serif; font-weight: 500; font-size: 12.5pt; letter-spacing: .42em; padding-left: .42em }
+.filet { width: 14mm; height: .6pt; background: #e2933a; margin: 3.2mm auto 0 }
+.lieu { text-align: center; font-family: Montserrat, Helvetica, sans-serif; font-weight: 500; font-size: 6.4pt; letter-spacing: .3em; color: #5f6268; margin-top: 2.6mm }
+.destinataire { position: absolute; left: 112mm; top: 50mm; width: 80mm; font-size: 10pt; line-height: 1.45; white-space: pre-line }
+.date { position: absolute; left: 112mm; top: 84mm; font-style: italic; font-size: 10pt }
+.texte { position: absolute; left: 24mm; right: 24mm; top: 100mm }
+.objet { font-style: italic; margin: 0 0 6mm; text-align: left }
+p { margin: 0 0 3.4mm; text-align: justify; hyphens: manual }
+.salutation { margin-bottom: 4.5mm }
+.signe { margin-top: 5mm; margin-left: 88mm }
+.signe img { height: 17mm; display: block; margin: 0 0 1mm -2mm }
+.nom { font-family: Montserrat, Helvetica, sans-serif; font-weight: 500; font-size: 8pt; letter-spacing: .16em }
+.qualite { font-style: italic; font-size: 9pt; color: #5f6268 }
+.pied { position: absolute; left: 24mm; right: 24mm; bottom: 11mm; border-top: .4pt solid #c9c9c4; padding-top: 2.6mm; text-align: center; font-family: Montserrat, Helvetica, sans-serif; font-weight: 500; font-size: 5.9pt; letter-spacing: .12em; line-height: 1.9; color: #5f6268 }`;
+
+/** Une page de lettre : l'adresse sous la fenêtre de l'enveloppe, le texte, la signature, les mentions. */
+function pageLettre(texte, signature, date) {
+  const [destinataire, ...reste] = texte.split('\n\n');
+  const paragraphes = reste.slice(0, -1);
+  const html = paragraphes
+    .map((p, i) =>
+      p.startsWith('Objet')
+        ? `<p class="objet">${echapper(p)}</p>`
+        : `<p${/^(Maître|Madame, Monsieur),$/.test(p) ? ' class="salutation"' : ''}>${echapper(p)}</p>`
+    )
+    .join('');
+  return `<section class="page">
+<div class="marque">TRUDAINES</div><div class="filet"></div><div class="lieu">AGENCE IMMOBILIÈRE · PARIS</div>
+<div class="destinataire">${echapper(destinataire)}</div>
+<div class="date">Paris, le ${date}</div>
+<div class="texte">${html}
+<div class="signe">${signature ? `<img src="data:image/png;base64,${signature}" alt="">` : ''}<div class="nom">SAMY SANTAMARINA</div><div class="qualite">Fondateur, 06 20 46 59 12</div></div></div>
+<div class="pied">TRUDAINES · 2 RUE LIVINGSTONE, 75018 PARIS · SAMY.SANTAMARINA@TRUDAINES.COM · TRUDAINES.COM<br>MIGA SAS · SIREN 930 663 646 · CARTE PROFESSIONNELLE CPI 9201 2024 000 000 114</div>
+</section>`;
+}
+
+/**
+ * Les lettres en HTML, une page A4 chacune, prêtes pour une enveloppe à fenêtre. Service Postal
+ * ajoute en plus son porte-adresse (insertion_page_adresse) : l'adresse de la lettre reste un ornement.
+ */
+export function lettresHtml(textes, signature, jour) {
+  const date = new Date(`${jour}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${stylePolices()}${STYLE_LETTRE}</style></head><body>
+${textes.map((t) => pageLettre(t, signature, date)).join('\n')}
 </body></html>`;
 }
+
+export const lettreHtml = (texte, signature, jour) => lettresHtml([texte], signature, jour);
 
 /** Le PDF de la lettre, imprimé par Chrome sans en-tête ni pied de page. */
 function pdf(html) {
@@ -193,7 +228,7 @@ async function poster(courrier, html, reel) {
   return { id: json.uid, prix: Number(json.total) || 0, pdf: json.fichier_previsualisation?.url };
 }
 
-async function prevenir(sujet, html, fichier) {
+async function prevenir(sujet, html, pdfJoint) {
   if (!process.env.BREVO_API_KEY) return console.log('BREVO_API_KEY absente : pas d’email.');
   const reponse = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
@@ -204,7 +239,7 @@ async function prevenir(sujet, html, fichier) {
       subject: sujet,
       htmlContent: html,
       tags: ['veille-legataires'],
-      ...(fichier ? { attachment: [{ name: 'destinataires.csv', content: Buffer.from(fichier, 'utf8').toString('base64') }] } : {}),
+      ...(pdfJoint ? { attachment: [{ name: `Courriers-legataires-${new Date().toISOString().slice(0, 10)}.pdf`, content: pdfJoint }] } : {}),
     }),
   });
   if (!reponse.ok) throw new Error(`Brevo : HTTP ${reponse.status}`);
@@ -224,7 +259,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     .map((l, i) => ({ ...Object.fromEntries(entete.map((c, j) => [c, l[j] ?? ''])), ligne: i + 2 }))
     .filter((a) => a.priorite === 'oui' && !a.statut.trim())
     .map((a) => ({ ...a, publication: iso(a.publication) }));
-  console.log(`${avis.length} avis prioritaire(s) sans statut. Mode ${MODE}, ${CLE ? 'Service Postal' : 'fichier de publipostage'}.`);
+  console.log(`${avis.length} avis prioritaire(s) sans statut. Mode ${MODE}, ${CLE ? 'Service Postal' : 'PDF seul'}.`);
   if (!avis.length) process.exit(0);
 
   const notaires = new Map();
@@ -263,9 +298,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (const a of c.avis) statuts.set(a.ligne, [...(statuts.get(a.ligne) ?? []), texte]);
   };
 
+  const { values: [[, signature = ''] = []] = [] } = await google(`${SHEETS}/values/reglages!A1:B1`);
+  if (!signature) console.log('Signature absente de reglages!B1 : lettres sans signature dessinée.');
+  /** Toutes les lettres de la semaine dans un seul PDF, joint à l'email de Samy. */
+  let pdfJoint = null;
+  try {
+    pdfJoint = courriers.length ? pdf(lettresHtml(courriers.map((c) => c.texte), signature, jour)) : null;
+  } catch (e) {
+    console.log(`PDF non produit : ${e.message}`);
+  }
+
   if (CLE) {
-    const { values: [[, signature = ''] = []] = [] } = await google(`${SHEETS}/values/reglages!A1:B1`);
-    if (!signature) console.log('Signature absente de reglages!B1 : lettres sans signature dessinée.');
     const lot = courriers.slice(0, MAX_LETTRES);
     const resultats = [];
     for (const c of lot) resultats.push({ c, ...(await poster(c, lettreHtml(c.texte, signature, jour), MODE === 'reel')) });
@@ -288,19 +331,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       }</p>
 <ul>${resultats.map(ligne).join('')}</ul>${
         courriers.length > lot.length ? `<p>${courriers.length - lot.length} courriers attendent la semaine prochaine (plafond de ${MAX_LETTRES}).</p>` : ''
-      }${manquants}</div>`
+      }${manquants}</div>`,
+      pdfJoint
     );
   } else {
     const liste = courriers.map((c) => `<li>${echapper(c.type)} : ${echapper(c.ligne[0])}, ${echapper(c.ligne[2])} ${echapper(c.ligne[3])}</li>`).join('');
     await prevenir(
-      `${MODE === 'essai' ? 'Essai · ' : ''}${courriers.length} courriers légataires à poster`,
+      `${MODE === 'essai' ? 'Essai · ' : ''}${courriers.length} lettres légataires prêtes`,
       `<div style="${STYLE}">
-<p>${courriers.length} courriers sont prêts dans le fichier joint.</p>
-<p>Sur merci-facteur.com, ouvre le publipostage, dépose ton modèle <b>modele-lettre.docx</b> et ce fichier <b>destinataires.csv</b>, vérifie deux lettres, choisis le courrier simple et valide.</p>
-<ul>${liste}</ul>${manquants}</div>`,
-      csv(courriers.map((c) => c.ligne))
+<p>${courriers.length} lettres sont dans le PDF joint, signées, une par page, prêtes pour une enveloppe à fenêtre.</p>
+<p>Pour qu'elles partent seules chaque lundi, il manque la clé Service Postal dans GitHub (secret <b>SERVICEPOSTAL_API_KEY</b>).</p>
+<ol>${liste}</ol>${manquants}</div>`,
+      pdfJoint
     );
-    if (MODE === 'reel') for (const c of courriers) noter(c, `publipostage ${c.type} préparé le ${jour}`);
+    if (MODE === 'reel') for (const c of courriers) noter(c, `lettre ${c.type} préparée le ${jour}, non postée`);
   }
   console.log('Email envoyé à Samy.');
 
