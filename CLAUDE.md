@@ -58,6 +58,16 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   (`envoyerSmsAgence`, variable `NOTIFICATION_SMS`, expéditeur `BREVO_SMS_EXPEDITEUR`, 11 caractères au plus).
 - La réception des demandes dans la boîte Gmail de Samy est déterminante : toute modification d'une fonction
   de formulaire se vérifie par `npm run test-formulaires`, et chaque demande reste aussi enregistrée dans Brevo.
+- Rappeler en moins d'une heure, et le mesurer (action du 18 décembre 2026) : les emails à l'agence d'une estimation
+  (commencée ou complète) et d'un rappel partent de `NOTIFICATION_EXPEDITEUR` (défaut demandes@trudaines.com, « Trudaines
+  Demandes ») pour que Gmail les signale, repli sur l'expéditeur habituel si Brevo le refuse (`expediteurNotifications`,
+  `functions/_lib/brevo.js`). Chaque demande est notée dans la table `demandes` de la base D1 `WINWIN_DB`
+  (`functions/_lib/demandes.js`, créée seule ; sans base, la demande passe sans journal) ; une estimation complète reprend
+  la ligne « commencée » du même téléphone dans les 24 heures, et des coordonnées renvoyées (page rechargée) aussi. SMS (160 signes, sans accents) et emails portent le lien signé
+  `/api/demandes/<id>?s=<HMAC>` (secret `DEMANDES_SECRET`, à défaut dérivé de la clé Brevo) : la page montre la demande, le
+  numéro à toucher et quatre boutons (Appelé, Rendez-vous pris, Message laissé, Pas vendeur) qui datent le premier contact.
+  Rien ne s'écrit en GET (les aperçus de liens visitent les adresses). Relevé par semaine sur `/api/demandes/releve`
+  (administrateurs WinWin connectés) : délai médian, part rappelée en moins d'une heure, rendez-vous, demandes à rappeler.
 
 ## Repères
 - trudaines.com est en ligne depuis le 3 octobre 2026 (recette réussie) : www sur Cloudflare Pages,
@@ -177,12 +187,13 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   page et scripts statiques dans `public/winwin/` (aucune page Astro, hors plan du site, `noindex`), points d'entrée dans
   `functions/api/winwin/[[chemin]].js`, barème, base et emails dans `functions/_lib/winwin.js`. Données dans la base D1
   `trudaines-winwin` (juridiction Union européenne), liée au projet Pages sous le nom `WINWIN_DB` en production et en aperçu ;
-  les tables se créent seules au premier appel. Connexion sans mot de passe : session ouverte à l'inscription, lien par email
+  les tables se créent seules au premier appel ; la même base porte le journal `demandes` des vendeurs. Connexion sans mot de passe : session ouverte à l'inscription, lien par email
   ensuite, consommé par un POST. Administrateurs : variable `WINWIN_ADMINS` (par défaut les deux adresses de Samy). Prime du
   prescripteur 15 % des honoraires HT, prime de cercle 5 % pour celui qui l'a invité (choix de Samy, 26 novembre 2026). Les
   alertes à l'agence partent de `winwin@trudaines.com` : expédiées depuis l'adresse de Samy, Gmail les range en « envoyés »
   et ne les signale pas. `functions/_middleware.js` exempte `/api/winwin/` de la limite de six envois (l'application a les
-  siennes) et sert `/winwin/` à la racine de `winwin.trudaines.com`, toute autre page de cet hôte renvoyant au site.
+  siennes), ainsi que `/api/demandes/` (liens signés de Samy), et sert `/winwin/` à la racine de `winwin.trudaines.com`, toute
+  autre page de cet hôte renvoyant au site, sauf `/api/demandes/` (le relevé lit la session WinWin de cet hôte).
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
 
 ## Vérifications avant chaque envoi

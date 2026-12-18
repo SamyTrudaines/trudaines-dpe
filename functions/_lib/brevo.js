@@ -169,8 +169,23 @@ export async function compter(cle, dureeSecondes) {
   }
 }
 
-/** Envoi d'un email transactionnel via Brevo. */
-export async function envoyerEmail(env, { sujet, html, destinataire, repondreA, piecesJointes }) {
+/**
+ * Expéditeur des notifications de demandes à l'agence (estimation, rappel). Envoyées depuis
+ * l'adresse de Samy, Gmail les range dans « envoyés » et ne les signale pas : sur les 8 demandes
+ * du 1er septembre au 18 décembre 2026, 4 sont restées sans réponse écrite. WinWin avait déjà
+ * contourné le problème avec winwin@trudaines.com (functions/_lib/winwin.js).
+ */
+export function expediteurNotifications(env) {
+  return { email: env.NOTIFICATION_EXPEDITEUR || 'demandes@trudaines.com', name: 'Trudaines Demandes' };
+}
+
+/**
+ * Envoi d'un email transactionnel via Brevo.
+ *
+ * `expediteur` ne sert qu'aux notifications de l'agence : si Brevo le refuse (adresse non
+ * validée dans le compte), l'email repart aussitôt avec l'expéditeur habituel, comme dans WinWin.
+ */
+export async function envoyerEmail(env, { sujet, html, destinataire, repondreA, piecesJointes, expediteur }) {
   if (!env.BREVO_API_KEY) throw new Error('BREVO_API_KEY absente');
 
   const agence = String(env.NOTIFICATION_EMAIL || 'samy.santamarina@trudaines.com').toLowerCase();
@@ -186,30 +201,40 @@ export async function envoyerEmail(env, { sujet, html, destinataire, repondreA, 
     }
   }
 
-  const corps = {
-    sender: {
-      // Le repli est le seul expéditeur validé du compte Brevo : avec lui,
-      // BREVO_API_KEY est la seule variable indispensable pour que les
-      // formulaires fonctionnent, tout le reste ayant une valeur par défaut.
-      email: env.BREVO_SENDER_EMAIL || 'samy.santamarina@trudaines.com',
-      name: env.BREVO_SENDER_NOM || 'Trudaines Immobilier',
-    },
-    to: [{ email: destinataire || env.NOTIFICATION_EMAIL || 'samy.santamarina@trudaines.com' }],
-    subject: objetSur(sujet),
-    htmlContent: html,
+  const habituel = {
+    // Le repli est le seul expéditeur validé du compte Brevo : avec lui,
+    // BREVO_API_KEY est la seule variable indispensable pour que les
+    // formulaires fonctionnent, tout le reste ayant une valeur par défaut.
+    email: env.BREVO_SENDER_EMAIL || 'samy.santamarina@trudaines.com',
+    name: env.BREVO_SENDER_NOM || 'Trudaines Immobilier',
   };
-  if (repondreA) corps.replyTo = { email: repondreA };
-  if (piecesJointes && piecesJointes.length) corps.attachment = piecesJointes;
+  const expediteurs = !externe && expediteur && expediteur.email && expediteur.email !== habituel.email ? [expediteur, habituel] : [habituel];
 
-  const reponseApi = await fetch(`${API}/smtp/email`, {
-    method: 'POST',
-    headers: {
-      'api-key': env.BREVO_API_KEY,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify(corps),
-  });
+  let reponseApi = null;
+  for (const [rang, sender] of expediteurs.entries()) {
+    const corps = {
+      sender,
+      to: [{ email: destinataire || env.NOTIFICATION_EMAIL || 'samy.santamarina@trudaines.com' }],
+      subject: objetSur(sujet),
+      htmlContent: html,
+    };
+    // Sans email du visiteur, une réponse à la notification revient à l'agence, pas à l'expéditeur distinct.
+    if (repondreA) corps.replyTo = { email: repondreA };
+    else if (sender !== habituel) corps.replyTo = { email: env.NOTIFICATION_EMAIL || 'samy.santamarina@trudaines.com' };
+    if (piecesJointes && piecesJointes.length) corps.attachment = piecesJointes;
+
+    reponseApi = await fetch(`${API}/smtp/email`, {
+      method: 'POST',
+      headers: {
+        'api-key': env.BREVO_API_KEY,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(corps),
+    });
+    if (reponseApi.ok || rang === expediteurs.length - 1) break;
+    console.error(`Expéditeur ${sender.email} refusé par Brevo (${reponseApi.status}), nouvel essai avec l'expéditeur habituel`);
+  }
 
   if (!reponseApi.ok) {
     const detail = await reponseApi.text();
@@ -472,8 +497,14 @@ export function liste(env, nom) {
   return table[nom] ? [table[nom]] : [];
 }
 
-/** Gabarit sobre pour les emails de notification interne. */
-export function gabaritNotification(titre, lignes) {
+/**
+ * Gabarit sobre pour les emails de notification interne. `action` ({ texte, url }) ajoute un
+ * bouton sous le titre : le lien « appelé » des demandes de vendeurs.
+ */
+export function gabaritNotification(titre, lignes, action) {
+  const bouton = action && /^https:\/\/[^\s"<>]+$/.test(String(action.url || ''))
+    ? `<p style="margin:0 0 24px"><a href="${echapper(action.url)}" style="display:inline-block;background:#1d1d1b;color:#ffffff;padding:14px 24px;text-decoration:none;font-size:14px;font-weight:600">${echapper(action.texte)}</a></p>`
+    : '';
   const corps = lignes
     .filter((ligne) => ligne && ligne[1])
     .map(
@@ -491,6 +522,7 @@ export function gabaritNotification(titre, lignes) {
   <div style="max-width:640px;margin:0 auto;padding:32px 24px">
     <p style="margin:0 0 8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#5f6268">Trudaines</p>
     <h1 style="margin:0 0 24px;font-family:Georgia,serif;font-size:22px;font-weight:400;color:#1d1d1b">${echapper(titre)}</h1>
+    ${bouton}
     <table style="width:100%;border-collapse:collapse;border-top:1px solid #e3e3e0">${corps}</table>
     <p style="margin:32px 0 0;font-size:12px;color:#5f6268">Message envoyé automatiquement depuis trudaines.com</p>
   </div></body></html>`;

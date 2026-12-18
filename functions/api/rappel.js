@@ -1,7 +1,8 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
-  liste, gabaritNotification, gabaritClient, telephoneInternational, borner,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, borner, expediteurNotifications,
 } from '../_lib/brevo.js';
+import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/demandes.js';
 
 /**
  * Demande de rappel par Samy, l'autre voie du formulaire d'estimation.
@@ -33,6 +34,13 @@ export async function onRequestPost({ request, env }) {
     const moment = MOMENTS.includes(valeur('moment')) ? valeur('moment') : 'Dès que possible';
     const adresse = valeur('adresse');
 
+    // Journal et lien « appelé » : sans base liée, la demande part comme avant, sans lien.
+    const id = await noterDemande(env, {
+      genre: 'rappel', etape: 'complete', prenom, telephone, email, adresse,
+      commune: communeDepuis(adresse, valeur('secteur')), moment,
+    });
+    const lien = await lienDemande(env, id);
+
     await envoyerEmail(env, {
       sujet: `Rappel demandé · ${prenom} · ${telephone} · ${moment}`,
       html: gabaritNotification('Un propriétaire demande à être rappelé', [
@@ -43,11 +51,12 @@ export async function onRequestPost({ request, env }) {
         ['Email', email],
         ['Secteur', valeur('secteur')],
         ['Page d’origine', valeur('origine')],
-      ]),
+      ], lien ? { texte: 'Noter l’appel', url: lien } : undefined),
       repondreA: email || undefined,
+      expediteur: expediteurNotifications(env),
     });
 
-    await envoyerSmsAgence(env, `Trudaines, rappel demandé : ${prenom}, ${telephone}, ${moment}.${adresse ? ` ${adresse}.` : ''}`);
+    await envoyerSmsAgence(env, texteSms(`Rappel demandé : ${prenom} ${telephone}, ${moment.toLowerCase()}${adresse ? `, ${adresse}` : ''}`, lien));
 
     await embaser(env, {
       email: email || undefined,

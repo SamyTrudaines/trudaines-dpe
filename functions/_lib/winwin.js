@@ -15,7 +15,7 @@ export const PART_PARRAIN = 0.05;
 const TVA = 0.2;
 
 /** Barème publié sur /honoraires (src/data/site.ts) : vente en mandat exclusif, mandat de recherche, gestion. */
-const VENTE = [[700000, 0.05], [1500000, 0.04], [null, 0.03]];
+const VENTE = [[1500000, 0.04], [null, 0.03]];
 const VENTE_MINIMUM_TTC = 9600;
 const ACHAT = [[400000, 0.04], [800000, 0.037], [1200000, 0.035], [1600000, 0.03], [2500000, 0.029], [null, null]];
 const GESTION = 0.1;
@@ -144,6 +144,25 @@ export function estAdmin(env, email) {
   const liste = String(env.WINWIN_ADMINS || 'samy.santamarina@trudaines.com,samysantamarina@trudaines.com')
     .toLowerCase().split(',').map((e) => e.trim()).filter(Boolean);
   return liste.includes(String(email || '').toLowerCase());
+}
+
+/* ---------------------------------------------------------------- Session */
+
+/** Jeton de session WinWin, posé par l'application (cookie ww, chemin /). Aussi lu par /api/demandes/releve. */
+export function lireCookie(request) {
+  const trouve = /(?:^|;\s*)ww=([a-f0-9]{64})/.exec(request.headers.get('Cookie') || '');
+  return trouve ? trouve[1] : null;
+}
+
+export async function utilisateurCourant(request, env, db) {
+  const jeton = lireCookie(request);
+  if (!jeton) return null;
+  const ligne = await db.prepare(
+    'SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.jeton = ? AND s.expire_le > ?'
+  ).bind(await empreinte(jeton), Date.now()).first();
+  if (!ligne) return null;
+  ligne.role = estAdmin(env, ligne.email) ? 'admin' : 'prescripteur';
+  return ligne;
 }
 
 /* ---------------------------------------------------------------- Emails */

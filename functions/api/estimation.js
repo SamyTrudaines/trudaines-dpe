@@ -1,7 +1,8 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
-  liste, gabaritNotification, gabaritClient, telephoneInternational,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, expediteurNotifications,
 } from '../_lib/brevo.js';
+import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/demandes.js';
 
 /*
  * Coordonnées exigées pour la demande complète (choix de Samy du 9 décembre 2026) : un email
@@ -78,12 +79,19 @@ async function contactRecu(request, env, donnees) {
     ['Accord pour être recontacté', valeur('accordRappel') === 'oui' ? 'Oui' : 'Non'],
     ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
   ];
+  // Journal et lien « appelé » : sans base liée, la demande part comme avant, sans lien.
+  const id = await noterDemande(env, {
+    genre: 'estimation', etape: 'commencee', prenom: valeur('prenom'), telephone: valeur('telephone'), email: emailSaisi,
+    adresse: valeur('adresse'), commune: communeDepuis(valeur('adresse'), valeur('secteur')),
+  });
+  const lien = await lienDemande(env, id);
   await envoyerEmail(env, {
     sujet: `ESTIMATION COMMENCÉE · ${valeur('adresse')} · ${nomComplet} · ${valeur('telephone')}`,
-    html: gabaritNotification('Estimation commencée : coordonnées reçues. Le détail du bien suit s’il termine.', lignes),
+    html: gabaritNotification('Estimation commencée : coordonnées reçues. Le détail du bien suit s’il termine.', lignes, lien ? { texte: 'Noter l’appel', url: lien } : undefined),
     repondreA: valeur('email') || undefined,
+    expediteur: expediteurNotifications(env),
   }).catch(() => null);
-  await envoyerSmsAgence(env, `Trudaines, estimation commencée : ${nomComplet}, ${valeur('telephone')}. ${valeur('adresse')} (${(valeur('type') || 'appartement').toLowerCase()}). La suite peut ne pas arriver. A rappeler.`);
+  await envoyerSmsAgence(env, texteSms(`Estimation commencée : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}`, lien));
   return reponse(request, { ok: true, message: 'Coordonnées reçues' });
 }
 
@@ -157,18 +165,28 @@ export async function onRequestPost({ request, env }) {
 
     const { libelle, vendeur } = priorite(valeur('proprietaire'), valeur('horizon'));
 
+    // Même ligne que l'étape « contact » du même téléphone dans les 24 heures, sinon une nouvelle.
+    const id = await noterDemande(env, {
+      genre: 'estimation', etape: 'complete', prenom, telephone: valeur('telephone'), email,
+      adresse: valeur('adresse'), commune: communeDepuis(valeur('adresse'), valeur('secteur')),
+      horizon: valeur('horizon'), proprietaire: valeur('proprietaire'),
+    });
+    const lien = await lienDemande(env, id);
+
     await envoyerEmail(env, {
       sujet: `${libelle} · Estimation · ${valeur('adresse')} · ${valeur('fourchette') || valeur('horizon') || 'horizon non précisé'}`,
-      html: gabaritNotification(`Nouvelle demande d’estimation : ${libelle}`, lignes),
+      html: gabaritNotification(`Nouvelle demande d’estimation : ${libelle}`, lignes, lien ? { texte: 'Noter l’appel', url: lien } : undefined),
       repondreA: email || undefined,
+      expediteur: expediteurNotifications(env),
     });
 
     /*
      * Un SMS pour chaque demande, vendeur ou non. Du 3 au 26 novembre 2026, seul un projet de vente
      * en déclenchait un. Or deux des quatre demandes d'octobre disaient « pas de projet » et valaient
-     * un appel. Le libellé en tête du SMS dit déjà la priorité.
+     * un appel. Le libellé en tête du SMS dit déjà la priorité. Depuis le 18 décembre 2026, le SMS
+     * tient en 160 signes avec le lien « appelé » : le détail du bien est dans l'email et sur la page du lien.
      */
-    await envoyerSmsAgence(env, `Trudaines, ${libelle.toLowerCase()} : ${nomComplet}, ${valeur('telephone')}. ${valeur('adresse')}, ${valeur('surface')} m², ${valeur('pieces')} p.${valeur('etat') ? `, ${valeur('etat').toLowerCase()}` : ''} ${valeur('fourchette') ? `Fourchette vue : ${valeur('fourchette')}.` : ''} ${valeur('horizon') ? `Projet : ${valeur('horizon').toLowerCase()}.` : ''} ${vendeur ? 'A rappeler.' : 'A qualifier.'}`);
+    await envoyerSmsAgence(env, texteSms(`${libelle} : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}, ${valeur('surface')} m2, ${valeur('pieces')} p.${vendeur ? '' : ' A qualifier.'}`, lien));
 
     await embaser(env, {
       email: email || undefined,

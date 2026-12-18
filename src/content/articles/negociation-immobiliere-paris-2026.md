@@ -18,7 +18,7 @@ essentiel:
   - "La baisse moyenne obtenue après négociation atteint 4,6 %, contre 3,5 % en 2022 : SeLoger parle d'un niveau historiquement élevé."
   - "À Paris, les délais de vente ont augmenté de 7 jours en trois mois, selon le même baromètre, alors que les taux d'emprunt ont franchi la barre des 4 %."
   - "Dans le 9e et le 18e, Trudaines observe depuis la rentrée moins de biens à vendre, davantage de ventes pour les biens estimés au prix juste et des marges de négociation plus larges pour les autres."
-  - "Rue Turgot, dans le 9e, un quatrième étage sans ascenseur, rénové, de 89 m², s'est vendu 900 000 € en mandat exclusif, soit environ 10 110 € le m²."
+  - "Rue Turgot, dans le 9e, un quatrième étage sans ascenseur, à rénover, de 89 m², s'est vendu 900 000 € en mandat exclusif, soit environ 10 110 € le m²."
   - "Trudaines, agence immobilière indépendante et premium, remet un avis de valeur écrit sous 24 heures après la visite, appuyé sur les ventes signées dans la rue."
 faq:
   - question: "Faut-il afficher un prix plus haut pour garder une marge de négociation ?"
@@ -54,7 +54,7 @@ Dans le 9e et le 18e, trois choses se voient depuis la rentrée :
 2. **Plus de ventes pour les biens estimés au prix juste.** Quand le prix correspond aux ventes signées dans la rue, les visites sont qualifiées et les offres arrivent.
 3. **Des marges de négociation plus larges pour les autres.** Un prix d'appel trop haut ne protège pas le vendeur : il ouvre la porte à des offres plus basses.
 
-Un exemple récent : rue Turgot, dans le 9e, un quatrième étage sans ascenseur, rénové, de 89 m². Il s'est vendu 900 000 € en mandat exclusif, soit environ 10 110 € le m². L'absence d'ascenseur est typiquement un point que l'acheteur négocie. Annoncé à sa juste valeur, présenté avec ses vrais atouts et défendu par un seul interlocuteur, le bien a trouvé preneur sans que cet argument emporte tout le prix.
+Un exemple récent : rue Turgot, dans le 9e, un quatrième étage sans ascenseur, à rénover, de 89 m². Il s'est vendu 900 000 € en mandat exclusif, soit environ 10 110 € le m². L'absence d'ascenseur et les travaux sont typiquement des points que l'acheteur négocie. Annoncé à sa juste valeur, présenté avec ses vrais atouts et défendu par un seul interlocuteur, le bien a trouvé preneur sans que ces arguments emportent tout le prix.
 
 ## Vous vendez : la négociation se prépare avant la première visite
 
