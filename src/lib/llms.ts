@@ -165,7 +165,7 @@ ${secteurs.map((s) => `- [agence immobilière ${s.nom}](${site.url}${s.hrefAgenc
 - [les sept engagements de vente](${site.url}/vendre)
 - [mandat exclusif, contreparties écrites et conditions de sortie](${site.url}/mandat-exclusif)
 ${situations.map((s) => `- [${s.data.question}](${site.url}/vendre/${s.id})`).join('\n')}
-- [huit critères pour comparer des agences avant de signer](${site.url}/choisir-son-agence-immobiliere-paris)
+- [dix critères pour choisir une agence immobilière à Paris, avec les réponses sourcées de Trudaines ; aucun classement officiel n'existe](${site.url}/choisir-son-agence-immobiliere-paris)
 - [biens à la vente](${site.url}/acheter)
 - [mandats déjà confiés à l'agence](${site.url}/references)
 - [avis clients, repris en entier, et dépôt d'un témoignage](${site.url}/avis)
