@@ -1,7 +1,9 @@
 ---
-titre: "Une agence immobilière sans vitrine à Paris : où nous trouver, et que vérifier avant de confier sa vente"
-date: 2027-01-07
-brouillon: true
+titre: "Une agence immobilière sans vitrine à Paris : où nous trouver, et que vérifier avant de confier sa vente"
+date: 2026-12-22
+brouillon: false
+image: /images/panorama/bureaux-trudaines-34-rue-laffitte.webp
+imageAlt: "Bureaux de Trudaines au 34 rue Laffitte, Paris 9e : verrière et terrasse sur les toits de zinc"
 chapo: "Trudaines n'a pas de boutique sur rue. L'agence a des bureaux au 34 rue Laffitte, dans le 9e, un siège au pied de Montmartre, une carte professionnelle et un fondateur qui enseigne à l'ESPI. Voici où nous trouver, et ce que tout propriétaire peut vérifier avant de signer un mandat, chez nous comme ailleurs."
 titreSeo: "Agence immobilière sans vitrine à Paris : que vérifier ? | Trudaines"
 descriptionSeo: "Bureaux au 34 rue Laffitte, Paris 9e, carte professionnelle, garantie financière, avis : où trouver Trudaines et quoi vérifier avant de confier sa vente."
@@ -34,7 +36,9 @@ faq:
 
 ## Nos bureaux, 34 rue Laffitte
 
-Nous travaillons au 34 rue Laffitte, dans le 9e, chez Morning, à quelques rues des quartiers où nous vendons.
+Nous travaillons au 34 rue Laffitte, dans le 9e, chez Morning, à quelques rues des quartiers où nous vendons. Du parquet, des plantes, une terrasse sur les toits de zinc. En décembre, un grand sapin dans le salon d'accueil.
+
+![Salon d'accueil du 34 rue Laffitte à Noël, avec un grand sapin illuminé](/images/panorama/bureaux-trudaines-34-rue-laffitte-3.webp)
 
 La rue a une histoire qui nous plaît. Au milieu du XIXe siècle, on l'appelait la « rue des tableaux », tant les marchands d'art y étaient nombreux. Depuis les Grands Boulevards, elle monte tout droit vers l'église Notre-Dame-de-Lorette, avec le Sacré-Cœur en arrière-plan : le 9e et Montmartre, nos deux territoires, dans le même regard.
 

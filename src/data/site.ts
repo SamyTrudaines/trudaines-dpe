@@ -138,7 +138,7 @@ export const site = {
  */
 export const ventesRealisees = {
   paris: ['75003', '75007', '75008', '75010', '75011', '75012', '75016', '75018', '75019', '75020'],
-  communes: ['Arcueil', 'Asnières-sur-Seine', 'Aubervilliers', 'Bagnolet', 'Montreuil', 'Montrouge', 'Pantin', 'Puteaux'],
+  communes: ['Arcueil', 'Asnières-sur-Seine', 'Aubervilliers', 'Bagnolet', 'Montreuil', 'Montrouge', 'Pantin', 'Puteaux', 'Saint-Ouen-sur-Seine'],
   aussi: ['Levallois-Perret', 'Clichy', 'Neuilly-sur-Seine'],
 } as const;
 
