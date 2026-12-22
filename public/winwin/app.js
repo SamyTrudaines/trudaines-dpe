@@ -5,7 +5,7 @@
   const RACINE = location.pathname.startsWith('/winwin') ? '/winwin/' : '/';
   const ADRESSE = location.origin + RACINE;
   const racine = document.getElementById('app');
-  const etat = { user: null, config: null };
+  const etat = { user: null, config: null, invitation: false };
   const debut = Date.now();
 
   /* ------------------------------------------------------------ Outils */
@@ -81,6 +81,11 @@
     return primeVente(valeur);
   }
 
+  /* Les deux gains, toujours en euros : recommander un contact, inviter quelqu'un. */
+  const gainInvitation = () => `entre ${euros(etat.config.invitation.minimum)} et ${euros(etat.config.invitation.maximum)}`;
+  const gainRecommandation = () => `le plus souvent entre ${euros(etat.config.reperes.bas)} et ${euros(etat.config.reperes.courant)}`;
+  const exemple = () => `${euros(primeVente(etat.config.reperes.exemplePrix))} pour un appartement vendu ${euros(etat.config.reperes.exemplePrix)}`;
+
   /* ------------------------------------------------------------ Gabarit */
 
   function entete(courant) {
@@ -133,10 +138,11 @@
   }
 
   async function accueil() {
-    if (etat.user) return aller('/espace');
+    // Un lien d'invitation montre toujours la page d'accueil, même sur un téléphone déjà connecté à un espace.
+    if (etat.user && !etat.invitation) return aller('/espace');
     const code = memoire('ww_parrain');
     const invitation = h('p', { class: 'bandeau', hidden: true });
-    if (code) api(`parrain?code=${encodeURIComponent(code)}`).then((r) => { if (r.prenom) { invitation.textContent = `${r.prenom} vous invite à rejoindre son cercle.`; invitation.hidden = false; } });
+    if (code) api(`parrain?code=${encodeURIComponent(code)}`).then((r) => { if (r.prenom) { invitation.textContent = `${r.prenom} vous invite sur Trudaines WinWin.`; invitation.hidden = false; } });
     const part = Math.round(etat.config.part * 100);
     const etapes = [
       ['Vous présentez', 'Un proche, un client ou un voisin vend, achète ou veut faire gérer un bien à Paris. Son prénom et son numéro suffisent, avec son accord. Deux minutes.'],
@@ -149,7 +155,7 @@
           h('div', { class: 'pile-l' },
             h('div', { class: 'pile' }, invitation, h('p', { class: 'sur' }, 'La recommandation récompensée'),
               h('h1', null, 'Vous connaissez quelqu\'un qui vend à Paris ?'),
-              h('p', { class: 'accroche' }, `Présentez-le à Trudaines. Si la vente se fait, ${part} % de nos honoraires sont pour vous.`)),
+              h('p', { class: 'accroche' }, `Présentez-le à Trudaines. Si la vente se fait, ${part} % de nos honoraires sont pour vous : ${gainRecommandation()}.`)),
             h('div', { class: 'rang' }, h('a', { class: 'btn or', href: '#/recommander' }, "Recommander quelqu'un"), h('a', { class: 'btn clair', href: '#/connexion' }, 'J\'ai déjà un espace')),
             h('p', { class: 'petit doux' }, 'Deux minutes, sans mot de passe. Vous présentez votre contact, puis vous suivez chaque étape et votre prime.')),
           simulateur()),
@@ -162,7 +168,7 @@
             h('p', { class: 'metiers' }, ['Courtiers', 'Notaires', 'Diagnostiqueurs', 'Anciens clients', 'Gardiens', 'Commerçants', 'Syndics'].map((m) => h('span', null, m)))),
           h('div', { class: 'pile' }, h('h2', null, 'Ce que vous voyez'),
             h('p', { class: 'petit doux' }, 'L\'avancement de chaque recommandation, étape par étape. Votre prime : estimée au dépôt, précisée au mandat, versée après l\'acte. Et votre lien personnel pour inviter votre entourage : '
-              + `${Math.round(etat.config.partParrain * 100)} % de nos honoraires vous reviennent aussi sur les affaires qu'il apporte.`))),
+              + `vous recevez ${gainInvitation()} pour chaque affaire conclue grâce à une personne invitée.`))),
         h('section', { class: 'section pile-l centre' }, h('h2', null, 'Un nom vous vient en tête ?'),
           h('div', null, h('a', { class: 'btn or', href: '#/recommander' }, "Recommander quelqu'un")))));
   }
@@ -284,8 +290,7 @@
 
   function blocInvitation(compact) {
     const lien = `${ADRESSE}?p=${etat.user.code}`;
-    const part = Math.round(etat.config.part * 100), cercle = Math.round(etat.config.partParrain * 100);
-    const texte = `Je confie mes contacts qui vendent ou achètent à Paris à Samy, de l'agence Trudaines. Si l'affaire se fait, ${part} % de ses honoraires me reviennent. Tu peux faire pareil, l'inscription prend deux minutes : ${lien}`;
+    const texte = `Bonjour, si quelqu'un autour de toi vend ou achète à Paris, tu peux le présenter à Samy, de l'agence Trudaines. Quand l'affaire se conclut, tu reçois une prime, ${gainRecommandation()}. Par exemple ${exemple()}. Cela prend deux minutes : ${lien}`;
     const zone = h('input', { type: 'text', readonly: true, value: lien, 'aria-label': 'Votre lien personnel', onclick: (e) => e.target.select() });
     const copier = async () => {
       try { await navigator.clipboard.writeText(lien); } catch { zone.select(); document.execCommand('copy'); }
@@ -295,7 +300,10 @@
     return h('div', { class: 'cadre accent pile' },
       h('p', { class: 'sur' }, 'Votre cercle'),
       h('h3', null, compact ? 'Invitez votre entourage' : 'Faites entrer votre entourage dans WinWin'),
-      h('p', { class: 'petit doux' }, `Chaque personne inscrite avec votre lien entre dans votre cercle. Sur chaque affaire qu'elle apporte, ${cercle} % de nos honoraires hors taxes vous reviennent, sans rien retirer à sa propre prime.`),
+      h('dl', { class: 'gains' },
+        h('div', null, h('dt', null, 'Vous invitez quelqu\'un'), h('dd', null, h('strong', null, `De ${euros(etat.config.invitation.minimum)} à ${euros(etat.config.invitation.maximum)}`), 'pour vous, à chaque affaire conclue grâce à cette personne, selon le montant de sa recommandation.')),
+        h('div', null, h('dt', null, 'Vous recommandez un contact'), h('dd', null, h('strong', null, `De ${euros(etat.config.reperes.bas)} à ${euros(etat.config.reperes.haut)}`), `pour vous, ${gainRecommandation()}. Par exemple ${exemple()}.`))),
+      h('p', { class: 'petit doux' }, 'La personne invitée garde sa prime entière. Tout est versé après la signature chez le notaire.'),
       h('div', { class: 'lien-perso' }, zone, h('button', { type: 'button', onclick: copier }, 'Copier')),
       h('div', { class: 'partage' },
         h('a', { class: 'btn fin clair', href: `https://wa.me/?text=${encodeURIComponent(texte)}`, target: '_blank', rel: 'noopener' }, 'WhatsApp'),
@@ -311,7 +319,8 @@
     const verse = r.recos.filter((x) => x.statut === 'prescripteur_paye').reduce((s, x) => s + (x.prime || 0), 0) + r.cercle.verse;
     const enCours = actives.reduce((s, x) => s + (x.prime || 0), 0) + r.cercle.enCours;
     afficher('/espace', h('div', { class: 'page section pile-l', style: null },
-      h('div', { class: 'tete pile' }, h('p', { class: 'sur' }, 'Mon espace'), h('h2', null, `Bonjour ${etat.user.prenom}`)),
+      h('div', { class: 'tete pile' }, h('p', { class: 'sur' }, 'Mon espace'), h('h2', null, `Bonjour ${etat.user.prenom}`),
+        h('p', { class: 'petit doux' }, `Vous n'êtes pas ${etat.user.prenom} ? `, h('button', { type: 'button', class: 'lien', onclick: deconnexion }, 'Changer de compte'))),
       h('div', { class: 'compteurs' },
         h('div', null, h('p', { class: 'sur' }, 'Primes en cours'), h('p', { class: 'chiffre' }, euros(enCours)), h('p', { class: 'mini doux' }, `${actives.length} recommandation${actives.length > 1 ? 's' : ''} en cours`)),
         h('div', null, h('p', { class: 'sur' }, 'Déjà versé'), h('p', { class: 'chiffre' }, euros(verse)), h('p', { class: 'mini doux' }, 'Après signature chez le notaire')),
@@ -484,13 +493,13 @@
   }
 
   function conditions() {
-    const part = Math.round(etat.config.part * 100), cercle = Math.round(etat.config.partParrain * 100);
+    const part = Math.round(etat.config.part * 100);
     const articles = [
       ['Le principe', `Vous présentez ponctuellement à Trudaines Immobilier une personne qui a un projet de vente, d'achat ou de gestion locative. Si elle confie son projet à l'agence et que l'opération se conclut, ${part} % des honoraires hors taxes encaissés par l'agence vous reviennent. En gestion locative, la prime porte sur les honoraires de la première année.`],
       ['Votre rôle', 'Vous mettez en relation, rien de plus : ni visite, ni négociation, ni conseil. La recommandation reste occasionnelle. Si elle devient habituelle, parlons-en : un statut adapté existe.'],
       ['L\'accord de votre contact', 'Vous ne transmettez les coordonnées d\'une personne qu\'avec son accord. Elles servent uniquement à la rappeler au sujet de son projet et ne sont jamais cédées.'],
       ['Le versement', 'La prime est due après la signature de l\'acte chez le notaire et l\'encaissement des honoraires par l\'agence. Un accord écrit la fixe avant la mise en relation. Les montants affichés avant la signature sont des estimations.'],
-      ['Votre cercle', `Les personnes inscrites avec votre lien entrent dans votre cercle. Sur chaque affaire conclue grâce à leurs recommandations, ${cercle} % des honoraires hors taxes de l'agence vous reviennent, sans réduire leur propre prime.`],
+      ['Votre cercle', `Les personnes inscrites avec votre lien entrent dans votre cercle. Pour chaque affaire conclue grâce à leurs recommandations, vous recevez une prime d'invitation ${gainInvitation()} : un dixième de la prime de la personne invitée, dans ces deux limites. Sa propre prime n'est pas réduite.`],
       ['Fiscalité', 'La prime est un revenu que vous déclarez selon votre situation. Les professionnels soumis à une règle déontologique (notaires, courtiers, syndics) vérifient qu\'elle leur permet de la percevoir.'],
       ['Vos données', 'Trudaines Immobilier (MIGA SASU, 2 rue Livingstone, 75018 Paris) traite vos données pour gérer le programme. Vous pouvez y accéder, les corriger ou les faire supprimer en écrivant à samy.santamarina@trudaines.com.'],
     ];
@@ -580,7 +589,7 @@
   function exporter() {
     const d = admin.donnees;
     const cellule = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lignes = [['Reçue le', 'Projet', 'Contact', 'Téléphone', 'Lieu', 'Statut', 'Prescripteur', 'Email prescripteur', 'Prix', 'Honoraires HT', 'Prime', 'Prime cercle', 'Payée le']]
+    const lignes = [['Reçue le', 'Projet', 'Contact', 'Téléphone', 'Lieu', 'Statut', 'Prescripteur', 'Email prescripteur', 'Prix', 'Honoraires HT', 'Prime', 'Prime invitation', 'Payée le']]
       .concat(d.recos.map((r) => { const p = personne(r.user_id); return [r.cree_le.slice(0, 10), etat.config.types[r.type], `${r.contact_prenom} ${r.contact_nom}`.trim(), r.contact_telephone, r.lieu, libelleStatut(r.statut), `${p.prenom} ${p.nom}`, p.email, r.prix || r.valeur || '', r.honoraires_ht || '', r.prime || '', r.prime_parrain || '', (r.paye_le || '').slice(0, 10)]; }));
     const fichier = new Blob([`﻿${lignes.map((l) => l.map(cellule).join(';')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
     const lien = h('a', { href: URL.createObjectURL(fichier), download: `winwin-recommandations-${new Date().toISOString().slice(0, 10)}.csv` });
@@ -640,7 +649,7 @@
             h('dl', { class: 'lignes' }, ligne('Nom', `${p.prenom} ${p.nom}`), ligne('Activité', p.metier), ligne('Téléphone', telLien(p.telephone)), ligne('Email', p.email && h('a', { href: `mailto:${p.email}` }, p.email)), ligne('Invité par', parrain && `${parrain.prenom} ${parrain.nom}`))),
           h('div', { class: 'cadre accent pile' }, h('p', { class: 'sur' }, 'Les montants'),
             h('dl', { class: 'lignes' }, ligne('Honoraires HT', euros(r.honoraires_ht)), ligne(`Prime prescripteur, ${Math.round(etat.config.part * 100)} %`, euros(r.prime)),
-              parrain ? ligne(`Prime de cercle, ${Math.round(etat.config.partParrain * 100)} %`, euros(r.prime_parrain)) : [], ligne('Payée le', jour(r.paye_le))),
+              parrain ? ligne('Prime d\'invitation', euros(r.prime_parrain)) : [], ligne('Payée le', jour(r.paye_le))),
             h('p', { class: 'mini doux' }, r.prix ? 'Calculés sur le prix réel.' : 'Estimation sur la valeur déclarée, au barème publié. Saisissez le prix réel et le taux du mandat pour les figer.')),
           h('div', { class: 'pile' }, h('p', { class: 'sur' }, 'Historique'), historique.map((e) => h('p', { class: 'petit' }, `${jour(e.cree_le)} · ${libelleStatut(e.statut)}`)))),
         formulaire)));
@@ -709,6 +718,7 @@
 
   function rendre() {
     const route = location.hash.replace(/^#/, '') || '/';
+    if (route !== '/') etat.invitation = false;
     const prive = (vue) => (etat.user ? vue() : aller('/connexion'));
     const agence = (vue) => (etat.user && etat.user.role === 'admin' ? vue() : aller(etat.user ? '/espace' : '/connexion'));
     let m;
@@ -729,7 +739,10 @@
 
   (async () => {
     const code = new URLSearchParams(location.search).get('p');
-    if (code && /^[A-Za-z0-9]{4,12}$/.test(code)) memoire('ww_parrain', code.toUpperCase());
+    if (code && /^[A-Za-z0-9]{4,12}$/.test(code)) {
+      memoire('ww_parrain', code.toUpperCase());
+      etat.invitation = true;
+    }
     const r = await charger();
     if (!etat.config) {
       racine.replaceChildren(h('p', { class: 'chargement' }, r.message || 'Application momentanément indisponible. Appelez-nous au 06 20 46 59 12.'));

@@ -9,9 +9,24 @@ const API_BREVO = 'https://api.brevo.com/v3';
 
 /* ---------------------------------------------------------------- Barème */
 
-/** Parts des honoraires hors taxes : la même que `parrainage.part` de src/data/site.ts, et celle du parrain. */
+/** Part des honoraires hors taxes versée au prescripteur : la même que `parrainage.part` de src/data/site.ts. */
 export const PART_PRESCRIPTEUR = 0.15;
-export const PART_PARRAIN = 0.05;
+/**
+ * Prime d'invitation (choix de Samy, 22 décembre 2026) : entre 200 et 500 €, selon le montant de la
+ * recommandation de la personne invitée. Un dixième de sa prime, arrondi à la dizaine, dans ces bornes.
+ */
+export const INVITATION = { minimum: 200, maximum: 500, part: 0.1 };
+export function primeInvitation(prime) {
+  if (!(prime > 0)) return null;
+  return Math.min(INVITATION.maximum, Math.max(INVITATION.minimum, Math.round((prime * INVITATION.part) / 10) * 10));
+}
+
+/** Une prime déjà versée garde son montant ; les autres suivent la règle en vigueur, même enregistrées avant elle. */
+export const primeInvitationDe = (reco) =>
+  reco.prime_parrain == null || reco.statut === 'prescripteur_paye' ? reco.prime_parrain : primeInvitation(reco.prime);
+
+/** Ce que rapporte une recommandation, en euros : repères donnés par Samy le 22 décembre 2026. */
+export const REPERES = { bas: 1500, courant: 4500, haut: 10000, exemplePrix: 900000 };
 const TVA = 0.2;
 
 /** Barème publié sur /honoraires (src/data/site.ts) : vente en mandat exclusif, mandat de recherche, gestion. */
@@ -44,10 +59,11 @@ export function honorairesHT(reco) {
 
 export function chiffrer(reco, aUnParrain) {
   const ht = honorairesHT(reco);
+  const prime = ht === null ? null : Math.round(ht * PART_PRESCRIPTEUR);
   return {
     honoraires_ht: ht === null ? null : Math.round(ht),
-    prime: ht === null ? null : Math.round(ht * PART_PRESCRIPTEUR),
-    prime_parrain: ht === null || !aUnParrain ? null : Math.round(ht * PART_PARRAIN),
+    prime,
+    prime_parrain: aUnParrain ? primeInvitation(prime) : null,
   };
 }
 

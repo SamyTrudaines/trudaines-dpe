@@ -926,6 +926,20 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   const demandesApi = await import(new URL('../functions/api/demandes/[[chemin]].js', import.meta.url).href);
   const demandesLib = await import(new URL('../functions/_lib/demandes.js', import.meta.url).href);
   const winwinLib = await import(new URL('../functions/_lib/winwin.js', import.meta.url).href);
+
+  /* WinWin : prime d'invitation en euros, de 200 à 500 €, jamais 5 % des honoraires. */
+  {
+    const { chiffrer, primeInvitationDe } = winwinLib;
+    const cas = [[300000, 1500, 200], [650000, 3250, 330], [900000, 4500, 450], [1000000, 5000, 500], [2600000, 9750, 500]];
+    for (const [valeur, prime, invitation] of cas) {
+      const m = chiffrer({ type: 'vente', valeur }, true);
+      verifier(`WinWin, vente à ${valeur} € : prime et invitation`, m.prime === prime && m.prime_parrain === invitation, JSON.stringify(m));
+    }
+    verifier("WinWin : pas de prime d'invitation sans invitant", chiffrer({ type: 'vente', valeur: 900000 }, false).prime_parrain === null);
+    verifier('WinWin : ancien montant recalculé, montant versé conservé',
+      primeInvitationDe({ statut: 'nouveau', prime: 4500, prime_parrain: 1500 }) === 450
+      && primeInvitationDe({ statut: 'prescripteur_paye', prime: 4500, prime_parrain: 1500 }) === 1500);
+  }
   const smsEnvoyes = () => appels.filter((a) => a.url.endsWith('/transactionalSMS/send'));
   const courrielsEnvoyes = () => appels.filter((a) => a.url.endsWith('/smtp/email'));
   const contactEtape = {
