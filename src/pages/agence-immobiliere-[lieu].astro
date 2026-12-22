@@ -22,6 +22,9 @@ import { prix, nombre } from '../lib/format';
 import { distance, memeVoie, position, ruesDuQuartier } from '../lib/quartiers';
 import { rues, periode, typologiesDesRues, type Rue } from '../lib/rues';
 import PrixParTaille from '../components/PrixParTaille.astro';
+import VentesCoeur from '../components/VentesCoeur.astro';
+import { questionCoeur, ventesCoeur } from '../lib/ventes-coeur';
+import { EXEMPLE_TURGOT } from '../data/exemples-ventes';
 const preuve = await preuveAvis();
 
 /**
@@ -51,6 +54,8 @@ const brutes: Rue[] = lieu.quartier
     });
 /* Une voie écrite de deux façons dans la base foncière ne compte qu'une fois : on garde la série la plus fournie. */
 const liste = brutes.filter((r) => !memeVoie(r).some((autre) => brutes.includes(autre) && (autre.ventes > r.ventes || (autre.ventes === r.ventes && autre.slug < r.slug))));
+/* Les ventes de la gamme familiale, 9e et 18e seulement. */
+const coeur = ventesCoeur({ slugs: liste.map((r) => r.slug) });
 const parVentes = [...liste].sort((a, b) => b.ventes - a.ventes);
 const tableau = parVentes.slice(0, 15);
 const ventes = liste.reduce((somme, r) => somme + r.ventes, 0);
@@ -80,6 +85,7 @@ const faq = [
     question: `Quel est le prix au mètre carré ${lieu.dans} ?`,
     reponse: `Sur ${perimetre}, les ventes d'appartements enregistrées de ${periode} donnent des médianes de ${prix(moinsChere.mediane)} à ${prix(plusChere.mediane)} le mètre carré selon la voie, sur ${nombre(ventes)} ventes. ${plusChere.nom} est la plus chère, ${moinsChere.nom} la plus accessible. Le prix d'un appartement dépend ensuite de l'étage, de la lumière, de l'état et de l'immeuble.`,
   },
+  ...questionCoeur(coeur, lieu.dans),
   ...faqAgence({ dans: lieu.dans, bureau: bureauPhrase }),
   ...lieu.faq,
 ];
@@ -246,6 +252,17 @@ const donneeEstimation = `${lieu.nom} : de ${prix(moinsChere.mediane)} à ${prix
         </div>
       </div>
     </section>
+  )}
+
+  {coeur && (
+    <VentesCoeur
+      ventes={coeur}
+      ou={lieu.dans}
+      cible={`#estimation-${id}`}
+      evtEstimer={evt('agence', 'coeur', id)}
+      exemple={id === 'trudaine' ? EXEMPLE_TURGOT : undefined}
+      detail={pageEstimation ? { href: `/estimation/${pageEstimation.secteur}/${pageEstimation.slug}#ventes-familiales`, libelle: `Ces ventes par prix et par rue, ${pageEstimation.nom}` } : undefined}
+    />
   )}
 
   <ReferencesProches

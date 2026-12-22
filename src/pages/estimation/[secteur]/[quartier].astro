@@ -17,6 +17,9 @@ import { periode, libellePieces, millesime, arrondissements, rues } from '../../
 import { prix, nombre, dateFr, enPhrase } from '../../../lib/format';
 import { getCollection } from 'astro:content';
 import ReferencesProches from '../../../components/ReferencesProches.astro';
+import VentesCoeur from '../../../components/VentesCoeur.astro';
+import { questionCoeur, ventesCoeur } from '../../../lib/ventes-coeur';
+import { EXEMPLE_TURGOT } from '../../../data/exemples-ventes';
 import { evt, referencesProches } from '../../../lib/entonnoir';
 import { arrondissementParCodePostal, donneesDeRattachement, lieuEnDonnees, rattachementsEstimations, rattachementsQuartiers } from '../../../data/lieux';
 
@@ -35,6 +38,8 @@ const secteur = secteurs.find((s) => s.slug === page.secteur)!;
 const arrondissement = secteur.nom.replace('Paris ', '');
 
 const { liste, ventes, mediane, typologies } = mesureQuartier(page);
+/* Les ventes de la gamme familiale, 9e et 18e seulement. */
+const coeur = ventesCoeur({ slugs: liste.map((r) => r.slug) });
 const parPrix = [...liste].sort((a, b) => a.mediane - b.mediane);
 const moinsChere = parPrix[0];
 const plusChere = parPrix[parPrix.length - 1];
@@ -48,9 +53,9 @@ const medianeArrondissement = arrondissements[page.codePostal]?.mediane;
 /*
  * Lien vers la page de l'arrondissement en tête de page, et non plus seulement en pied. Novembre 2026 :
  * /estimation/paris-18 était 31e quand sa page Jules-Joffrin était 6e, et Google ne la relisait plus.
- * Limité au 18e pour mesurer l'effet avant de l'étendre aux autres arrondissements.
+ * Limité au 18e jusqu'au 22 décembre 2026 (31e puis 20e position), étendu ce jour-là au 9e.
  */
-const lienArrondissement = ['paris-18'].includes(page.secteur);
+const lienArrondissement = ['paris-9', 'paris-18'].includes(page.secteur);
 const ecartArrondissement = medianeArrondissement ? Math.round(((mediane - medianeArrondissement) / medianeArrondissement) * 100) : null;
 const ventesTypees = typologies.reduce((s, t) => s + t.ventes, 0);
 const petites = typologies.filter((t) => t.pieces <= 2).reduce((s, t) => s + t.ventes, 0);
@@ -116,6 +121,7 @@ const faq = [
         reponse: `${verdictEcart} : la médiane pondérée des voies ${page.dans} est de ${medianeArrondie} le m², contre ${prix(medianeArrondissement)} pour l'ensemble de ${secteur.nom}, sur les ventes signées de ${periode}.`,
       }]
     : []),
+  ...questionCoeur(coeur, page.dans),
   ...questionsRues,
   ...(page.questions ?? []),
   {
@@ -259,6 +265,16 @@ const donnees = [
     titre={`Prix d'un appartement selon sa taille ${page.dans}`}
     source={`Pour chaque taille, médiane des voies du quartier pondérée par leurs ventes.`}
   />
+
+  {coeur && (
+    <VentesCoeur
+      ventes={coeur}
+      ou={page.dans}
+      cible={`#estimation-${page.slug}`}
+      evtEstimer={evt('estimation', 'coeur', page.slug)}
+      exemple={page.slug === 'trudaine-maubeuge' ? EXEMPLE_TURGOT : undefined}
+    />
+  )}
 
   <ReferencesProches
     mandats={references.mandats}
