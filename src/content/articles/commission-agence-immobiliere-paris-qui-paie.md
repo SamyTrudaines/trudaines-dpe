@@ -17,13 +17,13 @@ motsCles:
 essentiel:
   - "Les honoraires d'agence sont libres, mais le barème affiché est un maximum : l'agence peut demander moins, jamais plus (arrêté du 26 janvier 2022)."
   - "Ils peuvent être à la charge du vendeur ou de l'acquéreur ; le mandat et l'annonce doivent le dire."
-  - "Chez Trudaines, agence immobilière indépendante et premium, le maximum jusqu'à 1 500 000 € est de 4 % TTC du prix de vente en mandat exclusif et de 5 % TTC en mandat simple, avec un minimum de 9 600 € TTC."
+  - "Chez Trudaines, agence immobilière indépendante et premium, le maximum jusqu'à 1 500 000 € est de 4 % TTC du prix de vente en mandat exclusif et de 5 % TTC en mandat simple, avec un minimum de 9 600 € TTC."
   - "Rien n'est dû tant que la vente n'est pas signée."
 faq:
   - question: "Qui paie la commission de l'agence immobilière ?"
     reponse: "Le vendeur ou l'acquéreur, selon ce que prévoit le mandat. L'annonce doit indiquer qui en a la charge. Chez Trudaines, les honoraires de vente sont à la charge du vendeur, prélevés sur le prix au moment de l'acte."
   - question: "Quel pourcentage prend une agence immobilière à Paris ?"
-    reponse: "Chaque agence fixe ses taux et doit les afficher. Le barème maximum de Trudaines est de 4 % TTC du prix de vente en mandat exclusif et de 5 % TTC en mandat simple jusqu'à 1 500 000 €, puis de 3 % et 4 % TTC au-delà. Le minimum est de 9 600 € TTC."
+    reponse: "Chaque agence fixe ses taux et doit les afficher. Le barème maximum de Trudaines est de 4 % TTC du prix de vente en mandat exclusif et de 5 % TTC en mandat simple jusqu'à 1 500 000 €, puis de 3 % et 4 % TTC au-delà. Le minimum est de 9 600 € TTC."
   - question: "La commission d'agence se négocie-t-elle ?"
     reponse: "Oui, puisque le barème affiché est un plafond. Le taux retenu se fixe au moment du mandat et y figure en toutes lettres, toutes taxes comprises."
   - question: "Doit-on payer l'agence si l'appartement ne se vend pas ?"
@@ -40,12 +40,12 @@ Les honoraires d'agence sont libres. En revanche, chaque agence doit afficher so
 
 Voici ce que donne le nôtre sur deux appartements types du 9e. Les prix sont les médianes des ventes signées dans l'arrondissement.
 
-| Appartement du 9e | Prix de vente | Mandat exclusif, 4 % | Mandat simple, 5 % |
+| Appartement du 9e | Prix de vente | Mandat exclusif, 4 % | Mandat simple, 5 % |
 | --- | --- | --- | --- |
-| Trois pièces | 670 000 € | 26 800 € | 33 500 € |
-| Quatre pièces | 1 140 000 € | 45 600 € | 57 000 € |
+| Trois pièces | 670 000 € | 26 800 € | 33 500 € |
+| Quatre pièces | 1 140 000 € | 45 600 € | 57 000 € |
 
-Au-delà de 1 500 000 €, les taux maximum passent à 3 % en exclusif et 4 % en simple. Le minimum est de 9 600 € TTC. [Le barème complet est ici](/honoraires).
+Au-delà de 1 500 000 €, les taux maximum passent à 3 % en exclusif et 4 % en simple. Le minimum est de 9 600 € TTC. [Le barème complet est ici](/honoraires).
 
 ## Qui paie : le vendeur ou l'acquéreur
 
@@ -60,17 +60,17 @@ Dans les deux cas, l'acheteur raisonne sur son budget total. Pour le vendeur, le
 
 La loi du 2 janvier 1970 interdit à une agence de percevoir quoi que ce soit avant qu'une vente soit conclue par écrit. Pas d'acompte, pas de frais de dossier, pas de participation à la publicité glissée dans la conversation.
 
-Chez Trudaines, les honoraires sont réglés le jour de l'acte, chez le notaire. Si l'appartement ne se vend pas, vous ne devez rien. Pour un propriétaire, un seul service se paie à part : l'avis de valeur écrit demandé sans projet de vente dans les trois mois, pour une succession ou un partage par exemple, coûte 300 € TTC.
+Chez Trudaines, les honoraires sont réglés le jour de l'acte, chez le notaire. Si l'appartement ne se vend pas, vous ne devez rien. Pour un propriétaire, un seul service se paie à part : l'avis de valeur écrit demandé sans projet de vente dans les trois mois, pour une succession ou un partage par exemple, coûte 300 € TTC.
 
 ## Pourquoi l'exclusif coûte un point de moins
 
 Avec un mandat simple, plusieurs agences présentent le même appartement. Chacune sait qu'elle peut travailler des semaines pour rien. Avec un mandat exclusif, une seule personne répond du résultat, et peut y consacrer le temps qu'il faut : photographies, dossier de copropriété, visites préparées, compte rendu écrit après chacune.
 
-Ce temps assuré, nous le rendons au vendeur : un point de moins. Sur le quatre-pièces du tableau, cela représente 11 400 €. [Les conditions de notre mandat exclusif](/mandat-exclusif), y compris la façon d'en sortir, sont publiées.
+Ce temps assuré, nous le rendons au vendeur : un point de moins. Sur le quatre-pièces du tableau, cela représente 11 400 €. [Les conditions de notre mandat exclusif](/mandat-exclusif), y compris la façon d'en sortir, sont publiées.
 
 ## Le calcul que peu de vendeurs font
 
-Reprenons ce quatre-pièces à 1 140 000 €. Un point d'honoraires vaut 11 400 €. Une négociation de 3 % sur le prix en vaut 34 200, trois fois plus.
+Reprenons ce quatre-pièces à 1 140 000 €. Un point d'honoraires vaut 11 400 €. Une négociation de 3 % sur le prix en vaut 34 200, trois fois plus.
 
 Comparer les taux a du sens. Mais la plus grosse somme se joue ailleurs : dans le prix de départ, dans la solidité du dossier, dans la réponse faite à la première offre basse. Une agence se juge sur ces trois points. Demandez à chacune comment elle justifie son prix, avec quelles ventes, et ce qu'elle a répondu la dernière fois qu'un acheteur a proposé moins.
 
