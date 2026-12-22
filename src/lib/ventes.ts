@@ -19,6 +19,7 @@ const DEPARTEMENT_COMMUNE: Record<string, string> = {
   Montrouge: 'Hauts-de-Seine',
   Pantin: 'Seine-Saint-Denis',
   Puteaux: 'Hauts-de-Seine',
+  'Saint-Ouen-sur-Seine': 'Seine-Saint-Denis',
 };
 
 /**
