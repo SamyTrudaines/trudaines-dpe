@@ -36,6 +36,8 @@ export const site = {
     situation:
       'au pied de la Butte Montmartre, à 340 mètres du Sacré-Cœur et 550 mètres de la place des Abbesses, à 400 mètres de l\'avenue Trudaine',
   },
+  /* Bureaux de l'équipe, distincts du siège : la fiche Google et les données structurées gardent `adresse`. */
+  bureaux: { rue: '34 rue Laffitte', codePostal: '75009', ville: 'Paris', lieu: 'Morning' },
   horaires: [
     { jours: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], ouverture: '09:00', fermeture: '19:30' },
     { jours: ['Saturday'], ouverture: '10:00', fermeture: '18:00' },
