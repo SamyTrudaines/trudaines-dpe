@@ -31,9 +31,9 @@ const resumer = (l: Vente[]): LigneCoeur => ({
 });
 
 const TRANCHES = [
-  { libelle: 'De 500 000 à 750 000 €', min: 500_000, max: 750_000 },
-  { libelle: 'De 750 000 € à 1 million', min: 750_000, max: 1_000_000 },
-  { libelle: "D'1 million à 1,5 million", min: 1_000_000, max: 1_500_001 },
+  { libelle: 'De 500 000 à 750 000 €', min: 500_000, max: 750_000 },
+  { libelle: 'De 750 000 € à 1 million', min: 750_000, max: 1_000_000 },
+  { libelle: "D'1 million à 1,5 million", min: 1_000_000, max: 1_500_001 },
 ];
 
 export type VentesCoeur = {
@@ -71,6 +71,6 @@ export function questionCoeur(v: VentesCoeur | null, ou: string) {
   if (!v) return [];
   return [{
     question: `Combien se vend un appartement familial ${ou} ?`,
-    reponse: `De ${periode}, ${nombre(v.total.ventes)} appartements se sont vendus entre ${prix(plancher)} et ${prix(plafond)} ${ou}. La vente médiane de cette gamme est un ${nombre(v.total.surface)} m² à ${prix(v.total.prix)}. La moitié de ces ventes se situe entre ${prix(v.q1)} et ${prix(v.q3)} le m² (base DVF de la DGFiP). L'étage, l'ascenseur, l'état et le plan expliquent l'essentiel de l'écart.`,
+    reponse: `De ${periode}, ${nombre(v.total.ventes)} appartements se sont vendus entre ${prix(plancher)} et ${prix(plafond)} ${ou}. La vente médiane de cette gamme est un ${nombre(v.total.surface)} m² à ${prix(v.total.prix)}. La moitié de ces ventes se situe entre ${prix(v.q1)} et ${prix(v.q3)} le m² (base DVF de la DGFiP). L'étage, l'ascenseur, l'état et le plan expliquent l'essentiel de l'écart.`,
   }];
 }

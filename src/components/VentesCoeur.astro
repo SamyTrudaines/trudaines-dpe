@@ -24,9 +24,9 @@ const entetes = ['Ventes', 'Surface médiane', 'Prix au m²'];
 ---
 <section class="section filet" aria-labelledby="ventes-familiales">
   <div class="conteneur">
-    <h2 id="ventes-familiales" class="titre-2">Appartements vendus de 500 000 à 1 500 000 € {ou}</h2>
+    <h2 id="ventes-familiales" class="titre-2">Appartements vendus de 500 000 à 1 500 000 € {ou}</h2>
     <p class="mt-4 max-w-3xl">
-      {nombre(ventes.total.ventes)} ventes signées de {periode}. La vente médiane de cette gamme est un {nombre(ventes.total.surface)} m² à {prix(ventes.total.prix)}, et la moitié des ventes se situe entre {prix(ventes.q1)} et {prix(ventes.q3)} le m².
+      {nombre(ventes.total.ventes)} ventes signées de {periode}. La vente médiane de cette gamme est un {nombre(ventes.total.surface)} m² à {prix(ventes.total.prix)}, et la moitié des ventes se situe entre {prix(ventes.q1)} et {prix(ventes.q3)} le m².
       Un appartement familial se compare à ces ventes-là, pas à une médiane générale où les studios et les deux pièces pèsent le plus.
     </p>
     {!detail && <div class="mt-10 grid gap-12 lg:grid-cols-2">
