@@ -1,7 +1,7 @@
 {
   "name": "Trudaines WinWin",
   "short_name": "WinWin",
-  "description": "La recommandation récompensée de Trudaines Immobilier.",
+  "description": "Apport d'affaires immobilier rémunéré.",
   "lang": "fr",
   "start_url": "/winwin/",
   "scope": "/winwin/",

@@ -10,7 +10,7 @@ import {
   base, maintenant, identifiant, codeParrainage, jetonAleatoire, empreinte, texte, nombre, estAdmin,
   courrier, chiffrer, euros, TYPES, STATUTS, METIERS, libelleStatut, PART_PRESCRIPTEUR, INVITATION, REPERES, BAREME,
   primeInvitationDe,
-  lireCookie, utilisateurCourant,
+  lireCookie, utilisateurCourant, roleDe, consultantParmi, consultantDe, invitantRemunere,
 } from '../../_lib/winwin.js';
 
 const SESSION_JOURS = 365;
@@ -57,6 +57,12 @@ async function envoyerLien(request, env, db, user) {
 }
 
 const publicUser = (u) => u && ({ id: u.id, email: u.email, prenom: u.prenom, nom: u.nom, telephone: u.telephone, metier: u.metier, role: u.role, code: u.code });
+
+/** Ce que l'application affiche du consultant. Avant connexion, son prénom seul. */
+const publicConsultant = (c) => (c ? { prenom: c.prenom, telephone: c.telephone } : null);
+
+/** Étapes qui engagent un versement : réservées à l'administrateur. */
+const RESERVEES = ['acte_signe', 'honoraires_percus', 'prescripteur_paye'];
 
 const config = () => ({ types: TYPES, statuts: STATUTS, metiers: METIERS, part: PART_PRESCRIPTEUR, invitation: INVITATION, reperes: REPERES, bareme: BAREME });
 
@@ -114,7 +120,7 @@ async function express(request, env, db, d) {
   const entetes = await ouvrirSession(db, user.id);
   const reco = await (await nouvelleReco(request, env, db, user, d)).json();
   await accueillir(request, env, db, user, parrain);
-  return json({ ok: true, user: publicUser({ ...user, role: 'prescripteur' }), prime: reco.prime || null, enregistree: Boolean(reco.ok) }, 200, entetes);
+  return json({ ok: true, user: publicUser({ ...user, role: 'prescripteur' }), conseiller: publicConsultant(await consultantDe(db, user)), prime: reco.prime || null, enregistree: Boolean(reco.ok) }, 200, entetes);
 }
 
 async function inscription(request, env, db, d) {
@@ -137,13 +143,14 @@ async function inscription(request, env, db, d) {
   const user = await creerUtilisateur(db, { email, prenom, nom, telephone, metier, parrain_id: parrain ? parrain.id : null });
   const entetes = await ouvrirSession(db, user.id);
   await accueillir(request, env, db, user, parrain);
-  return json({ ok: true, user: publicUser({ ...user, role: 'prescripteur' }) }, 200, entetes);
+  return json({ ok: true, user: publicUser({ ...user, role: 'prescripteur' }), conseiller: publicConsultant(await consultantDe(db, user)) }, 200, entetes);
 }
 
 /** Emails qui suivent une inscription : bienvenue, alerte à l'agence, mot au parrain. */
 async function accueillir(request, env, db, user, parrain) {
   const { prenom, nom, telephone, email, metier } = user;
   const app = adresseApp(request);
+  const consultant = await consultantDe(db, user);
 
   await courrier(env, db, {
     genre: 'bienvenue',
@@ -151,28 +158,29 @@ async function accueillir(request, env, db, user, parrain) {
     sujet: 'Bienvenue dans Trudaines WinWin',
     titre: `Bienvenue ${prenom},`,
     paragraphes: [
-      'Votre espace WinWin est ouvert. Dès qu\'un proche, un client ou un voisin vend, achète ou veut faire gérer un bien à Paris, présentez-le-moi en deux minutes : je l\'appelle de votre part sous 24 heures.',
-      `Si l'affaire se conclut, ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent : le plus souvent entre ${euros(REPERES.bas)} et ${euros(REPERES.courant)}, jusqu'à ${euros(REPERES.haut)}. Pour un appartement vendu ${euros(REPERES.exemplePrix)}, cela représente ${euros(chiffrer({ type: 'vente', valeur: REPERES.exemplePrix }).prime)}.`,
-      `Vous pouvez aussi inviter d'autres personnes avec votre lien personnel : vous recevez entre ${euros(INVITATION.minimum)} et ${euros(INVITATION.maximum)} pour chaque affaire conclue grâce à elles, selon le montant de leur recommandation. Votre lien : ${app}?p=${user.code}`,
+      `Votre espace WinWin est ouvert. Un proche vend ou achète ? Présentez-le : ${consultant ? `${consultant.prenom}, de Trudaines, l'appelle` : 'je l\'appelle'} sous 24 heures.`,
+      `${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent : le plus souvent entre ${euros(REPERES.bas)} et ${euros(REPERES.courant)}.`,
+      `Vous pouvez aussi inviter quelqu'un, et recevoir entre ${euros(INVITATION.minimum)} et ${euros(INVITATION.maximum)} par affaire conclue. Votre lien : ${app}?p=${user.code}`,
     ],
     bouton: { texte: 'Ouvrir mon espace', url: app },
   });
   await courrier(env, db, {
     genre: 'nouvel inscrit',
-    sujet: `Nouveau prescripteur WinWin : ${prenom} ${nom} (${metier})`,
-    titre: 'Un nouveau prescripteur vient de s\'inscrire',
-    lignes: [['Nom', `${prenom} ${nom}`], ['Activité', metier], ['Téléphone', telephone], ['Email', email], ['Invité par', parrain ? `${parrain.prenom} ${parrain.nom}` : '']],
+    sujet: `Nouvel apporteur WinWin : ${prenom} ${nom} (${metier})`,
+    titre: 'Un nouvel apporteur vient de s\'inscrire',
+    lignes: [['Nom', `${prenom} ${nom}`], ['Activité', metier], ['Téléphone', telephone], ['Email', email], ['Invité par', parrain ? `${parrain.prenom} ${parrain.nom}` : ''], ['Consultant', consultant ? `${consultant.prenom} ${consultant.nom}` : '']],
     repondreA: email,
   });
   if (parrain) {
     await courrier(env, db, {
       genre: 'filleul inscrit',
       a: parrain.email,
+      equipe: parrain.role === 'consultant',
       sujet: `${prenom} vient de rejoindre Trudaines WinWin grâce à vous`,
       titre: `Bonjour ${parrain.prenom},`,
       paragraphes: [
         `${prenom} ${nom} vient de créer son espace WinWin avec votre lien. Merci.`,
-        `À chaque affaire conclue grâce à ses recommandations, vous recevez entre ${euros(INVITATION.minimum)} et ${euros(INVITATION.maximum)}, selon le montant de la recommandation. Sa propre prime reste entière.`,
+        parrain.role !== 'consultant' && `À chaque affaire conclue grâce à ses recommandations, vous recevez entre ${euros(INVITATION.minimum)} et ${euros(INVITATION.maximum)}, selon le montant de la recommandation. Sa propre commission reste entière.`,
       ],
       bouton: { texte: 'Voir mon cercle', url: app },
     });
@@ -250,7 +258,8 @@ async function nouvelleReco(request, env, db, user, d) {
     id: identifiant(), user_id: user.id, type, ...champs, contact_email: contactEmail.slice(0, 120),
     valeur: nombre(d.valeur, 100000000), loyer: nombre(d.loyer, 100000), cree_le: maintenant(),
   };
-  const montants = chiffrer(reco, Boolean(user.parrain_id));
+  const montants = chiffrer(reco, await invitantRemunere(db, user));
+  const consultant = await consultantDe(db, user);
   await db.batch([
     db.prepare(`INSERT INTO recos (id, user_id, type, contact_prenom, contact_nom, contact_telephone, contact_email, lieu, valeur, loyer, commentaire,
       honoraires_ht, prime, prime_parrain, cree_le, maj_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
@@ -261,29 +270,37 @@ async function nouvelleReco(request, env, db, user, d) {
 
   const contact = `${reco.contact_prenom} ${reco.contact_nom}`.trim();
   const app = adresseApp(request);
-  await courrier(env, db, {
+  const alerte = {
     genre: 'nouvelle recommandation',
     sujet: `Recommandation WinWin · ${TYPES[type]} · ${contact} · de ${user.prenom} ${user.nom}`,
     titre: 'Une recommandation vient d\'arriver',
     lignes: [
       ['Projet', TYPES[type]], ['Contact', contact], ['Téléphone', reco.contact_telephone], ['Email', reco.contact_email],
       ['Lieu', reco.lieu], ['Valeur estimée', reco.valeur ? euros(reco.valeur) : ''], ['Loyer mensuel', reco.loyer ? euros(reco.loyer) : ''],
-      ['À savoir', reco.commentaire], ['Recommandé par', `${user.prenom} ${user.nom} (${user.metier || 'prescripteur'})`],
-      ['Téléphone du prescripteur', user.telephone], ['Prime estimée', montants.prime ? euros(montants.prime) : ''],
+      ['À savoir', reco.commentaire], ['Recommandé par', `${user.prenom} ${user.nom} (${user.metier || 'apporteur'})`],
+      ['Téléphone de l\'apporteur', user.telephone], ['Commission estimée', montants.prime ? euros(montants.prime) : ''],
     ],
     bouton: { texte: 'Ouvrir le back-office', url: `${app}#/admin` },
     repondreA: user.email,
-  });
-  await envoyerSmsAgence(env, `WinWin, ${TYPES[type].toLowerCase()} : ${contact}, ${reco.contact_telephone}${reco.lieu ? `, ${reco.lieu}` : ''}. De la part de ${user.prenom} ${user.nom}${user.telephone ? ` (${user.telephone})` : ''}. A appeler sous 24 h.`);
+  };
+  alerte.lignes.push(['Consultant', consultant ? `${consultant.prenom} ${consultant.nom}` : '']);
+  await courrier(env, db, alerte);
+  const sms = `WinWin, ${TYPES[type].toLowerCase()} : ${contact}, ${reco.contact_telephone}${reco.lieu ? `, ${reco.lieu}` : ''}. De la part de ${user.prenom} ${user.nom}${user.telephone ? ` (${user.telephone})` : ''}.`;
+  await envoyerSmsAgence(env, `${sms} ${consultant ? `Suivi par ${consultant.prenom}.` : 'A appeler sous 24 h.'}`);
+  // Le consultant reçoit la même alerte que Samy : c'est lui qui appelle.
+  if (consultant) {
+    await courrier(env, db, { ...alerte, a: consultant.email, equipe: true });
+    const mobile = telephoneInternational(consultant.telephone);
+    if (mobile) await envoyerSmsAgence({ ...env, NOTIFICATION_SMS: mobile }, `${sms} A appeler sous 24 h.`);
+  }
   await courrier(env, db, {
     genre: 'accusé de réception',
     a: user.email,
     sujet: `Bien reçu : votre recommandation de ${reco.contact_prenom}`,
     titre: `Merci ${user.prenom},`,
     paragraphes: [
-      `Votre recommandation de ${contact} est bien arrivée. Je l'appelle de votre part sous 24 heures ouvrées.`,
-      montants.prime ? `Si l'affaire se conclut, votre prime est estimée à ${euros(montants.prime)}. Elle se précise au mandat, puis à la signature.` : `Si l'affaire se conclut, ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent.`,
-      'Vous suivez chaque étape depuis votre espace, et je vous écris à chaque avancée.',
+      `Votre recommandation de ${contact} est bien arrivée. ${consultant ? `${consultant.prenom}, de Trudaines, l'appelle` : 'Je l\'appelle'} de votre part sous 24 heures.`,
+      montants.prime ? `Si l'affaire se conclut, votre commission est estimée à ${euros(montants.prime)}. Elle se précise au mandat, puis à la signature.` : `Si l'affaire se conclut, ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent.`,
     ],
     bouton: { texte: 'Suivre ma recommandation', url: app },
   });
@@ -300,32 +317,58 @@ async function majProfil(db, user, d) {
 
 /* ---------------------------------------------------------------- Back-office */
 
-async function tableau(env, db) {
+/** L'administrateur nomme un consultant, ou le rend simple apporteur. */
+async function nommerConsultant(env, db, d) {
+  const user = await db.prepare('SELECT * FROM users WHERE id = ?').bind(String(d.id || '')).first();
+  if (!user) return refus('Compte introuvable.', 404);
+  if (estAdmin(env, user.email)) return refus('Ce compte administre déjà l\'agence.');
+  await db.prepare('UPDATE users SET role = ? WHERE id = ?').bind(d.actif === true ? 'consultant' : 'prescripteur', user.id).run();
+  return json({ ok: true });
+}
+
+async function tableau(env, db, moi) {
   const [recos, users, emails, etapes] = await Promise.all([
     db.prepare('SELECT * FROM recos ORDER BY cree_le DESC').all(),
-    db.prepare('SELECT id, email, prenom, nom, telephone, metier, code, parrain_id, origine, cree_le, vu_le FROM users ORDER BY cree_le DESC').all(),
+    db.prepare('SELECT id, email, prenom, nom, telephone, metier, code, role, parrain_id, origine, cree_le, vu_le FROM users ORDER BY cree_le DESC').all(),
     db.prepare('SELECT * FROM emails ORDER BY id DESC LIMIT 80').all(),
     db.prepare('SELECT reco_id, statut, cree_le FROM etapes ORDER BY id').all(),
   ]);
-  return json({ ok: true, recos: recos.results.map((r) => ({ ...r, prime_parrain: primeInvitationDe(r) })), users: users.results.map((u) => ({ ...u, admin: estAdmin(env, u.email) })), emails: emails.results, etapes: etapes.results });
+  // Un consultant ne voit que son propre réseau, et jamais le journal des emails de l'agence.
+  const siens = moi.role === 'consultant' ? new Set(users.results.filter((u) => (consultantParmi(users.results, u) || {}).id === moi.id).map((u) => u.id)) : null;
+  const visibles = recos.results.filter((r) => !siens || siens.has(r.user_id));
+  const dossiers = new Set(visibles.map((r) => r.id));
+  return json({
+    ok: true,
+    recos: visibles.map((r) => ({ ...r, prime_parrain: primeInvitationDe(r) })),
+    users: users.results.filter((u) => !siens || siens.has(u.id)).map((u) => ({ ...u, role: roleDe(env, u), admin: estAdmin(env, u.email) })),
+    emails: siens ? [] : emails.results,
+    etapes: etapes.results.filter((e) => dossiers.has(e.reco_id)),
+  });
 }
 
 const MESSAGES_ETAPE = {
-  contacte: (c) => `J'ai pris contact avec ${c}, de votre part. Je vous tiens au courant de la suite.`,
+  contacte: (c, r, qui) => `${qui ? `${qui.prenom} a` : 'J\'ai'} pris contact avec ${c}, de votre part.`,
   rdv_estimation: (c, r) => `Un rendez-vous est fixé avec ${c}${r.date_rdv ? `, le ${new Date(r.date_rdv).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}` : ''}.`,
   mandat_signe: (c) => `Bonne nouvelle : ${c} vient de nous confier son projet. Le mandat est signé.`,
   offre_acceptee: (c) => `Une offre vient d'être acceptée pour le projet de ${c}. Prochaine étape : le compromis chez le notaire.`,
   compromis: (c) => `Le compromis est signé pour le projet de ${c}. L'acte définitif suit en général trois mois plus tard.`,
-  acte_signe: (c) => `L'acte est signé pour le projet de ${c}. Votre prime est acquise : elle vous est versée dès l'encaissement de nos honoraires.`,
+  acte_signe: (c) => `L'acte est signé pour le projet de ${c}. Votre commission est acquise : elle vous est versée dès l'encaissement de nos honoraires.`,
   honoraires_percus: (c) => `Nos honoraires sont encaissés pour le projet de ${c}. Votre virement part sous quelques jours.`,
-  prescripteur_paye: (c) => `Votre prime pour la recommandation de ${c} vient de vous être versée. Merci pour votre confiance.`,
-  perdu: (c) => `Le projet de ${c} ne se fera pas avec nous cette fois. Merci de me l'avoir présenté : la prochaine recommandation sera peut-être la bonne.`,
+  prescripteur_paye: (c) => `Votre commission pour la recommandation de ${c} vient de vous être versée. Merci pour votre confiance.`,
+  perdu: (c) => `Le projet de ${c} ne se fera pas avec nous cette fois. Merci de nous l'avoir présenté.`,
 };
 
-async function majReco(request, env, db, id, d) {
+async function majReco(request, env, db, moi, id, d) {
   const reco = await db.prepare('SELECT * FROM recos WHERE id = ?').bind(id).first();
   if (!reco) return refus('Recommandation introuvable.', 404);
   const prescripteur = await db.prepare('SELECT * FROM users WHERE id = ?').bind(reco.user_id).first();
+  const consultant = prescripteur ? await consultantDe(db, prescripteur) : null;
+  if (moi.role === 'consultant') {
+    if (!consultant || consultant.id !== moi.id) return refus('Ce dossier est suivi par quelqu\'un d\'autre.', 403);
+    if (RESERVEES.includes(reco.statut) || RESERVEES.includes(d.statut)) return refus('À partir de l\'acte, c\'est Samy qui valide.', 403);
+    delete d.taux;
+    delete d.prix;
+  }
   const ancien = reco.statut;
 
   if (d.statut !== undefined && STATUTS.some(([s]) => s === d.statut)) reco.statut = d.statut;
@@ -341,7 +384,7 @@ async function majReco(request, env, db, id, d) {
   if (reco.statut === 'prescripteur_paye' && !reco.paye_le) reco.paye_le = maintenant();
   if (reco.statut !== 'prescripteur_paye') reco.paye_le = null;
 
-  const montants = chiffrer(reco, Boolean(prescripteur && prescripteur.parrain_id));
+  const montants = chiffrer(reco, await invitantRemunere(db, prescripteur));
   const instant = maintenant();
   const requetes = [
     db.prepare(`UPDATE recos SET type = ?, statut = ?, date_rdv = ?, prix = ?, valeur = ?, loyer = ?, taux = ?, notes = ?, message = ?, paye_le = ?,
@@ -355,9 +398,9 @@ async function majReco(request, env, db, id, d) {
   const contact = `${reco.contact_prenom} ${reco.contact_nom}`.trim();
   const prevenir = d.prevenir !== false && prescripteur && (reco.statut !== ancien || message);
   if (prevenir) {
-    const etape = reco.statut !== ancien && MESSAGES_ETAPE[reco.statut] ? MESSAGES_ETAPE[reco.statut](contact, reco) : '';
+    const etape = reco.statut !== ancien && MESSAGES_ETAPE[reco.statut] ? MESSAGES_ETAPE[reco.statut](contact, reco, consultant) : '';
     const prime = montants.prime && !['perdu', 'prescripteur_paye'].includes(reco.statut)
-      ? `Votre prime ${reco.prix ? 'prévue' : 'estimée'} : ${euros(montants.prime)}.` : (reco.statut === 'prescripteur_paye' && montants.prime ? `Montant versé : ${euros(montants.prime)}.` : '');
+      ? `Votre commission ${reco.prix ? 'prévue' : 'estimée'} : ${euros(montants.prime)}.` : (reco.statut === 'prescripteur_paye' && montants.prime ? `Montant versé : ${euros(montants.prime)}.` : '');
     await courrier(env, db, {
       genre: reco.statut !== ancien ? 'changement d\'étape' : 'message',
       a: prescripteur.email,
@@ -370,13 +413,13 @@ async function majReco(request, env, db, id, d) {
       const parrain = await db.prepare('SELECT * FROM users WHERE id = ?').bind(prescripteur.parrain_id).first();
       if (parrain) {
         await courrier(env, db, {
-          genre: 'prime de cercle',
+          genre: 'commission de cercle',
           a: parrain.email,
           sujet: `Une vente vient d'être signée grâce à ${prescripteur.prenom}, que vous avez invité`,
           titre: `Bonjour ${parrain.prenom},`,
           paragraphes: [
             `${prescripteur.prenom}, que vous avez invité dans WinWin, vient de voir une de ses recommandations aboutir chez le notaire.`,
-            `Votre prime d'invitation : ${euros(montants.prime_parrain)}, versée dès l'encaissement de nos honoraires.`,
+            `Votre commission d'invitation : ${euros(montants.prime_parrain)}, versée dès l'encaissement de nos honoraires.`,
           ],
           bouton: { texte: 'Voir mon cercle', url: adresseApp(request) },
         });
@@ -460,11 +503,12 @@ export async function onRequest({ request, env, params }) {
 
     const user = await utilisateurCourant(request, env, db);
 
-    if (methode === 'GET' && chemin === 'moi') return json({ ok: true, user: publicUser(user), config: config() });
+    if (methode === 'GET' && chemin === 'moi') return json({ ok: true, user: publicUser(user), conseiller: user ? publicConsultant(await consultantDe(db, user)) : null, config: config() });
     if (methode === 'GET' && chemin === 'parrain') {
       const code = String(new URL(request.url).searchParams.get('code') || '').trim().toUpperCase().slice(0, 12);
-      const parrain = code ? await db.prepare('SELECT prenom FROM users WHERE code = ?').bind(code).first() : null;
-      return json({ ok: true, prenom: parrain ? parrain.prenom : null });
+      const parrain = code ? await db.prepare('SELECT * FROM users WHERE code = ?').bind(code).first() : null;
+      const consultant = parrain ? await consultantDe(db, parrain) : null;
+      return json({ ok: true, prenom: parrain ? parrain.prenom : null, conseiller: consultant ? { prenom: consultant.prenom } : null });
     }
     if (methode === 'POST' && chemin === 'inscription') return inscription(request, env, db, d);
     if (methode === 'POST' && chemin === 'express') return express(request, env, db, d);
@@ -483,12 +527,14 @@ export async function onRequest({ request, env, params }) {
     if (methode === 'POST' && chemin === 'profil') return majProfil(db, user, d);
 
     if (chemin.startsWith('admin/')) {
-      if (user.role !== 'admin') return refus('Accès réservé à l\'agence.', 403);
-      if (methode === 'GET' && chemin === 'admin/tableau') return tableau(env, db);
+      if (!['admin', 'consultant'].includes(user.role)) return refus('Accès réservé à l\'agence.', 403);
+      if (methode === 'GET' && chemin === 'admin/tableau') return tableau(env, db, user);
+      const dossier = /^admin\/recos\/([a-zA-Z0-9-]{8,64})$/.exec(chemin);
+      if (methode === 'POST' && dossier) return majReco(request, env, db, user, dossier[1], d);
+      if (user.role !== 'admin') return refus('Accès réservé à Samy.', 403);
+      if (methode === 'POST' && chemin === 'admin/consultant') return nommerConsultant(env, db, d);
       if (methode === 'POST' && chemin === 'admin/essai') return emailTest(env, db, d);
       if (methode === 'POST' && chemin === 'admin/import') return importer(db, d);
-      const dossier = /^admin\/recos\/([a-zA-Z0-9-]{8,64})$/.exec(chemin);
-      if (methode === 'POST' && dossier) return majReco(request, env, db, dossier[1], d);
     }
     return refus('Adresse inconnue.', 404);
   } catch (erreur) {
