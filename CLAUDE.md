@@ -199,6 +199,12 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   brune, aucun aplat noir et aucun vert, titres en Bodoni Moda. Chaque personne présentée est une fenêtre (`fenetre`, `facade` dans
   `public/winwin/app.js`) dont les volets s'ouvrent avec l'affaire. Les messages prêts (`messagePret`) disent toujours que
   l'agence remercie l'apporteur, et partent de la main de la personne, jamais seuls.
+  Textes réduits au plus court (Samy, 23 décembre 2026) : on y dit « Trudaines », jamais « Trudaines Immobilier », « commission », jamais
+  « prime ». Consultants (stagiaires, collaborateurs) : colonne `role` = `consultant`, posée par Samy dans Agence > Apporteurs. Le
+  consultant d'un apporteur est le premier en remontant la chaîne des invitations (`consultantDe`), Samy sinon : son prénom
+  s'affiche, il reçoit l'alerte en plus de Samy, ne voit que son réseau et ne touche ni aux prix, ni aux étapes à partir de l'acte,
+  ni à la commission d'invitation.
+  Montants à quatre chiffres sans espace (1500 €), au-delà avec (10 000 €).
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
 
 ## Vérifications avant chaque envoi

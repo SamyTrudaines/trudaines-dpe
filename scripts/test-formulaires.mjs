@@ -1140,6 +1140,50 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
         htmlReleve.includes('Odile') && htmlReleve.includes('8 semaines') && /<td>2<\/td><td>1<\/td><td>\d+ min<\/td><td>1 sur 2 \(50 %\)<\/td><td>1<\/td>/.test(htmlReleve),
       `${releveSans.status} · ${releveTiers.status} · ${releveAdmin.status}`
     );
+
+    /* Consultants WinWin : l'apporteur entré par un consultant est suivi par lui, son réseau seul lui est ouvert. */
+    const winwin = await import(new URL('../functions/api/winwin/[[chemin]].js', import.meta.url).href);
+    const appelWinwin = async (chemin, { corps, session } = {}) => {
+      const r = await winwin.onRequest({
+        request: new Request(`https://winwin.trudaines.com/api/winwin/${chemin}`, {
+          method: corps ? 'POST' : 'GET', body: corps ? JSON.stringify(corps) : undefined,
+          headers: { 'Content-Type': 'application/json', ...(session ? { Cookie: `ww=${session}` } : {}) },
+        }),
+        env: envD1, params: { chemin: chemin.split('?')[0].split('/') },
+      });
+      return { statut: r.status, cookie: (/ww=([a-f0-9]{64})/.exec(r.headers.get('Set-Cookie') || '') || [])[1], ...(await r.json()) };
+    };
+    const inscrire = (prenom, parrain) => appelWinwin('inscription', { corps: { prenom, nom: 'Essai', telephone: '0601020304', email: `${prenom.toLowerCase()}@example.com`, cgu: true, parrain } });
+    const presenter = (session, contact) => appelWinwin('recos', { session, corps: { type: 'vente', contact_prenom: contact, contact_telephone: '0605060708', valeur: 900000, accord: true } });
+    const consultante = await inscrire('Camille');
+    const refuse = await appelWinwin('admin/consultant', { session: consultante.cookie, corps: { id: consultante.user.id, actif: true } });
+    await appelWinwin('admin/consultant', { session: jeton, corps: { id: consultante.user.id, actif: true } });
+    const invite = await inscrire('Denis', consultante.user.code);
+    const invite2 = await inscrire('Elise', invite.user.code);
+    const libre = await inscrire('Franck');
+    verifier('WinWin : consultant nommé par Samy seul, retrouvé à travers deux invitations, Samy par défaut',
+      refuse.statut === 403 && invite.conseiller?.prenom === 'Camille' && invite2.conseiller?.prenom === 'Camille' && libre.conseiller === null,
+      `${refuse.statut} · ${invite.conseiller?.prenom} · ${invite2.conseiller?.prenom} · ${libre.conseiller}`);
+    appels.length = 0;
+    const recoSuivie = await presenter(invite.cookie, 'Gaspard');
+    const alertes = JSON.stringify(appels);
+    await presenter(invite2.cookie, 'Hugo');
+    const recoLibre = await presenter(libre.cookie, 'Irene');
+    const primes = Object.fromEntries(sqlite.prepare('SELECT contact_prenom, prime_parrain FROM recos').all().map((x) => [x.contact_prenom, x.prime_parrain]));
+    verifier('WinWin : le consultant est prévenu en plus de Samy, sans commission d’invitation pour lui',
+      alertes.includes('camille@example.com') && alertes.includes('Suivi par Camille') && primes.Gaspard === null && primes.Hugo === 450, JSON.stringify(primes));
+    const vue = await appelWinwin('admin/tableau', { session: consultante.cookie });
+    const vueSamy = await appelWinwin('admin/tableau', { session: jeton });
+    const vueApporteur = await appelWinwin('admin/tableau', { session: libre.cookie });
+    verifier('WinWin : un consultant ne voit que son réseau, sans journal ; un apporteur ne voit rien',
+      vue.recos.map((x) => x.contact_prenom).sort().join() === 'Gaspard,Hugo' && vue.emails.length === 0 && !vue.users.some((u) => u.prenom === 'Franck') && vueSamy.recos.length === 3 && vueApporteur.statut === 403,
+      `${vue.recos.length} · ${vueSamy.recos.length} · ${vueApporteur.statut}`);
+    const avance = await appelWinwin(`admin/recos/${recoSuivie.id}`, { session: consultante.cookie, corps: { statut: 'contacte', prix: 5000000, taux: 9 } });
+    const etranger = await appelWinwin(`admin/recos/${recoLibre.id}`, { session: consultante.cookie, corps: { statut: 'contacte' } });
+    const versement = await appelWinwin(`admin/recos/${recoSuivie.id}`, { session: consultante.cookie, corps: { statut: 'prescripteur_paye' } });
+    const suivi = sqlite.prepare('SELECT statut, prix, taux FROM recos WHERE id = ?').get(recoSuivie.id);
+    verifier('WinWin : un consultant avance ses dossiers, sans toucher au prix, au versement ni aux dossiers des autres',
+      avance.ok && etranger.statut === 403 && versement.statut === 403 && suivi.statut === 'contacte' && suivi.prix === null && suivi.taux === null, JSON.stringify(suivi));
   }
   process.emitWarning = emettre;
 
