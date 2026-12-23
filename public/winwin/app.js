@@ -255,7 +255,7 @@
     const u = etat.user;
     const lien = (route, texte) => h('a', { href: `#${route}`, 'aria-current': courant === route ? 'page' : null }, texte);
     return h('header', { class: 'entete' }, h('div', { class: 'page' },
-      h('a', { class: 'marque', href: u ? '#/espace' : '#/' }, 'TRUDAINES', h('small', null, 'WINWIN')),
+      h('a', { class: 'marque', href: u ? '#/espace' : '#/' }, 'TRUD', h('span', null, 'AI'), 'NES', h('small', null, 'WINWIN')),
       u ? h('div', { class: 'nav' },
         h('nav', { class: 'nav large', 'aria-label': 'Navigation' }, lien('/espace', 'Mon suivi'), lien('/recommander', 'Présenter'), lien('/inviter', 'Inviter'), u.role === 'admin' && lien('/admin', 'Back-office')),
         h('a', { class: 'avatar', href: '#/compte', 'aria-label': `Mon compte, ${u.prenom}` }, majuscule(u.prenom)))
@@ -714,7 +714,7 @@
     const cercle = h('div');
     const dessinerCercle = (r) => cercle.replaceChildren(...(r.filleuls.length ? [h('h3', { class: 'page' }, 'Votre cercle'),
       facade(r.filleuls.map((f) => ({ dessin: fenetre({ ouverture: f.recos ? 1 : 0.35, initiale: majuscule(f.prenom), fleurs: f.recos ? 5 : 0 }), nom: f.prenom, detail: f.recos ? `${f.recos} présenté${f.recos > 1 ? 's' : ''}` : 'Pas encore lancé' })),
-        { classe: 'verte', nomLibre: 'Et ensuite ?', libre: 'Inviter', vers: '#/inviter' })] : []));
+        { classe: 'claire', nomLibre: 'Et ensuite ?', libre: 'Inviter', vers: '#/inviter' })] : []));
     afficher('/inviter',
       h('section', { class: 'page tete-suivi pile' }, h('h2', { class: 'grand' }, 'À qui en parler ?'),
         h('p', null, 'Vous recevez ', h('strong', null, `de ${euros(etat.config.invitation.minimum)} à ${euros(etat.config.invitation.maximum)}`), ' à chaque affaire conclue grâce à cette personne, selon le montant. Elle garde sa prime entière.')),

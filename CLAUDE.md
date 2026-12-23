@@ -195,8 +195,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   et ne les signale pas. `functions/_middleware.js` exempte `/api/winwin/` de la limite de six envois (l'application a les
   siennes), ainsi que `/api/demandes/` (liens signés de Samy), et sert `/winwin/` à la racine de `winwin.trudaines.com`, toute
   autre page de cet hôte renvoyant au site, sauf `/api/demandes/` (le relevé lit la session WinWin de cet hôte).
-  Design propre à l'application (choix de Samy, 23 décembre 2026 : ni noir ni orange) : fond blanc, vert des ferronneries, rose
-  de la façade des Abbesses, titres en Bodoni Moda. Chaque personne présentée est une fenêtre (`fenetre`, `facade` dans
+  Design propre à l'application (choix de Samy, 23 décembre 2026) : fond blanc, orange du logo (#f8b365) décliné en abricot, encre
+  brune, aucun aplat noir et aucun vert, titres en Bodoni Moda. Chaque personne présentée est une fenêtre (`fenetre`, `facade` dans
   `public/winwin/app.js`) dont les volets s'ouvrent avec l'affaire. Les messages prêts (`messagePret`) disent toujours que
   l'agence remercie l'apporteur, et partent de la main de la personne, jamais seuls.
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
