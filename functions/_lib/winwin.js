@@ -9,9 +9,24 @@ const API_BREVO = 'https://api.brevo.com/v3';
 
 /* ---------------------------------------------------------------- Barème */
 
-/** Parts des honoraires hors taxes : la même que `parrainage.part` de src/data/site.ts, et celle du parrain. */
+/** Part des honoraires hors taxes versée au prescripteur : la même que `parrainage.part` de src/data/site.ts. */
 export const PART_PRESCRIPTEUR = 0.15;
-export const PART_PARRAIN = 0.05;
+/**
+ * Prime d'invitation (choix de Samy, 22 décembre 2026) : entre 200 et 500 €, selon le montant de la
+ * recommandation de la personne invitée. Un dixième de sa prime, arrondi à la dizaine, dans ces bornes.
+ */
+export const INVITATION = { minimum: 200, maximum: 500, part: 0.1 };
+export function primeInvitation(prime) {
+  if (!(prime > 0)) return null;
+  return Math.min(INVITATION.maximum, Math.max(INVITATION.minimum, Math.round((prime * INVITATION.part) / 10) * 10));
+}
+
+/** Une prime déjà versée garde son montant ; les autres suivent la règle en vigueur, même enregistrées avant elle. */
+export const primeInvitationDe = (reco) =>
+  reco.prime_parrain == null || reco.statut === 'prescripteur_paye' ? reco.prime_parrain : primeInvitation(reco.prime);
+
+/** Ce que rapporte une recommandation, en euros : repères donnés par Samy le 22 décembre 2026. */
+export const REPERES = { bas: 1500, courant: 4500, haut: 10000, exemplePrix: 900000 };
 const TVA = 0.2;
 
 /** Barème publié sur /honoraires (src/data/site.ts) : vente en mandat exclusif, mandat de recherche, gestion. */
@@ -44,10 +59,11 @@ export function honorairesHT(reco) {
 
 export function chiffrer(reco, aUnParrain) {
   const ht = honorairesHT(reco);
+  const prime = ht === null ? null : Math.round(ht * PART_PRESCRIPTEUR);
   return {
     honoraires_ht: ht === null ? null : Math.round(ht),
-    prime: ht === null ? null : Math.round(ht * PART_PRESCRIPTEUR),
-    prime_parrain: ht === null || !aUnParrain ? null : Math.round(ht * PART_PARRAIN),
+    prime,
+    prime_parrain: aUnParrain ? primeInvitation(prime) : null,
   };
 }
 
@@ -172,21 +188,21 @@ export { euros };
 
 function gabarit({ titre, paragraphes = [], bouton, lignes = [], signature = true }) {
   const corps = paragraphes.filter(Boolean)
-    .map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#1d1d1b">${echapper(borner(p, 1500))}</p>`).join('');
+    .map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#38291d">${echapper(borner(p, 1500))}</p>`).join('');
   const table = lignes.filter((l) => l && l[1]).map(([libelle, valeur]) =>
-    `<tr><td style="padding:8px 16px 8px 0;color:#5f6268;font-size:13px;vertical-align:top;white-space:nowrap">${echapper(libelle)}</td><td style="padding:8px 0;color:#1d1d1b;font-size:14px">${echapper(borner(valeur, 2000)).replace(/\n/g, '<br>')}</td></tr>`).join('');
+    `<tr><td style="padding:8px 16px 8px 0;color:#6f6156;font-size:13px;vertical-align:top;white-space:nowrap">${echapper(libelle)}</td><td style="padding:8px 0;color:#38291d;font-size:14px">${echapper(borner(valeur, 2000)).replace(/\n/g, '<br>')}</td></tr>`).join('');
   const action = bouton
-    ? `<p style="margin:24px 0"><a href="${echapper(bouton.url)}" style="display:inline-block;background:#1d1d1b;color:#ffffff;padding:14px 26px;text-decoration:none;font-size:14px;font-weight:600;letter-spacing:0.5px">${echapper(bouton.texte)}</a></p>`
+    ? `<p style="margin:24px 0"><a href="${echapper(bouton.url)}" style="display:inline-block;background:#f8b365;color:#38291d;padding:14px 26px;text-decoration:none;font-size:14px;font-weight:600;letter-spacing:0.5px">${echapper(bouton.texte)}</a></p>`
     : '';
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#ffffff;font-family:Helvetica,Arial,sans-serif">
   <div style="max-width:600px;margin:0 auto;padding:40px 24px">
-    <p style="margin:0 0 8px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#5f6268">Trudaines WinWin</p>
-    <h1 style="margin:0 0 24px;font-family:Georgia,serif;font-size:24px;font-weight:400;color:#1d1d1b">${echapper(titre)}</h1>
+    <p style="margin:0 0 8px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#6f6156">Trudaines WinWin</p>
+    <h1 style="margin:0 0 24px;font-family:Georgia,serif;font-size:24px;font-weight:400;color:#38291d">${echapper(titre)}</h1>
     ${corps}
     ${table ? `<table style="width:100%;border-collapse:collapse;border-top:1px solid #e3e3e0;margin:0 0 16px">${table}</table>` : ''}
     ${action}
     ${signature ? SIGNATURE : ''}
-    <p style="margin:32px 0 0;padding-top:24px;border-top:1px solid #e3e3e0;font-size:11px;line-height:1.7;color:#5f6268">
+    <p style="margin:32px 0 0;padding-top:24px;border-top:1px solid #e3e3e0;font-size:11px;line-height:1.7;color:#6f6156">
       Trudaines Immobilier, 2 rue Livingstone, 75018 Paris · 06 20 46 59 12<br>
       Carte professionnelle CPI 9201 2024 000 000 114
     </p>

@@ -189,11 +189,16 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   `trudaines-winwin` (juridiction Union européenne), liée au projet Pages sous le nom `WINWIN_DB` en production et en aperçu ;
   les tables se créent seules au premier appel ; la même base porte le journal `demandes` des vendeurs. Connexion sans mot de passe : session ouverte à l'inscription, lien par email
   ensuite, consommé par un POST. Administrateurs : variable `WINWIN_ADMINS` (par défaut les deux adresses de Samy). Prime du
-  prescripteur 15 % des honoraires HT, prime de cercle 5 % pour celui qui l'a invité (choix de Samy, 26 novembre 2026). Les
+  prescripteur 15 % des honoraires HT, prime d'invitation de 200 à 500 € pour celui qui l'a
+  invité, un dixième de la prime de la personne invitée dans ces bornes, toujours affichée en euros, jamais en pourcentage (choix de Samy, 22 décembre 2026). Les
   alertes à l'agence partent de `winwin@trudaines.com` : expédiées depuis l'adresse de Samy, Gmail les range en « envoyés »
   et ne les signale pas. `functions/_middleware.js` exempte `/api/winwin/` de la limite de six envois (l'application a les
   siennes), ainsi que `/api/demandes/` (liens signés de Samy), et sert `/winwin/` à la racine de `winwin.trudaines.com`, toute
   autre page de cet hôte renvoyant au site, sauf `/api/demandes/` (le relevé lit la session WinWin de cet hôte).
+  Design propre à l'application (choix de Samy, 23 décembre 2026) : fond blanc, orange du logo (#f8b365) décliné en abricot, encre
+  brune, aucun aplat noir et aucun vert, titres en Bodoni Moda. Chaque personne présentée est une fenêtre (`fenetre`, `facade` dans
+  `public/winwin/app.js`) dont les volets s'ouvrent avec l'affaire. Les messages prêts (`messagePret`) disent toujours que
+  l'agence remercie l'apporteur, et partent de la main de la personne, jamais seuls.
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
 
 ## Vérifications avant chaque envoi

@@ -8,7 +8,8 @@
 import { emailValide, telephoneInternational, envoyerSmsAgence, compter } from '../../_lib/brevo.js';
 import {
   base, maintenant, identifiant, codeParrainage, jetonAleatoire, empreinte, texte, nombre, estAdmin,
-  courrier, chiffrer, euros, TYPES, STATUTS, METIERS, libelleStatut, PART_PRESCRIPTEUR, PART_PARRAIN, BAREME,
+  courrier, chiffrer, euros, TYPES, STATUTS, METIERS, libelleStatut, PART_PRESCRIPTEUR, INVITATION, REPERES, BAREME,
+  primeInvitationDe,
   lireCookie, utilisateurCourant,
 } from '../../_lib/winwin.js';
 
@@ -57,7 +58,7 @@ async function envoyerLien(request, env, db, user) {
 
 const publicUser = (u) => u && ({ id: u.id, email: u.email, prenom: u.prenom, nom: u.nom, telephone: u.telephone, metier: u.metier, role: u.role, code: u.code });
 
-const config = () => ({ types: TYPES, statuts: STATUTS, metiers: METIERS, part: PART_PRESCRIPTEUR, partParrain: PART_PARRAIN, bareme: BAREME });
+const config = () => ({ types: TYPES, statuts: STATUTS, metiers: METIERS, part: PART_PRESCRIPTEUR, invitation: INVITATION, reperes: REPERES, bareme: BAREME });
 
 async function limite(request, cle, maximum) {
   const ip = request.headers.get('CF-Connecting-IP') || 'inconnue';
@@ -151,8 +152,8 @@ async function accueillir(request, env, db, user, parrain) {
     titre: `Bienvenue ${prenom},`,
     paragraphes: [
       'Votre espace WinWin est ouvert. Dès qu\'un proche, un client ou un voisin vend, achète ou veut faire gérer un bien à Paris, présentez-le-moi en deux minutes : je l\'appelle de votre part sous 24 heures.',
-      `Si l'affaire se conclut, ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent. Pour un appartement vendu 1 000 000 €, cela représente 5 000 €.`,
-      `Vous pouvez aussi inviter d'autres personnes avec votre lien personnel : ${Math.round(PART_PARRAIN * 100)} % de nos honoraires vous reviennent sur chaque affaire qu'elles apportent. Votre lien : ${app}?p=${user.code}`,
+      `Si l'affaire se conclut, ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent : le plus souvent entre ${euros(REPERES.bas)} et ${euros(REPERES.courant)}, jusqu'à ${euros(REPERES.haut)}. Pour un appartement vendu ${euros(REPERES.exemplePrix)}, cela représente ${euros(chiffrer({ type: 'vente', valeur: REPERES.exemplePrix }).prime)}.`,
+      `Vous pouvez aussi inviter d'autres personnes avec votre lien personnel : vous recevez entre ${euros(INVITATION.minimum)} et ${euros(INVITATION.maximum)} pour chaque affaire conclue grâce à elles, selon le montant de leur recommandation. Votre lien : ${app}?p=${user.code}`,
     ],
     bouton: { texte: 'Ouvrir mon espace', url: app },
   });
@@ -171,7 +172,7 @@ async function accueillir(request, env, db, user, parrain) {
       titre: `Bonjour ${parrain.prenom},`,
       paragraphes: [
         `${prenom} ${nom} vient de créer son espace WinWin avec votre lien. Merci.`,
-        `À chaque affaire conclue grâce à ses recommandations, ${Math.round(PART_PARRAIN * 100)} % de nos honoraires hors taxes vous reviennent, sans rien retirer à sa propre prime.`,
+        `À chaque affaire conclue grâce à ses recommandations, vous recevez entre ${euros(INVITATION.minimum)} et ${euros(INVITATION.maximum)}, selon le montant de la recommandation. Sa propre prime reste entière.`,
       ],
       bouton: { texte: 'Voir mon cercle', url: app },
     });
@@ -220,10 +221,10 @@ async function espace(db, user) {
     db.prepare(`SELECT ${RECO_PUBLIQUE} FROM recos WHERE user_id = ? ORDER BY cree_le DESC`).bind(user.id).all(),
     db.prepare('SELECT e.reco_id, e.statut, e.cree_le FROM etapes e JOIN recos r ON r.id = e.reco_id WHERE r.user_id = ? ORDER BY e.id').bind(user.id).all(),
     db.prepare('SELECT u.id, u.prenom, u.cree_le, (SELECT COUNT(*) FROM recos r WHERE r.user_id = u.id) AS recos FROM users u WHERE u.parrain_id = ? ORDER BY u.cree_le DESC').bind(user.id).all(),
-    db.prepare("SELECT r.statut, r.prime_parrain FROM recos r JOIN users u ON u.id = r.user_id WHERE u.parrain_id = ? AND r.prime_parrain IS NOT NULL AND r.statut <> 'perdu'").bind(user.id).all(),
+    db.prepare("SELECT r.statut, r.prime, r.prime_parrain FROM recos r JOIN users u ON u.id = r.user_id WHERE u.parrain_id = ? AND r.prime_parrain IS NOT NULL AND r.statut <> 'perdu'").bind(user.id).all(),
   ]);
-  const cercleVerse = cercle.results.filter((r) => r.statut === 'prescripteur_paye').reduce((s, r) => s + r.prime_parrain, 0);
-  const cercleEnCours = cercle.results.filter((r) => r.statut !== 'prescripteur_paye').reduce((s, r) => s + r.prime_parrain, 0);
+  const cercleVerse = cercle.results.filter((r) => r.statut === 'prescripteur_paye').reduce((s, r) => s + primeInvitationDe(r), 0);
+  const cercleEnCours = cercle.results.filter((r) => r.statut !== 'prescripteur_paye').reduce((s, r) => s + primeInvitationDe(r), 0);
   return json({
     ok: true,
     recos: recos.results.map((r) => ({ ...r, etapes: etapes.results.filter((e) => e.reco_id === r.id).map(({ statut, cree_le }) => ({ statut, cree_le })) })),
@@ -306,7 +307,7 @@ async function tableau(env, db) {
     db.prepare('SELECT * FROM emails ORDER BY id DESC LIMIT 80').all(),
     db.prepare('SELECT reco_id, statut, cree_le FROM etapes ORDER BY id').all(),
   ]);
-  return json({ ok: true, recos: recos.results, users: users.results.map((u) => ({ ...u, admin: estAdmin(env, u.email) })), emails: emails.results, etapes: etapes.results });
+  return json({ ok: true, recos: recos.results.map((r) => ({ ...r, prime_parrain: primeInvitationDe(r) })), users: users.results.map((u) => ({ ...u, admin: estAdmin(env, u.email) })), emails: emails.results, etapes: etapes.results });
 }
 
 const MESSAGES_ETAPE = {
@@ -371,11 +372,11 @@ async function majReco(request, env, db, id, d) {
         await courrier(env, db, {
           genre: 'prime de cercle',
           a: parrain.email,
-          sujet: `Une vente vient d'être signée grâce à ${prescripteur.prenom}, de votre cercle`,
+          sujet: `Une vente vient d'être signée grâce à ${prescripteur.prenom}, que vous avez invité`,
           titre: `Bonjour ${parrain.prenom},`,
           paragraphes: [
             `${prescripteur.prenom}, que vous avez invité dans WinWin, vient de voir une de ses recommandations aboutir chez le notaire.`,
-            `Votre prime de cercle : ${euros(montants.prime_parrain)}, versée dès l'encaissement de nos honoraires.`,
+            `Votre prime d'invitation : ${euros(montants.prime_parrain)}, versée dès l'encaissement de nos honoraires.`,
           ],
           bouton: { texte: 'Voir mon cercle', url: adresseApp(request) },
         });
