@@ -1,7 +1,7 @@
 ---
 titre: "Vendre un appartement familial à Saint-Ouen : l'histoire d'un quatre-pièces avec terrasse"
 date: 2026-12-22
-brouillon: false
+brouillon: true
 image: /images/panorama/vendre-appartement-familial-saint-ouen-terrasse.webp
 imageAlt: "Façade claire aux balcons ondulés d'une résidence récente, quartier Michelet à Saint-Ouen-sur-Seine"
 chapo: "84 m², trois chambres et une terrasse presque aussi grande que l'appartement. Une famille quittait Saint-Ouen pour la Normandie et nous confiait sa deuxième vente. Voici comment elle s'est passée, et ce que valent les appartements familiaux dans la ville."
