@@ -188,21 +188,21 @@ export { euros };
 
 function gabarit({ titre, paragraphes = [], bouton, lignes = [], signature = true }) {
   const corps = paragraphes.filter(Boolean)
-    .map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#1d1d1b">${echapper(borner(p, 1500))}</p>`).join('');
+    .map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#21392f">${echapper(borner(p, 1500))}</p>`).join('');
   const table = lignes.filter((l) => l && l[1]).map(([libelle, valeur]) =>
-    `<tr><td style="padding:8px 16px 8px 0;color:#5f6268;font-size:13px;vertical-align:top;white-space:nowrap">${echapper(libelle)}</td><td style="padding:8px 0;color:#1d1d1b;font-size:14px">${echapper(borner(valeur, 2000)).replace(/\n/g, '<br>')}</td></tr>`).join('');
+    `<tr><td style="padding:8px 16px 8px 0;color:#5b6a63;font-size:13px;vertical-align:top;white-space:nowrap">${echapper(libelle)}</td><td style="padding:8px 0;color:#21392f;font-size:14px">${echapper(borner(valeur, 2000)).replace(/\n/g, '<br>')}</td></tr>`).join('');
   const action = bouton
-    ? `<p style="margin:24px 0"><a href="${echapper(bouton.url)}" style="display:inline-block;background:#1d1d1b;color:#ffffff;padding:14px 26px;text-decoration:none;font-size:14px;font-weight:600;letter-spacing:0.5px">${echapper(bouton.texte)}</a></p>`
+    ? `<p style="margin:24px 0"><a href="${echapper(bouton.url)}" style="display:inline-block;background:#2c5a48;color:#ffffff;padding:14px 26px;text-decoration:none;font-size:14px;font-weight:600;letter-spacing:0.5px">${echapper(bouton.texte)}</a></p>`
     : '';
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#ffffff;font-family:Helvetica,Arial,sans-serif">
   <div style="max-width:600px;margin:0 auto;padding:40px 24px">
-    <p style="margin:0 0 8px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#5f6268">Trudaines WinWin</p>
-    <h1 style="margin:0 0 24px;font-family:Georgia,serif;font-size:24px;font-weight:400;color:#1d1d1b">${echapper(titre)}</h1>
+    <p style="margin:0 0 8px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#5b6a63">Trudaines WinWin</p>
+    <h1 style="margin:0 0 24px;font-family:Georgia,serif;font-size:24px;font-weight:400;color:#21392f">${echapper(titre)}</h1>
     ${corps}
     ${table ? `<table style="width:100%;border-collapse:collapse;border-top:1px solid #e3e3e0;margin:0 0 16px">${table}</table>` : ''}
     ${action}
     ${signature ? SIGNATURE : ''}
-    <p style="margin:32px 0 0;padding-top:24px;border-top:1px solid #e3e3e0;font-size:11px;line-height:1.7;color:#5f6268">
+    <p style="margin:32px 0 0;padding-top:24px;border-top:1px solid #e3e3e0;font-size:11px;line-height:1.7;color:#5b6a63">
       Trudaines Immobilier, 2 rue Livingstone, 75018 Paris · 06 20 46 59 12<br>
       Carte professionnelle CPI 9201 2024 000 000 114
     </p>

@@ -1,4 +1,4 @@
-/* Trudaines WinWin : application des prescripteurs. Aucun contenu n'est injecté en HTML : tout passe par des noeuds texte. */
+/* Trudaines WinWin : application des apporteurs. Aucun contenu n'est injecté en HTML : tout passe par des noeuds texte. */
 (() => {
   'use strict';
 
@@ -85,13 +85,13 @@
   /* Les deux gains, toujours en euros : recommander un contact, inviter quelqu'un. */
   const gainInvitation = () => `entre ${euros(etat.config.invitation.minimum)} et ${euros(etat.config.invitation.maximum)}`;
   const gainRecommandation = () => `le plus souvent entre ${euros(etat.config.reperes.bas)} et ${euros(etat.config.reperes.courant)}`;
-  const exemple = () => `${euros(primeVente(etat.config.reperes.exemplePrix))} pour un appartement vendu ${euros(etat.config.reperes.exemplePrix)}`;
 
   /* ------------------------------------------------------------ Icônes */
 
   const TRACES = {
     suivi: 'M4 6h16M4 12h16M4 18h10',
     plus: 'M12 5v14M5 12h14',
+    message: 'M4 5h16v11H10l-4 4v-4H4Z',
     inviter: 'M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 4 1.5M18 14v6M15 17h6',
     agence: 'M4 21V9l8-6 8 6v12M9 21v-7h6v7',
     retour: 'M15 5l-7 7 7 7',
@@ -112,6 +112,140 @@
     return svg;
   }
 
+  /* ------------------------------------------------------------ La façade : une fenêtre par personne présentée */
+
+  const svg = (balise, attributs, ...enfants) => {
+    const noeud = document.createElementNS('http://www.w3.org/2000/svg', balise);
+    for (const [c, v] of Object.entries(attributs || {})) noeud.setAttribute(c, v);
+    noeud.append(...enfants.flat().filter(Boolean));
+    return noeud;
+  };
+
+  /**
+   * Une fenêtre parisienne dont les volets s'ouvrent avec l'affaire : fermée à 0, grande ouverte à 1.
+   * Chaque battant tourne sur son gond ; sa largeur visible suit le cosinus de l'angle.
+   */
+  function fenetre({ ouverture = 0, initiale = '', fleurs = 0, lumiere = false }) {
+    const HAUT = 26, BAS = 118, LARGE = 25, LAMES = 13;
+    const battants = [[35, 1], [85, -1]].map(([gond, sens]) => ({ gond, sens, fond: svg('path', { class: 'f-volet' }), lames: svg('path', { class: 'f-lames' }) }));
+    const poser = (t) => battants.forEach(({ gond, sens, fond, lames }) => {
+      const angle = t * Math.PI, bord = gond + sens * LARGE * Math.cos(angle), fuite = 5 * Math.sin(angle);
+      fond.setAttribute('d', `M${gond} ${HAUT}L${bord} ${HAUT - fuite}V${BAS + fuite}L${gond} ${BAS}Z`);
+      const dedans = (bord - gond) * 0.16;
+      lames.setAttribute('d', Array.from({ length: LAMES }, (_, i) => {
+        const part = (i + 1) / (LAMES + 1), y = HAUT + (BAS - HAUT) * part, decale = (part * 2 - 1) * fuite;
+        return `M${gond + dedans} ${y + decale * 0.16}L${bord - dedans} ${y + decale * 0.84}`;
+      }).join(''));
+    });
+    const bouquet = Array.from({ length: fleurs }, (_, i) => {
+      const x = 40 + (i * 40) / Math.max(1, fleurs - 1), y = 106 - (i % 2) * 5;
+      return [svg('path', { class: 'f-tige', d: `M${x} 118V${y}M${x} 114q-5 -1 -6 -6M${x} 113q5 -1 6 -6` }), svg('circle', { class: 'f-fleur', cx: x, cy: y - 1, r: 3.4 }), svg('circle', { class: 'f-fleur', cx: x + 3, cy: y + 2, r: 2.4 })];
+    });
+    const lettre = svg('text', { class: 'f-lettre', x: 60, y: 76, 'text-anchor': 'middle' });
+    lettre.textContent = initiale;
+    const dessin = svg('svg', { viewBox: '0 0 120 136', class: `fenetre${lumiere ? ' lumiere' : ''}`, 'aria-hidden': 'true' },
+      svg('path', { class: 'f-moulure', d: 'M29 17H91M32 20.500H88' }),
+      svg('rect', { class: 'f-vitre', x: 35, y: HAUT, width: 50, height: BAS - HAUT }),
+      svg('path', { class: 'f-cadre', d: `M35 ${HAUT}H85V${BAS}H35ZM35 48H85M60 ${HAUT}V48M60 86V${BAS}` }), lettre,
+      battants.map((b) => [b.fond, b.lames]).flat(), bouquet.flat(),
+      svg('path', { class: 'f-fer', d: `M32 104H88M32 121H88${Array.from({ length: 8 }, (_, i) => `M${32 + i * 8} 104V121`).join('')}` }));
+    const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    poser(calme ? ouverture : 0);
+    if (!calme && ouverture) {
+      let depart = 0;
+      const tourner = (maintenantMs) => {
+        depart = depart || maintenantMs;
+        const p = Math.min(1, (maintenantMs - depart) / 1100);
+        poser(ouverture * (1 - (1 - p) ** 3));
+        if (p < 1) requestAnimationFrame(tourner);
+      };
+      requestAnimationFrame(tourner);
+    }
+    return dessin;
+  }
+
+  /* L'avancement d'une affaire, traduit en volets, en fleurs et en lumière. */
+  function fenetreReco(reco) {
+    const avance = Math.max(0, rang(reco.statut)) / (ETAPES().length - 1);
+    return fenetre({ ouverture: reco.statut === 'perdu' ? 0 : Math.min(1, 0.3 + avance * 1.6), initiale: majuscule(reco.contact_prenom), fleurs: rang(reco.statut) >= rang('mandat_signe') ? 5 : 0, lumiere: reco.statut === 'prescripteur_paye' });
+  }
+
+  /* Les fenêtres habitées, puis des volets clos jusqu'à finir l'étage. Le premier volet clos invite à présenter quelqu'un. */
+  function facade(habitees, { classe = '', libre, nomLibre, vers }) {
+    const total = Math.max(6, Math.ceil((habitees.length + 1) / 6) * 6);
+    const cases = habitees.map(({ dessin, nom, detail, href }) => h('li', null, h(href ? 'a' : 'div', { href }, dessin, h('strong', null, nom), h('span', null, detail))));
+    cases.push(h('li', { class: 'libre' }, h('a', { href: vers }, fenetre({}), h('strong', null, nomLibre), h('span', null, libre))));
+    while (cases.length < total) cases.push(h('li', { class: 'close', 'aria-hidden': 'true' }, h('div', null, fenetre({}))));
+    return h('ul', { class: `facade ${classe}` }, cases);
+  }
+
+  /* ------------------------------------------------------------ Messages prêts à envoyer */
+
+  const international = (numero) => (numero || '').replace(/[^\d+]/g, '').replace(/^00/, '').replace(/^\+/, '').replace(/^0/, '33');
+  const bonjourA = (prenom) => `Bonjour${prenom && prenom.trim() ? ` ${prenom.trim()}` : ''}`;
+
+  /**
+   * Un message écrit d'avance, que la personne relit, corrige et envoie elle-même.
+   * `choix` : [libellé, texte(tu, prénom), tutoiement par défaut]. `tu('ton', 'votre')` rend le bon mot.
+   */
+  function messagePret({ choix, prenom = () => '', numero, question }) {
+    let actif = 0, tutoie = choix[0][2];
+    const zone = h('textarea', { rows: '7', 'aria-label': 'Votre message', class: 'lettre' });
+    const whatsapp = h('a', { class: 'btn plein', target: '_blank', rel: 'noopener' }, 'Envoyer par WhatsApp');
+    const sms = h('a', { class: 'btn clair' }, 'SMS'), email = h('a', { class: 'btn clair' }, 'Email');
+    const copier = h('button', { class: 'btn clair', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(zone.value); toast('Message copié.'); } catch { zone.select(); } } }, 'Copier');
+    const lier = () => {
+      const corps = encodeURIComponent(zone.value), n = international(numero);
+      whatsapp.href = `https://wa.me/${n}?text=${corps}`;
+      sms.href = `sms:${n ? `+${n}` : ''}?&body=${corps}`;
+      email.href = `mailto:?subject=${encodeURIComponent('Samy, de l\'agence Trudaines')}&body=${corps}`;
+      zone.style.height = 'auto';
+      if (zone.scrollHeight) zone.style.height = `${zone.scrollHeight + 2}px`;
+    };
+    const pastille = (texte, presse, onclick) => h('button', { type: 'button', 'aria-pressed': String(presse), onclick }, texte);
+    const relations = h('div', { class: 'idees', role: 'group', 'aria-label': question || 'Votre lien avec cette personne' });
+    const ton = h('div', { class: 'ton', role: 'group', 'aria-label': 'Tutoyer ou vouvoyer' });
+    const ecrire = () => {
+      zone.value = choix[actif][1]((familier, poli) => (tutoie ? familier : poli), prenom());
+      if (choix.length > 1) relations.replaceChildren(...choix.map(([nom, , familier], i) => pastille(nom, i === actif, () => { actif = i; tutoie = familier; ecrire(); })));
+      ton.replaceChildren(pastille('Tu', tutoie, () => { tutoie = true; ecrire(); }), pastille('Vous', !tutoie, () => { tutoie = false; ecrire(); }));
+      lier();
+    };
+    zone.addEventListener('input', (e) => { e.stopPropagation(); lier(); });
+    const bloc = h('div', { class: 'message' }, choix.length > 1 && relations, h('div', { class: 'message-corps' }, ton, zone), whatsapp, h('div', { class: 'partage' }, sms, !numero && email, copier));
+    bloc.ecrire = ecrire;
+    ecrire();
+    requestAnimationFrame(lier);
+    return bloc;
+  }
+
+  const PROJETS = { vente: (tu) => tu('ton projet de vente', 'votre projet de vente'), achat: (tu) => tu('ta recherche d\'appartement', 'votre recherche d\'appartement'), gestion: (tu) => tu('la location de ton bien', 'la location de votre bien') };
+
+  /* Demander l'accord de la personne avant de donner son numéro. */
+  const demanderAccord = (type) => (tu, prenom) => `${bonjourA(prenom)}, j'ai repensé à ${PROJETS[type](tu)}. J'aimerais ${tu('te', 'vous')} présenter Samy, de l'agence Trudaines, qui s'en occuperait personnellement. ${tu('Es-tu', 'Êtes-vous')} d'accord pour que je lui donne ${tu('ton', 'votre')} numéro ? Il ${tu('t\'appelle', 'vous appelle')} une fois, sans engagement. En toute transparence, l'agence me remercie si cela se fait.`;
+
+  /* Annoncer l'appel : on décroche plus volontiers à un numéro que l'on attend. */
+  const annoncerAppel = (tu, prenom) => `${bonjourA(prenom)}, c'est fait : Samy, de l'agence Trudaines, ${tu('t\'appelle', 'vous appelle')} de ma part sous 24 heures ouvrées. Son numéro est le ${TELEPHONE}, pour que ${tu('tu le reconnaisses', 'vous le reconnaissiez')}. ${tu('Tu me diras', 'Vous me direz')} comment cela s'est passé ?`;
+
+  /* Ce qu'un apporteur écrit à la personne qu'il invite, selon ce qui les lie. */
+  function invitations(lien) {
+    const fin = (tu) => ` L'agence ${tu('te', 'vous')} remercie par une prime quand l'affaire se signe, ${gainRecommandation()}. En toute transparence, je reçois aussi quelque chose si cela aboutit. C'est ici : ${lien}`;
+    return [
+      ['Un ami', (tu) => `Bonjour, si quelqu'un autour de ${tu('toi', 'vous')} pense à vendre ou à acheter à Paris, ${tu('tu peux', 'vous pouvez')} le présenter à Samy, de l'agence Trudaines. Il s'en occupe lui-même et ${tu('te', 'vous')} tient au courant.${fin(tu)}`, true],
+      ['Un voisin, un gardien', (tu) => `Bonjour, ${tu('tu connais', 'vous connaissez')} du monde dans le quartier. Si quelqu'un ${tu('te', 'vous')} parle de vendre ou de chercher un appartement, ${tu('tu peux', 'vous pouvez')} le présenter à Samy, de l'agence Trudaines, avec son accord.${fin(tu)}`, false],
+      ['Un client', (tu) => `Bonjour, dans ${tu('ton', 'votre')} entourage, quelqu'un pense peut-être à vendre ou à acheter à Paris. ${tu('Tu peux', 'Vous pouvez')} le confier à Samy, de l'agence Trudaines, qui le suivra personnellement.${fin(tu)}`, false],
+      ['Un collègue', (tu) => `Bonjour, quand on ${tu('te', 'vous')} parle d'un appartement à vendre ou à trouver, ${tu('tu peux', 'vous pouvez')} faire le lien avec Samy, de l'agence Trudaines. Un prénom et un numéro suffisent, il fait le reste.${fin(tu)}`, true],
+    ];
+  }
+
+  /* Ce que Samy écrit à son propre réseau. */
+  const RESEAU = [
+    ['Ancien client', (tu, p) => `${bonjourA(p)}, c'est Samy, de Trudaines. J'espère que tout va bien chez ${tu('toi', 'vous')}. Mon agence grandit grâce aux personnes qui me font confiance, et ${tu('tu en fais', 'vous en faites')} partie. Si quelqu'un autour de ${tu('toi', 'vous')} pense à vendre ou à acheter, ${tu('pourrais-tu', 'pourriez-vous')} me le présenter ? Je m'en occuperai comme je l'ai fait pour ${tu('toi', 'vous')}, et l'agence ${tu('te', 'vous')} remercie par une prime à la signature : ${ADRESSE}\nEt si ${tu('tu passes', 'vous passez')} dans le quartier, le café est pour moi.\nSamy`, false],
+    ['Ami', (tu, p) => `${bonjourA(p)}, c'est Samy. Comment ${tu('vas-tu', 'allez-vous')} ? De mon côté, je fais grandir l'agence, et tout part des gens qui parlent de moi. Si ${tu('tu entends', 'vous entendez')} quelqu'un dire qu'il vend ou qu'il cherche à Paris, ${tu('peux-tu', 'pouvez-vous')} me le présenter ? C'est rapide, et l'agence ${tu('te', 'vous')} remercie par une prime si cela se signe : ${ADRESSE}\nOn se voit bientôt autour d'un café ?\nSamy`, true],
+    ['Gardien, commerçant', (tu, p) => `${bonjourA(p)}, c'est Samy, de l'agence Trudaines. ${tu('Tu es', 'Vous êtes')} souvent la première personne à savoir que quelqu'un pense à partir. Si cela arrive, ${tu('pourrais-tu', 'pourriez-vous')} me le présenter, avec son accord ? Je prendrai soin de cette personne, et l'agence ${tu('te', 'vous')} remercie par une prime à la signature : ${ADRESSE}\nJe passe ${tu('te', 'vous')} saluer très vite.\nSamy`, false],
+    ['Courtier, partenaire', (tu, p) => `${bonjourA(p)}, c'est Samy, de Trudaines. Quand l'un de ${tu('tes', 'vos')} clients doit vendre avant d'acheter, je peux m'en charger, et ${tu('tu suis', 'vous suivez')} chaque étape de ${tu('ton', 'votre')} côté : ${ADRESSE}\nJ'aimerais aussi pouvoir ${tu('te', 'vous')} présenter mes acquéreurs. Dix minutes au téléphone cette semaine, cela ${tu('t\'irait', 'vous irait')} ?\nSamy`, false],
+  ];
+
   /* ------------------------------------------------------------ Gabarit */
 
   const TELEPHONE = '06 20 46 59 12', TELEPHONE_LIEN = 'tel:+33620465912';
@@ -121,9 +255,9 @@
     const u = etat.user;
     const lien = (route, texte) => h('a', { href: `#${route}`, 'aria-current': courant === route ? 'page' : null }, texte);
     return h('header', { class: 'entete' }, h('div', { class: 'page' },
-      h('a', { class: 'marque', href: u ? '#/espace' : '#/' }, 'TRUD', h('span', null, 'AI'), 'NES', h('small', null, 'WINWIN')),
+      h('a', { class: 'marque', href: u ? '#/espace' : '#/' }, 'TRUDAINES', h('small', null, 'WINWIN')),
       u ? h('div', { class: 'nav' },
-        h('nav', { class: 'nav large', 'aria-label': 'Navigation' }, lien('/espace', 'Mon suivi'), lien('/recommander', 'Recommander'), lien('/inviter', 'Inviter'), u.role === 'admin' && lien('/admin', 'Back-office')),
+        h('nav', { class: 'nav large', 'aria-label': 'Navigation' }, lien('/espace', 'Mon suivi'), lien('/recommander', 'Présenter'), lien('/inviter', 'Inviter'), u.role === 'admin' && lien('/admin', 'Back-office')),
         h('a', { class: 'avatar', href: '#/compte', 'aria-label': `Mon compte, ${u.prenom}` }, majuscule(u.prenom)))
         : h('nav', { class: 'nav', 'aria-label': 'Navigation' }, lien('/connexion', 'Espace apporteur'))));
   }
@@ -133,7 +267,7 @@
     if (!etat.user) return null;
     const onglet = (route, nom, texte, classe) => h('a', { href: `#${route}`, class: classe, 'aria-current': courant === route ? 'page' : null }, icone(nom), h('span', null, texte));
     return h('nav', { class: 'barre', 'aria-label': 'Navigation principale' },
-      onglet('/espace', 'suivi', 'Mon suivi'), onglet('/recommander', 'plus', 'Recommander', 'geste'), onglet('/inviter', 'inviter', 'Inviter'),
+      onglet('/espace', 'suivi', 'Mon suivi'), onglet('/recommander', 'plus', 'Présenter', 'geste'), onglet('/inviter', 'inviter', 'Inviter'),
       etat.user.role === 'admin' && onglet('/admin', 'agence', 'Agence'));
   }
 
@@ -188,9 +322,10 @@
     };
     curseur.addEventListener('input', maj);
     maj();
-    return h('section', { class: 'nuit', 'aria-label': 'Simulateur de prime' }, h('div', { class: 'page' },
-      h('p', { class: 'petit' }, 'Votre prime pour un bien vendu ', prix), prime, curseur,
-      h('p', { class: 'petit pale' }, 'Versée après la signature chez le notaire. Montant indicatif, au barème du mandat exclusif.')));
+    return h('section', { class: 'page bloc', 'aria-label': 'Simulateur de prime' },
+      h('h2', null, 'Et pour vous ?'),
+      h('p', null, 'Votre prime pour un bien vendu ', prix), prime, curseur,
+      h('p', { class: 'petit doux' }, 'Versée après la signature chez le notaire. Montant indicatif, au barème du mandat exclusif.'));
   }
 
   async function accueil() {
@@ -201,20 +336,24 @@
     if (code) api(`parrain?code=${encodeURIComponent(code)}`).then((r) => { if (r.prenom) { invitation.textContent = `${r.prenom} vous invite sur Trudaines WinWin.`; invitation.hidden = false; } });
     const part = Math.round(etat.config.part * 100);
     const etapes = [
-      ['Vous donnez un nom', 'Un prénom et un numéro, avec l\'accord de la personne.'],
-      ['Samy l\'appelle sous 24 heures', 'De votre part. Vous voyez chaque étape avancer dans votre espace.'],
-      ['L\'affaire se signe, vous êtes payé', `Le plus souvent entre ${euros(etat.config.reperes.bas)} et ${euros(etat.config.reperes.courant)}, jusqu'à ${euros(etat.config.reperes.haut)}.`],
+      ['Vous demandez son accord', 'Le message est déjà écrit, il vous reste à l\'envoyer.'],
+      ['Samy l\'appelle sous 24 heures', 'De votre part, et vous suivez chaque étape.'],
+      ['L\'affaire se signe, l\'agence vous remercie', `Le plus souvent entre ${euros(etat.config.reperes.bas)} et ${euros(etat.config.reperes.courant)}, jusqu'à ${euros(etat.config.reperes.haut)}.`],
     ];
     afficher('/',
       h('div', { class: 'ouverture' },
+        h('figure', { class: 'vue-fenetre' }, h('img', { src: '/winwin/fenetre-abbesses.webp', width: '800', height: '880', alt: 'Une fenêtre ouverte sur une façade rose, aux Abbesses' }),
+          h('figcaption', null, 'Derrière une fenêtre, quelqu\'un que vous connaissez.')),
         h('section', { class: 'page ouverture-texte' }, invitation,
           h('h1', null, 'Apport d\'affaires immobilier rémunéré'),
-          h('p', { class: 'accroche' }, h('strong', null, `${part} % de nos honoraires pour vous.`), ' Un proche vend, achète ou loue à Paris ou en proche banlieue ? Présentez-le à Trudaines.')),
-        simulateur()),
-      h('div', { class: 'appel' }, h('a', { class: 'btn or plein', href: '#/recommander' }, 'Recommander quelqu\'un'), h('p', { class: 'mini doux centre' }, 'Deux minutes, sans mot de passe')),
-      h('section', { class: 'page bloc' }, h('h2', null, 'Comment ça marche'),
+          h('p', { class: 'accroche' }, h('strong', null, `${part} % de nos honoraires pour vous.`), ' Un proche vend, achète ou loue à Paris ou en proche banlieue ? Présentez-le à Samy, il s\'en occupe personnellement.'),
+          h('div', { class: 'appel' }, h('a', { class: 'btn plein', href: '#/recommander' }, 'Présenter quelqu\'un'), h('p', { class: 'mini doux centre' }, 'Deux minutes, sans mot de passe')))),
+      h('section', { class: 'page bloc' }, h('h2', null, 'À qui pensez-vous ?'),
+        h('p', { class: 'doux' }, 'Un projet immobilier commence souvent par un moment de vie.'), moments()),
+      simulateur(),
+      h('section', { class: 'page bloc' }, h('h2', null, 'Comment ça se passe'),
         h('ol', { class: 'chemin' }, etapes.map(([titre, texte]) => h('li', null, h('strong', null, titre), h('span', null, texte))))),
-      h('section', { class: 'page bloc' }, h('h2', null, 'Et si vous invitez quelqu\'un ?'),
+      h('section', { class: 'page bloc' }, h('h2', null, 'Inviter quelqu\'un à faire pareil'),
         h('p', { class: 'doux' }, `Vous recevez ${gainInvitation()} à chaque affaire conclue grâce à cette personne. Elle garde sa prime entière.`)));
   }
 
@@ -262,7 +401,7 @@
     if (etat.user) return aller('/espace');
     const moi = champsIdentite();
     const message = zoneErreur();
-    const envoyer = h('button', { class: 'btn or plein', type: 'submit' }, 'Créer mon espace');
+    const envoyer = h('button', { class: 'btn plein', type: 'submit' }, 'Créer mon espace');
     ecranSeul({
       retour: '#/connexion', progres: [1, 1], action: envoyer,
       contenu: [h('div', { class: 'pile' }, h('h2', null, 'Créer mon espace'), h('p', { class: 'doux' }, 'Aucun mot de passe : vous restez connecté sur cet appareil.')), moi.bloc, message],
@@ -345,7 +484,18 @@
       h('p', { class: 'petit affaire-suite' }, h('span', null, maintenant(reco)), icone('suite')));
   }
 
-  const SITUATIONS = ['Un déménagement', 'Une succession', 'Une séparation', 'Un départ à la retraite', 'Une naissance'];
+  const SITUATIONS = ['Une naissance', 'Un déménagement', 'Un départ à la retraite', 'Une séparation', 'Une succession', 'Des enfants qui partent'];
+  const moments = () => h('div', { class: 'idees' }, SITUATIONS.map((s) => h('button', { type: 'button', onclick: () => { nouveauFlux({ commentaire: s }); aller('/recommander'); } }, s)));
+
+  /* Les personnes d'abord : « Marc et Sophie sont entre de bonnes mains. » */
+  function titreSuivi(actives) {
+    const prenoms = [...new Set(actives.map((r) => r.contact_prenom))];
+    if (!prenoms.length) return 'Et maintenant, à qui pensez-vous ?';
+    if (actives.length === 1 && actives[0].statut === 'nouveau') return `Samy va appeler ${prenoms[0]}.`;
+    if (prenoms.length === 1) return `${prenoms[0]} est entre de bonnes mains.`;
+    if (prenoms.length === 2) return `${prenoms[0]} et ${prenoms[1]} sont entre de bonnes mains.`;
+    return `${prenoms.length} personnes entre de bonnes mains, grâce à vous.`;
+  }
 
   async function espace() {
     if (etat.espace) dessinerEspace(etat.espace);
@@ -365,23 +515,20 @@
     const bonjour = h('p', { class: 'petit bonjour' }, h('span', null, `Bonjour ${etat.user.prenom}`), h('button', { type: 'button', class: 'lien', onclick: deconnexion }, 'Ce n\'est pas vous ?'));
     const invitation = h('div', { class: 'liste' }, rangee({ href: '#/inviter', nom: 'inviter', titre: 'Inviter quelqu\'un', detail: `De ${euros(etat.config.invitation.minimum)} à ${euros(etat.config.invitation.maximum)} par affaire conclue`, fin: r.filleuls.length ? String(r.filleuls.length) : null }));
 
-    if (!r.recos.length) {
-      return afficher('/espace', h('section', { class: 'nuit' }, h('div', { class: 'page' }, bonjour,
-        h('h2', { class: 'grand' }, 'Qui, autour de vous, pense à déménager ?'),
-        h('p', { class: 'pale' }, `Une recommandation rapporte ${gainRecommandation()}.`),
-        aVenir + verse > 0 && h('p', { class: 'petit' }, `Grâce à vos invités : ${euros(aVenir)} à venir, ${euros(verse)} déjà versés.`),
-        h('a', { class: 'btn or plein', href: '#/recommander' }, 'Recommander quelqu\'un'))),
-      h('section', { class: 'page bloc' }, h('h3', null, 'Pour vous aider à penser à quelqu\'un'),
-        h('div', { class: 'idees' }, SITUATIONS.map((s) => h('button', { type: 'button', onclick: () => { nouveauFlux({ commentaire: s }); aller('/recommander'); } }, s)))),
-      h('section', { class: 'page bloc serre' }, invitation), blocInstallation());
-    }
-    return afficher('/espace', h('section', { class: 'nuit' }, h('div', { class: 'page' }, bonjour,
-      h('p', { class: 'montant' }, euros(aVenir)),
-      h('p', { class: 'pale' }, actives.length === 1 && !r.cercle.enCours ? `à venir, si le projet de ${actives[0].contact_prenom} aboutit` : 'à venir, si vos affaires aboutissent'),
-      h('p', { class: 'petit verse' }, 'Déjà versé ', h('strong', null, euros(verse))))),
-    actives.length > 0 && h('section', { class: 'page bloc serre' }, h('h3', null, `En cours (${actives.length})`), h('div', { class: 'affaires' }, actives.map(carteReco))),
+    const visibles = [...actives, ...closes.filter((x) => x.statut !== 'perdu')];
+    const mur = facade(visibles.map((x) => ({ dessin: fenetreReco(x), nom: x.contact_prenom, detail: libelleStatut(x.statut), href: `#/reco/${x.id}` })),
+      { nomLibre: visibles.length ? 'Et ensuite ?' : 'Qui ?', libre: 'Présenter', vers: '#/recommander' });
+    const somme = (libelle, montant) => h('p', null, h('span', { class: 'petit doux' }, libelle), h('strong', null, euros(montant)));
+    return afficher('/espace', h('section', { class: 'page tete-suivi' }, bonjour,
+      h('h2', { class: 'grand' }, r.recos.length ? titreSuivi(actives) : 'Qui, autour de vous, pense à déménager ?')),
+    mur,
+    h('p', { class: 'page petit doux legende' }, visibles.length ? 'Les volets s\'ouvrent à mesure que l\'affaire avance.' : 'Chaque personne présentée ouvre une fenêtre.'),
+    r.recos.length || aVenir + verse > 0
+      ? h('section', { class: 'page bloc serre' }, h('div', { class: 'sommes' }, somme('Pour vous, si tout aboutit', aVenir), somme('Déjà versé', verse)))
+      : h('section', { class: 'page bloc serre pile' }, h('h3', null, 'Un moment de vie, peut-être ?'), moments(), h('p', { class: 'petit doux' }, `Une affaire conclue vous rapporte ${gainRecommandation()}.`)),
+    actives.length > 0 && h('section', { class: 'page bloc serre' }, h('h3', null, 'En cours'), h('div', { class: 'affaires' }, actives.map(carteReco))),
     h('section', { class: 'page bloc serre' }, invitation),
-    closes.length > 0 && h('section', { class: 'page bloc serre' }, h('h3', null, `Terminées (${closes.length})`), h('div', { class: 'affaires' }, closes.map(carteReco))),
+    closes.length > 0 && h('section', { class: 'page bloc serre' }, h('h3', null, 'Terminées'), h('div', { class: 'affaires' }, closes.map(carteReco))),
     blocInstallation());
   }
 
@@ -399,6 +546,7 @@
     const date = (s) => { const e = reco.etapes.filter((x) => x.statut === s).pop(); return e ? jour(e.cree_le) : ''; };
     afficher('/espace', h('div', { class: 'page etroit bloc pile-l' },
       h('a', { class: 'retour petit', href: '#/espace' }, icone('retour'), 'Mon suivi'),
+      h('div', { class: 'portrait' }, fenetreReco(reco)),
       h('div', null, h('p', { class: 'petit doux' }, [etat.config.types[reco.type] || reco.type, reco.lieu].filter(Boolean).join(' · ')), h('h2', null, nomContact(reco)),
         reco.statut !== 'perdu' && h('p', { class: 'montant' }, euros(reco.prime)),
         reco.statut !== 'perdu' && h('p', { class: 'petit doux' }, reco.statut === 'prescripteur_paye' ? 'versés' : reco.prix ? 'pour vous, montant prévu' : 'pour vous, montant estimé si l\'affaire aboutit')),
@@ -470,7 +618,7 @@
 
     if (etape === 1) {
       const choix = [['vente', 'Vendre', 'Un appartement, une maison, un local'], ['achat', 'Acheter', 'Pour y vivre ou pour investir'], ['gestion', 'Louer son bien', 'Et le faire gérer par l\'agence']];
-      return cadre({ surEnvoi: () => null, contenu: [h('h2', null, 'Quel est le projet de votre contact ?'),
+      return cadre({ surEnvoi: () => null, contenu: [h('h2', null, 'Que veut faire votre proche ?'),
         h('div', { class: 'grands-choix' }, choix.map(([v, titre, detail]) => h('button', { type: 'button', 'aria-pressed': String(c.type === v), onclick: () => { c.type = v; c.maj(); aller('/recommander/2'); } },
           icone(v), h('span', null, h('strong', null, titre), h('span', null, detail)), icone('suite')))) ] });
     }
@@ -483,21 +631,27 @@
         const [prenom = '', ...reste] = ((choisi.name || [])[0] || '').trim().split(/\s+/);
         c.prenom.entree.value = prenom; c.nom.entree.value = reste.join(' '); c.telephone.entree.value = (choisi.tel || [])[0] || '';
       } }, icone('inviter'), 'Choisir dans mes contacts') : null;
+      /* Le message de demande se prépare à l'ouverture, avec le prénom et le numéro déjà saisis. */
+      const demande = h('details', { class: 'demande', ontoggle: () => {
+        if (!demande.open) return;
+        const numero = c.telephone.entree.value;
+        demande.replaceChildren(demande.firstChild, messagePret({ choix: [['', demanderAccord(c.type), true]], prenom: () => c.prenom.entree.value, numero: numeroPlausible(numero) ? numero : '' }));
+      } }, h('summary', null, icone('message'), h('span', null, h('strong', null, 'Pas encore demandé ?'), 'Le message est prêt à envoyer.')));
       return cadre({
-        action: h('button', { class: 'btn or plein', type: 'submit' }, 'Continuer'),
-        contenu: [h('div', { class: 'pile' }, h('h2', null, 'Qui Samy peut-il appeler ?'), h('p', { class: 'doux' }, 'De votre part, sous 24 heures ouvrées.')), carnet,
+        action: h('button', { class: 'btn plein', type: 'submit' }, 'Continuer'),
+        contenu: [h('div', { class: 'pile' }, h('h2', null, 'Comment s\'appelle votre proche ?'), h('p', { class: 'doux' }, 'Samy l\'appelle de votre part, sous 24 heures ouvrées.')), carnet,
           h('div', null, h('div', { class: 'deux cote' }, c.prenom, c.nom), c.telephone),
-          h('label', { class: 'case', for: 'accord' }, c.accord, h('span', null, 'Mon contact est d\'accord pour être appelé par Samy Santamarina, de ma part.')), message],
+          h('label', { class: 'case', for: 'accord' }, c.accord, h('span', null, 'Cette personne est d\'accord pour être appelée par Samy Santamarina, de ma part.')), message, demande],
         surEnvoi: () => {
-          if (!c.prenom.entree.value.trim()) return message.dire('Il manque le prénom de votre contact.');
+          if (!c.prenom.entree.value.trim()) return message.dire('Il manque son prénom.');
           if (!numeroPlausible(c.telephone.entree.value)) return message.dire('Son numéro de téléphone semble incomplet.');
-          if (!c.accord.checked) return message.dire('Il reste à confirmer que votre contact est d\'accord pour être appelé.');
+          if (!c.accord.checked) return message.dire('Il reste à confirmer son accord. Le message pour le demander est prêt, juste en dessous.');
           return aller('/recommander/3');
         },
       });
     }
 
-    const envoyer = h('button', { class: 'btn or plein', type: 'submit' }, etape === total ? 'Envoyer ma recommandation' : 'Continuer');
+    const envoyer = h('button', { class: 'btn plein', type: 'submit' }, etape === total ? `Présenter ${c.prenom.entree.value.trim()} à Samy` : 'Continuer');
     const expedier = async (chemin, corps) => {
       if (c.envoi) return;
       c.envoi = true; message.hidden = true; envoyer.disabled = true;
@@ -507,14 +661,14 @@
       if (!r.ok) { message.dire(r.message); return; }
       if (r.user) etat.user = r.user;
       etat.flux = null; etat.espace = null;
-      etat.merci = { prenom: c.prenom.entree.value.trim(), prime: r.prime, lien: Boolean(r.lien) };
+      etat.merci = { prenom: c.prenom.entree.value.trim(), telephone: c.telephone.entree.value, prime: r.prime, lien: Boolean(r.lien) };
       aller('/merci');
     };
 
     if (etape === 3) {
       return cadre({
         action: envoyer,
-        contenu: [h('div', { class: 'pile' }, h('h2', null, c.type === 'achat' ? 'Que cherche votre contact ?' : 'Parlez-nous du bien'), h('p', { class: 'doux' }, 'Tout est facultatif. Vous pouvez continuer sans rien remplir.')),
+        contenu: [h('div', { class: 'pile' }, h('h2', null, c.type === 'achat' ? `Que cherche ${c.prenom.entree.value.trim()} ?` : 'Un mot sur le bien ?'), h('p', { class: 'doux' }, 'Tout est facultatif. Vous pouvez continuer sans rien remplir.')),
           h('div', null, c.lieu, c.type === 'gestion' ? c.loyer : c.valeur, c.commentaire), c.apercu, message],
         surEnvoi: () => (c.moi ? aller('/recommander/4') : expedier('recos', c.valeurs())),
       });
@@ -522,7 +676,7 @@
 
     return cadre({
       action: envoyer,
-      contenu: [h('div', { class: 'pile' }, h('h2', null, 'À qui verser la prime ?'), h('p', { class: 'doux' }, 'Vos coordonnées ouvrent votre espace de suivi. Aucun mot de passe.')), c.moi.bloc, message],
+      contenu: [h('div', { class: 'pile' }, h('h2', null, 'Et vous, qui êtes-vous ?'), h('p', { class: 'doux' }, 'Pour que Samy vous cite, vous tienne au courant et vous verse la prime.')), c.moi.bloc, message],
       surEnvoi: () => expedier('express', { ...c.valeurs(), ...c.moi.valeurs() }),
     });
   }
@@ -530,13 +684,15 @@
   function merci() {
     const m = etat.merci;
     if (!m) return aller(etat.user ? '/espace' : '/');
-    const suite = [[`Samy appelle ${m.prenom}`, 'Sous 24 heures ouvrées, de votre part.'], ['Vous êtes tenu au courant', 'Un email à chaque étape, et votre suivi à jour.'], ['L\'affaire se signe', m.prime ? `Votre prime est estimée à ${euros(m.prime)}.` : 'Votre prime est versée après le notaire.']];
     return afficher('/merci', h('div', { class: 'page etroit bloc pile-l' },
-      h('div', { class: 'pile' }, h('span', { class: 'coche' }, icone('fait')), h('h2', { class: 'grand' }, 'Merci, c\'est reçu.')),
-      h('ol', { class: 'chemin' }, suite.map(([titre, texte]) => h('li', null, h('strong', null, titre), h('span', null, texte)))),
+      h('div', { class: 'portrait' }, fenetre({ ouverture: 0.8, initiale: majuscule(m.prenom), fleurs: 5 })),
+      h('div', { class: 'pile' }, h('h2', { class: 'grand' }, `Merci pour ${m.prenom}.`),
+        h('p', null, 'Samy appelle sous 24 heures ouvrées, de votre part. Vous recevez un email à chaque étape.', m.prime ? ` Votre prime est estimée à ${euros(m.prime)}.` : '')),
       m.lien && h('p', { class: 'succes' }, 'Vous aviez déjà un espace à cette adresse : un lien de connexion vient de partir par email.'),
-      h('div', { class: 'pile' }, etat.user && h('a', { class: 'btn plein', href: '#/espace' }, 'Voir mon suivi'), h('a', { class: 'btn clair plein', href: '#/recommander' }, 'Recommander quelqu\'un d\'autre')),
-      etat.user && h('div', { class: 'liste' }, rangee({ href: '#/inviter', nom: 'inviter', titre: 'Inviter quelqu\'un', detail: `De ${euros(etat.config.invitation.minimum)} à ${euros(etat.config.invitation.maximum)} par affaire conclue` }))));
+      h('section', { class: 'pile' }, h('h3', null, `Prévenir ${m.prenom}`), h('p', { class: 'petit doux' }, 'On décroche plus volontiers quand on attend l\'appel.'),
+        messagePret({ choix: [['', annoncerAppel, true]], prenom: () => m.prenom, numero: m.telephone })),
+      h('div', { class: 'liste' }, etat.user && rangee({ href: '#/espace', nom: 'suivi', titre: 'Voir mon suivi' }), rangee({ href: '#/recommander', nom: 'plus', titre: 'Présenter quelqu\'un d\'autre' }),
+        etat.user && rangee({ href: '#/inviter', nom: 'inviter', titre: 'Inviter quelqu\'un', detail: `De ${euros(etat.config.invitation.minimum)} à ${euros(etat.config.invitation.maximum)} par affaire conclue` }))));
   }
 
   /* Installation sur l'écran d'accueil : bouton sur Android, mode d'emploi sur iPhone. */
@@ -555,26 +711,16 @@
 
   function inviter() {
     const lien = `${ADRESSE}?p=${etat.user.code}`;
-    const texte = `Bonjour, si quelqu'un autour de toi vend ou achète à Paris, tu peux le présenter à Samy, de l'agence Trudaines. Quand l'affaire se conclut, tu reçois une prime, ${gainRecommandation()}. Par exemple ${exemple()}. Cela prend deux minutes : ${lien}`;
-    const copier = async () => {
-      try { await navigator.clipboard.writeText(lien); toast('Lien copié.'); } catch { toast(lien); }
-    };
-    const partager = navigator.share ? h('button', { class: 'btn clair', type: 'button', onclick: () => navigator.share({ title: 'Trudaines WinWin', text: texte }).catch(() => null) }, 'Autre') : null;
     const cercle = h('div');
-    const dessinerCercle = (r) => cercle.replaceChildren(...(r.filleuls.length ? [h('h3', null, `Vos invités (${r.filleuls.length})`),
-      h('ul', { class: 'invites' }, r.filleuls.map((f) => h('li', null, h('span', { class: 'avatar' }, majuscule(f.prenom)), h('span', null, h('strong', null, f.prenom), h('span', { class: 'petit doux' }, `Depuis le ${jour(f.cree_le)}`)), h('span', { class: 'petit' }, f.recos ? `${f.recos} recommandation${f.recos > 1 ? 's' : ''}` : 'Pas encore de recommandation'))))] : []));
+    const dessinerCercle = (r) => cercle.replaceChildren(...(r.filleuls.length ? [h('h3', { class: 'page' }, 'Votre cercle'),
+      facade(r.filleuls.map((f) => ({ dessin: fenetre({ ouverture: f.recos ? 1 : 0.35, initiale: majuscule(f.prenom), fleurs: f.recos ? 5 : 0 }), nom: f.prenom, detail: f.recos ? `${f.recos} présenté${f.recos > 1 ? 's' : ''}` : 'Pas encore lancé' })),
+        { classe: 'verte', nomLibre: 'Et ensuite ?', libre: 'Inviter', vers: '#/inviter' })] : []));
     afficher('/inviter',
-      h('section', { class: 'nuit' }, h('div', { class: 'page' }, h('p', null, 'Vous invitez, vous recevez'),
-        h('p', { class: 'montant' }, `${etat.config.invitation.minimum} à ${euros(etat.config.invitation.maximum)}`),
-        h('p', { class: 'pale' }, 'à chaque affaire conclue grâce à la personne invitée, selon le montant de sa recommandation. Elle garde sa prime entière.'))),
-      h('section', { class: 'page bloc pile' }, h('h3', null, 'Votre message est prêt'),
-        h('p', { class: 'bulle' }, texte),
-        h('a', { class: 'btn or plein', href: `https://wa.me/?text=${encodeURIComponent(texte)}`, target: '_blank', rel: 'noopener' }, 'Envoyer par WhatsApp'),
-        h('div', { class: 'partage' }, h('a', { class: 'btn clair', href: `sms:?&body=${encodeURIComponent(texte)}` }, 'SMS'),
-          h('a', { class: 'btn clair', href: `mailto:?subject=${encodeURIComponent('Trudaines WinWin, la recommandation récompensée')}&body=${encodeURIComponent(texte)}` }, 'Email'),
-          h('button', { class: 'btn clair', type: 'button', onclick: copier }, 'Copier'), partager)),
-      h('section', { class: 'page bloc serre' }, cercle),
-      h('section', { class: 'page bloc serre' }, h('div', { class: 'liste' }, rangee({ href: '#/recommander', nom: 'plus', titre: 'Et si vous recommandez vous-même ?', detail: `De ${euros(etat.config.reperes.bas)} à ${euros(etat.config.reperes.haut)} pour vous` }))));
+      h('section', { class: 'page tete-suivi pile' }, h('h2', { class: 'grand' }, 'À qui en parler ?'),
+        h('p', null, 'Vous recevez ', h('strong', null, `de ${euros(etat.config.invitation.minimum)} à ${euros(etat.config.invitation.maximum)}`), ' à chaque affaire conclue grâce à cette personne, selon le montant. Elle garde sa prime entière.')),
+      h('section', { class: 'page bloc serre colonne-lettre' }, messagePret({ choix: invitations(lien) })),
+      h('section', { class: 'cercle' }, cercle),
+      h('section', { class: 'page bloc serre' }, h('div', { class: 'liste' }, rangee({ href: '#/recommander', nom: 'plus', titre: 'Présenter quelqu\'un vous-même', detail: `De ${euros(etat.config.reperes.bas)} à ${euros(etat.config.reperes.haut)} pour vous` }))));
     if (etat.espace) dessinerCercle(etat.espace);
     api('espace').then((r) => { if (r.ok) { etat.espace = r; dessinerCercle(r); } else if (r.statut === 401) sessionPerdue(); });
   }
@@ -614,7 +760,7 @@
     const d = admin.donnees;
     const echecs = d.emails.filter((e) => e.etat !== 'envoyé').length;
     return h('nav', { class: 'onglets', 'aria-label': 'Back-office' },
-      [['/admin', `Dossiers (${d.recos.length})`], ['/admin/prescripteurs', `Prescripteurs (${d.users.filter((u) => !u.admin).length})`], ['/admin/emails', `Alertes${echecs ? ` (${echecs} à voir)` : ''}`]]
+      [['/admin', `Dossiers (${d.recos.length})`], ['/admin/reseau', 'Mon réseau'], ['/admin/prescripteurs', `Prescripteurs (${d.users.filter((u) => !u.admin).length})`], ['/admin/emails', `Alertes${echecs ? ` (${echecs} à voir)` : ''}`]]
         .map(([route, texte]) => h('a', { href: `#${route}`, 'aria-current': courant === route ? 'page' : null }, texte)));
   }
 
@@ -701,7 +847,7 @@
     const notes = champ('Notes internes, jamais montrées', { id: 'notes', rows: '4', value: r.notes || '' }, true);
     const prevenir = h('input', { type: 'checkbox', id: 'prevenir', checked: true });
     const erreur = h('p', { class: 'erreur', hidden: true, role: 'alert' });
-    const enregistrer = h('button', { class: 'btn or plein', type: 'submit' }, 'Enregistrer');
+    const enregistrer = h('button', { class: 'btn plein', type: 'submit' }, 'Enregistrer');
     const suivante = ETAPES()[rang(r.statut) + 1];
     const formulaire = h('form', { class: 'pile-l', novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
@@ -771,6 +917,19 @@
         : h('p', { class: 'cadre papier' }, 'Aucun prescripteur inscrit pour l\'instant. Partagez l\'adresse de l\'application ou votre lien d\'invitation.')));
   }
 
+  /* Écrire à son réseau, une personne à la fois. */
+  async function adminReseau() {
+    const d = admin.donnees || await chargerAdmin();
+    if (!d) return;
+    const prenom = champ('Son prénom', { id: 'rprenom', autocomplete: 'off' });
+    const lettre = messagePret({ choix: RESEAU, prenom: () => prenom.entree.value });
+    prenom.entree.addEventListener('input', lettre.ecrire);
+    afficher('/admin', h('div', { class: 'page section pile-l' },
+      h('h2', null, 'À qui écrivez-vous aujourd\'hui ?'),
+      onglets('/admin/reseau'),
+      h('div', { class: 'colonne-lettre pile' }, prenom, h('p', { class: 'petit doux' }, 'Quel est votre lien ? Le message s\'adapte, et vous pouvez le corriger avant de l\'envoyer.'), lettre)));
+  }
+
   async function adminEmails() {
     const d = await chargerAdmin();
     if (!d) return;
@@ -821,6 +980,7 @@
     if ((m = /^\/reco\/([a-zA-Z0-9-]+)$/.exec(route))) return prive(() => detailReco(m[1]));
     if (route === '/inviter') return prive(inviter);
     if (route === '/admin') return agence(adminDossiers);
+    if (route === '/admin/reseau') return agence(adminReseau);
     if (route === '/admin/prescripteurs') return agence(adminPrescripteurs);
     if (route === '/admin/emails') return agence(adminEmails);
     if ((m = /^\/admin\/reco\/([a-zA-Z0-9-]+)$/.exec(route))) return agence(() => adminReco(m[1]));
