@@ -50,7 +50,8 @@ export const secteurs: Secteur[] = [
     arrondissement: '75009',
     nom: 'Paris 9e',
     nomLong: '9e arrondissement de Paris',
-    titre: 'Estimation appartement Paris 9, estimation immobilière gratuite | Trudaines',
+    /* Le prix dans le titre : sur « estimation appartement paris 9 », Google classe surtout des pages de prix au m² (22/12/2026). */
+    titre: `Estimation appartement Paris 9 : ${prix(Math.round(arrondissements['75009'].mediane / 10) * 10)} le m² | Trudaines`,
     description:
       "Estimation immobilière gratuite à Paris 9e : visite, ventes signées de votre rue, avis de valeur écrit sous 24 heures.",
     titreAgence: 'Agence immobilière premium Paris 9e, Trudaine | Trudaines',
@@ -62,6 +63,7 @@ export const secteurs: Secteur[] = [
     introAgence:
       "Trudaines est une agence immobilière indépendante et premium. Nous vendons les appartements de caractère du 9e nord, de l'avenue Trudaine à la rue des Martyrs, avec un seul interlocuteur, le fondateur, de l'avis de valeur écrit sous 24 heures jusqu'à la signature. Ce périmètre réduit est un choix : il nous permet de connaître les immeubles, les syndics, les acheteurs en recherche active et les niveaux de prix qui passent aujourd'hui.",
     quartiers: ['trudaine-maubeuge', 'martyrs-lorette', 'clichy-trinite'],
+    ruesQuestions: ['avenue-trudaine-09', 'rue-des-martyrs-09', 'rue-de-maubeuge-09', 'rue-condorcet-09'],
     prixMoyen: '10 900 € le m², prix médian',
     fourchette:
       "7 700 à 14 100 € le m², du premier au neuvième décile des ventes d'appartements de janvier à décembre 2025",

@@ -13,7 +13,7 @@ descriptionSeo: >-
   Attestation notariée, accord des héritiers, plus-value calculée sur la valeur
   déclarée : ce qu'il faut régler pour vendre un bien hérité, et dans quel
   ordre.
-dateMaj: 2026-09-19
+dateMaj: 2026-12-22
 ordre: 2
 motsCles:
   - vendre appartement succession
@@ -21,8 +21,11 @@ motsCles:
   - attestation immobilière vente
   - plus-value succession
   - délai pour vendre après un décès
+  - vendre une maison après un décès
+  - vendre un appartement loué reçu en héritage
 essentiel:
-  - La vente ne peut pas être signée chez le notaire tant que l'attestation immobilière constatant la transmission aux héritiers n'a pas été établie et publiée, une formalité prévue par le décret du 4 janvier 1955 relatif à la publicité foncière.
+  - La vente ne peut pas être signée chez le notaire sans l'attestation immobilière qui constate la transmission aux héritiers, prévue par le décret du 4 janvier 1955 relatif à la publicité foncière. Elle peut être signée le même jour que la vente.
+  - Aucun délai n'oblige à vendre après un décès. Le délai de six mois concerne la déclaration de succession et le paiement des droits, pas la vente.
   - Un bien de succession est en indivision et l'article 815-3 du code civil exige l'accord de tous les héritiers pour le vendre.
   - La déclaration de succession se dépose dans les six mois du décès survenu en France métropolitaine, délai fixé par l'article 641 du code général des impôts, et les droits se paient en principe à ce moment.
   - La plus-value se calcule à partir de la valeur retenue dans la déclaration de succession, comme le prévoit l'article 150 VB du code général des impôts.
@@ -31,6 +34,14 @@ essentiel:
 faq:
   - question: Faut il attendre la fin de la succession pour mettre en vente ?
     reponse: Non. La commercialisation peut commencer dès que les héritiers sont d'accord, et une promesse peut être signée pendant le règlement de la succession. C'est la signature de l'acte définitif qui suppose que le notaire ait établi l'attestation immobilière. En pratique, le temps de la vente et le temps du notaire avancent en parallèle.
+  - question: Combien de temps après un décès peut-on vendre un appartement ou une maison ?
+    reponse: Dès que les héritiers sont identifiés par l'acte de notoriété et d'accord entre eux, la mise en vente peut commencer. Il n'existe pas de date limite pour vendre. Seule la déclaration de succession est enfermée dans un délai, six mois pour un décès en France métropolitaine. Le plus efficace est de lancer l'estimation dès les premiers rendez-vous chez le notaire, puisque la valeur du bien sert aussi à cette déclaration.
+  - question: Vendre le bien, est-ce accepter la succession ?
+    reponse: Oui, en principe. Vendre un bien du défunt suppose que l'on agit en héritier, ce qui vaut acceptation pure et simple au sens de l'article 782 du code civil, dettes comprises. Si vous ignorez l'état des dettes, demandez au notaire de faire le point avant de signer un mandat ou une promesse.
+  - question: Peut-on vendre un appartement hérité qui est loué ?
+    reponse: Oui. Le décès du propriétaire ne met pas fin au bail (article 1742 du code civil), et les héritiers deviennent les bailleurs. Vous pouvez vendre le logement occupé, le plus souvent à un investisseur, ou donner congé pour vendre à l'échéance du bail, avec un préavis de six mois pour une location vide et de trois mois pour une location meublée (loi du 6 juillet 1989). En location vide, ce congé vaut offre de vente au locataire, qui peut acheter en priorité. Les deux prix se comparent avant de décider.
+  - question: Comment vendre quand un héritier vit à l'étranger ?
+    reponse: Il signe une procuration, que le notaire peut dans la plupart des cas recevoir à distance, par visioconférence. Le mandat de vente se signe aussi en ligne. Prévenez le notaire dès l'ouverture du dossier, car une procuration tardive est une cause classique de report de l'acte.
   - question: Combien coûte l'attestation immobilière ?
     reponse: Le notaire perçoit un émolument réglementé, proportionnel à la valeur du bien, fixé par le tarif national des notaires, auquel s'ajoutent la contribution de sécurité immobilière et les frais de publication. Le notaire chargé de la succession remet le détail chiffré sur simple demande, avant d'engager la formalité.
   - question: Qui touche le prix de vente ?
@@ -43,7 +54,7 @@ faq:
 
 ## L'attestation immobilière, le passage obligé
 
-Le décès ne transfère pas la propriété dans les registres. Pour que la vente aboutisse, le notaire établit une attestation immobilière, un acte qui constate la transmission du logement aux héritiers et qu'il publie au service de la publicité foncière, comme le prévoit le décret du 4 janvier 1955 relatif à la publicité foncière. Tant que cette formalité n'est pas accomplie, l'acte de vente définitif ne peut pas être régularisé.
+Le décès ne transfère pas la propriété dans les registres. Pour que la vente aboutisse, le notaire établit une attestation immobilière, un acte qui constate la transmission du logement aux héritiers et qu'il publie au service de la publicité foncière, comme le prévoit le décret du 4 janvier 1955 relatif à la publicité foncière. Sans elle, l'acte de vente définitif ne peut pas être régularisé. Elle n'impose pas pour autant un temps d'attente : le notaire peut la faire signer le même jour que la vente.
 
 Cela ne vous empêche pas de commencer. La mise en vente, les visites et même la signature d'une promesse peuvent avoir lieu pendant le règlement de la succession, dès lors que tous les héritiers y consentent. Le bon réflexe est d'annoncer le projet de vente au notaire dès l'ouverture du dossier : il traite alors l'attestation en priorité au lieu de la garder pour la fin, et il fixe avec vous la date à laquelle l'acte pourra être signé.
 
@@ -70,6 +81,14 @@ C'est aussi la raison pour laquelle il ne faut pas déclarer le bien en dessous 
 La déclaration de succession se dépose dans les six mois du décès lorsqu'il survient en France métropolitaine : c'est le délai de l'article 641 du code général des impôts, et les droits se paient en principe au moment du dépôt. Quand la succession est surtout composée d'un appartement, les héritiers n'ont pas toujours les liquidités, et c'est ce qui déclenche beaucoup de ventes.
 
 Cette contrainte est réelle, mais elle ne doit pas dicter un prix bradé. Un bien parisien correctement positionné trouve son acheteur dans des délais compatibles avec l'échéance fiscale, surtout si la vente est lancée tôt. Et l'article 1717 du code général des impôts permet, sous conditions et avec des garanties, un paiement fractionné ou différé des droits : c'est une demande que le notaire formule avec la déclaration, et qui retire à la vente son caractère d'urgence absolue. Vendre vite et vendre dans la précipitation ne sont pas la même chose.
+
+## Vendre en l'état ou après travaux
+
+Un appartement de famille est souvent resté dans son état d'origine. Les héritiers se demandent alors s'il faut rénover avant de vendre. Dans la plupart des cas, non : une rénovation avance de l'argent que la succession n'a pas encore, retarde la vente et impose des choix que l'acheteur aurait faits autrement.
+
+Un exemple dans le 9e arrondissement. Rue Turgot, un quatre-pièces de 89 m², au quatrième étage sans ascenseur et à rénover, s'est vendu 900 000 € en mandat exclusif, soit environ 10 110 € le m². Ce qui a compté était déjà là : le parquet, les moulures, les cheminées, la double exposition et trois chambres possibles sans gros œuvre. Ce cas illustre la vente d'un bien à rénover ; chaque succession garde ses propres contraintes.
+
+En pratique, on vide, on nettoie, on fait reprendre une moulure ou une fenêtre qui ferme mal, puis on chiffre les gros travaux sur devis. L'acheteur négocie alors sur un montant réel. L'article [vendre un appartement de famille](/panorama/vendre-appartement-de-famille-succession) détaille ce tri, pièce par pièce.
 
 ## Ce que l'agence fait dans cette situation
 

@@ -10,6 +10,9 @@ import TableauPrix from '../../components/TableauPrix.astro';
 import PrixParTaille from '../../components/PrixParTaille.astro';
 import Faq from '../../components/Faq.astro';
 import Avis from '../../components/Avis.astro';
+import VentesCoeur from '../../components/VentesCoeur.astro';
+import { questionCoeur, ventesCoeur } from '../../lib/ventes-coeur';
+import { EXEMPLE_TURGOT } from '../../data/exemples-ventes';
 import { avisCommentés, agrégatAvis, preuveAvis, trierAvis } from '../../lib/avis';
 import { secteurs, fourchetteSecteur, type Secteur } from '../../data/secteurs';
 import { estimationsQuartiers } from '../../data/estimations-quartiers';
@@ -43,6 +46,9 @@ const rang = (slug: string) => (PRIORITE.includes(slug) ? PRIORITE.indexOf(slug)
 const pagesQuartiers = estimationsQuartiers.filter((q) => q.secteur === secteur.slug).sort((a, b) => rang(a.slug) - rang(b.slug));
 const autresSecteurs = secteurs.filter((s) => s.slug !== secteur.slug);
 
+/* Les ventes de la gamme familiale, 9e et 18e seulement. */
+const dansArrondissement = `dans le ${secteur.nom.replace('Paris ', '')}`;
+const coeur = ventesCoeur({ codePostal: secteur.arrondissement });
 /* Prix selon la taille : la question que posent les vendeurs, et les assistants pour eux. */
 const typologies = chiffres?.typologies ?? [];
 const taille = (pieces: number) => typologies.find((t) => t.pieces === pieces);
@@ -104,7 +110,7 @@ const faqSaison = saisonActive
       reponse: "En janvier, avant les vacances d'hiver : à Paris, elles vont du 6 au 22 février 2027. L'estimation de janvier laisse février pour réunir les diagnostics et les documents de copropriété, préparer l'appartement et ses photos, puis le mettre en vente début mars, au moment où les familles cherchent pour la rentrée de septembre. L'avis de valeur écrit est remis sous 24 heures après la visite.",
     }]
   : [];
-const faq = [...faqSaison, ...faqTailles, ...faqQuartiers, ...faqRues, ...secteur.faq];
+const faq = [...faqSaison, ...faqTailles, ...questionCoeur(coeur, dansArrondissement), ...faqQuartiers, ...faqRues, ...secteur.faq];
 /* Titre de recherche : le prix médian, arrondi à la dizaine, quand la donnée existe. */
 const titrePage = secteur.titrePrix && chiffres
   ? `Estimation immobilière ${secteur.nom.replace(/e$/, '')} : ${prix(Math.round(chiffres.mediane / 10) * 10)}/m² | Trudaines`
@@ -242,6 +248,16 @@ const donnees = [
     titre={`Prix d'un appartement selon sa taille dans le ${secteur.nom.replace('Paris ', '')}`}
     source={`Toutes les ventes d'appartements de l'arrondissement, par nombre de pièces.`}
   />
+
+  {coeur && (
+    <VentesCoeur
+      ventes={coeur}
+      ou={dansArrondissement}
+      cible={`#estimation-${secteur.slug}`}
+      evtEstimer={evt('estimation', 'coeur', secteur.slug)}
+      exemple={secteur.slug === 'paris-9' ? EXEMPLE_TURGOT : undefined}
+    />
+  )}
 
   <Faq questions={faq} titre={`Questions des vendeurs du ${secteur.nom.replace('Paris ', '')}`} />
 

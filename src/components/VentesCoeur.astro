@@ -1,0 +1,65 @@
+---
+import type { VentesCoeur } from '../lib/ventes-coeur';
+import { periode } from '../lib/rues';
+import { prix, nombre } from '../lib/format';
+
+/**
+ * Ventes signées de 500 000 à 1 500 000 € : ce que se vendent les appartements familiaux du
+ * secteur, par tranche de prix puis par rue. Chiffres : src/lib/ventes-coeur.ts.
+ */
+interface Props {
+  ventes: VentesCoeur;
+  /** « à Montmartre », « dans le 9e » */
+  ou: string;
+  /** Ancre du formulaire de la page. */
+  cible: string;
+  evtEstimer: string;
+  /** Vente de l'agence racontée en une phrase, quand elle existe dans le secteur. */
+  exemple?: string;
+  /** Version courte, sans tableaux : elle renvoie à la page d'estimation qui les porte. */
+  detail?: { href: string; libelle: string };
+}
+const { ventes, ou, cible, evtEstimer, exemple, detail } = Astro.props;
+const entetes = ['Ventes', 'Surface médiane', 'Prix au m²'];
+---
+<section class="section filet" aria-labelledby="ventes-familiales">
+  <div class="conteneur">
+    <h2 id="ventes-familiales" class="titre-2">Appartements vendus de 500 000 à 1 500 000 € {ou}</h2>
+    <p class="mt-4 max-w-3xl">
+      {nombre(ventes.total.ventes)} ventes signées de {periode}. La vente médiane de cette gamme est un {nombre(ventes.total.surface)} m² à {prix(ventes.total.prix)}, et la moitié des ventes se situe entre {prix(ventes.q1)} et {prix(ventes.q3)} le m².
+      Un appartement familial se compare à ces ventes-là, pas à une médiane générale où les studios et les deux pièces pèsent le plus.
+    </p>
+    {!detail && <div class="mt-10 grid gap-12 lg:grid-cols-2">
+      {[{ titre: 'Prix de vente', lignes: ventes.tranches.map((t) => ({ ...t, nom: t.libelle, href: '' })) },
+        { titre: 'Rue', lignes: ventes.voies.map((v) => ({ ...v, href: `/prix-immobilier/${v.slug}` })) }].filter((t) => t.lignes.length > 0).map((t) => (
+        <table class="w-full self-start text-left text-sm">
+          <thead>
+            <tr class="border-b border-[color:var(--color-encre)]">
+              <th class="py-3 font-normal">{t.titre}</th>
+              {entetes.map((e) => <th class="py-3 pl-3 text-right font-normal">{e}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {t.lignes.map((l) => (
+              <tr class="border-b border-[color:var(--color-trait)]">
+                <td class="py-3">{l.href ? <a href={l.href}>{l.nom}</a> : l.nom}</td>
+                <td class="whitespace-nowrap py-3 pl-3 text-right">{nombre(l.ventes)}</td>
+                <td class="whitespace-nowrap py-3 pl-3 text-right">{nombre(l.surface)} m²</td>
+                <td class="whitespace-nowrap py-3 pl-3 text-right">{prix(l.m2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
+    </div>}
+    <p class="mt-4 text-xs text-[color:var(--color-ardoise)]">
+      Source : demandes de valeurs foncières (DGFiP), appartements vendus seuls.{!detail && ' Une rue est citée à partir de huit ventes dans cette gamme.'} La base n'indique ni l'étage, ni l'état, ni la vue.
+    </p>
+    {exemple && <p class="mt-8 max-w-3xl border-l-2 border-[color:var(--color-or)] pl-4">{exemple}</p>}
+    <p class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+      <a href={cible} class="bouton" data-evt={evtEstimer}>Estimer mon appartement</a>
+      {detail && <a href={detail.href} class="lien-souligne">{detail.libelle}</a>}
+      <a href="/mandat-exclusif" class="lien-souligne">Ce que nous nous engageons à faire en mandat exclusif</a>
+    </p>
+  </div>
+</section>
