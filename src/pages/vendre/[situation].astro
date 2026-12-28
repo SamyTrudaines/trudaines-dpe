@@ -26,18 +26,11 @@ const donnees = [
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: d.question,
-        acceptedAnswer: { '@type': 'Answer', text: d.chapo },
-      },
-      ...d.faq.map((q) => ({
-        '@type': 'Question',
-        name: q.question,
-        acceptedAnswer: { '@type': 'Answer', text: q.reponse },
-      })),
-    ],
+    mainEntity: d.faq.map((q) => ({
+      '@type': 'Question',
+      name: q.question,
+      acceptedAnswer: { '@type': 'Answer', text: q.reponse },
+    })),
   },
   {
     '@context': 'https://schema.org',
@@ -109,6 +102,10 @@ const donnees = [
           Écrit, remis après visite sous 24 heures, sans frais si vous vendez dans les trois mois, sans engagement. C'est le document qui met
           d'accord des héritiers, des époux ou des indivisaires : un chiffre argumenté, opposable, que chacun
           peut lire.
+        </p>
+        <p class="mt-6">
+          Si vous nous confiez ensuite la vente, <a href="/mandat-exclusif" class="lien-souligne">notre mandat exclusif et ses contreparties écrites</a> fixent
+          la suite : un seul interlocuteur, un compte rendu après chaque visite et un rendez-vous chiffré en semaine 5.
         </p>
       </div>
       <FormulaireEstimation identifiant={`estimation-${situation.id}`} />

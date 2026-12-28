@@ -8,6 +8,7 @@ import { avisCommentés, agrégatAvis } from '../lib/avis';
 import { site } from '../data/site';
 import donneesRues from '../data/rues.json';
 import { nombre } from '../lib/format';
+import { bareme, honorairesTTC, pourcent } from '../lib/bareme';
 import { phraseHonoraires } from '../lib/agence';
 
 // Le total suit le fichier des voies : il se recalcule à chaque mise à jour
@@ -86,34 +87,47 @@ const contreparties = [
   },
 ];
 
-const formes = [
+/* Exemple calculé sur le barème de site.ts, jamais recopié. */
+const prixExemple = 900000;
+const enEuros = (valeur: number) => `${nombre(Math.round(valeur)).replace(/\s/g, '\u00a0')}\u00a0€`;
+const honorairesExclusif = honorairesTTC(prixExemple, bareme.venteExclusif) ?? 0;
+const honorairesSimple = honorairesTTC(prixExemple, bareme.venteSimple) ?? 0;
+const tauxMaximum = (t: typeof bareme.venteExclusif) =>
+  `${pourcent(t[0].taux ?? 0)} TTC du prix de vente jusqu'à ${enEuros(t[0].plafond ?? 0)}, ${pourcent(t[1].taux ?? 0)} au-delà.`;
+
+const comparatif = [
+  { critere: 'Honoraires maximum chez Trudaines', exclusif: tauxMaximum(bareme.venteExclusif), simple: tauxMaximum(bareme.venteSimple) },
   {
-    nom: 'Mandat simple',
-    apporte: 'Vous gardez toutes les portes ouvertes et pouvez vendre vous même.',
-    coute: "Aucun intermédiaire n'investit vraiment, et le bien apparaît à plusieurs prix.",
+    critere: `Exemple : une vente à ${enEuros(prixExemple)}`,
+    exclusif: `${enEuros(honorairesExclusif)} TTC au maximum.`,
+    simple: `${enEuros(honorairesSimple)} TTC au maximum, soit ${enEuros(honorairesSimple - honorairesExclusif)} de plus.`,
   },
+  { critere: "Nombre d'agences", exclusif: 'Une seule, qui répond du résultat.', simple: 'Autant que vous voulez.' },
+  { critere: 'Prix affiché', exclusif: 'Un seul prix, une seule présentation.', simple: 'Plusieurs annonces possibles, parfois à des prix différents.' },
+  { critere: 'Vendre par vous-même', exclusif: 'À régler par écrit avant de signer, surtout si vous avez déjà un acheteur possible.', simple: 'Oui, vous gardez cette liberté.' },
+  { critere: 'Suivi', exclusif: 'Compte rendu écrit après chaque visite et rendez-vous chiffré en semaine 5, inscrits au mandat.', simple: "Variable : il dépend de ce que chaque agence accepte d'écrire." },
   {
-    nom: 'Mandat exclusif',
-    apporte: 'Un engagement écrit, un interlocuteur, un dossier complet.',
-    coute: "Une durée d'irrévocabilité de trois mois à assumer.",
-  },
-  {
-    nom: 'Vente confidentielle',
-    apporte: 'Aucune diffusion, aucun panneau, présentation aux seuls acheteurs qualifiés.',
-    coute: 'Un délai souvent nettement plus long, à accepter dès le départ.',
+    critere: 'Sortie',
+    exclusif: "Passé trois mois à compter de la signature, à tout moment, par lettre recommandée avec avis de réception, quinze jours à l'avance.",
+    simple: 'Variable : lisez la durée et le préavis du mandat. S\'il contient une clause pénale, la règle des trois mois est la même.',
   },
 ];
 
 const faq = [
   {
-    question: 'Peut on sortir d’un mandat exclusif ?',
+    question: 'Mandat exclusif ou mandat simple : lequel choisir ?',
     reponse:
-      "Oui. Le décret du 20 juillet 1972, pris pour l'application de la loi Hoguet, prévoit qu'un mandat à durée déterminée comportant une clause d'exclusivité ou une clause pénale peut être dénoncé à tout moment passé un délai de trois mois à compter de sa signature, par lettre recommandée avec demande d'avis de réception ou par courrier électronique. La dénonciation prend effet quinze jours après sa réception. Aucun agence ne peut vous enfermer au-delà.",
+      "L'exclusif convient si vous voulez un seul prix affiché, un dossier préparé et un interlocuteur qui rend compte par écrit. Le simple convient si vous voulez continuer à chercher un acheteur vous-même ou garder plusieurs agences. Chez Trudaines, agence immobilière indépendante et premium, le maximum est d'un point plus bas en exclusif. Aucun des deux mandats ne garantit un prix.",
+  },
+  {
+    question: 'Peut-on sortir d’un mandat exclusif ?',
+    reponse:
+      "Oui. Le décret du 20 juillet 1972, pris pour l'application de la loi Hoguet, prévoit qu'un mandat à durée déterminée comportant une clause d'exclusivité ou une clause pénale peut être dénoncé à tout moment passé un délai de trois mois à compter de sa signature, par lettre recommandée avec demande d'avis de réception, en prévenant quinze jours à l'avance. Aucune agence ne peut vous enfermer au-delà.",
   },
   {
     question: 'Combien de temps dure le mandat ?',
     reponse:
-      "Un mandat de vente est écrit, numéroté, inscrit sur un registre des mandats, et sa durée y est indiquée. Chez Trudaines, la durée proposée est de trois mois d'irrévocabilité puis une reconduction que vous pouvez interrompre à quinze jours. Un mandat sans date de fin n'existe pas légalement.",
+      "Un mandat de vente est écrit, numéroté, inscrit sur un registre des mandats, et sa durée y est indiquée. Chez Trudaines, la durée proposée comporte trois mois d'irrévocabilité ; passé ce délai, vous pouvez y mettre fin à tout moment en prévenant quinze jours à l'avance. Un mandat sans date de fin n'existe pas légalement.",
   },
   {
     question: 'Qui paie les honoraires ?',
@@ -123,10 +137,10 @@ const faq = [
   {
     question: 'Et si je trouve moi-même mon acheteur ?',
     reponse:
-      "Dites le avant de signer. C'est un cas fréquent, il se traite par une clause écrite, pas par un malentendu trois mois plus tard. Une clause aux termes de laquelle une commission serait due même si l'opération est conclue sans nos soins ne s'applique que si elle est expressément stipulée dans le mandat remis au vendeur.",
+      "Dites-le avant de signer. C'est un cas fréquent, il se traite par une clause écrite, pas par un malentendu trois mois plus tard. Une clause aux termes de laquelle une commission serait due même si l'opération est conclue sans nos soins ne s'applique que si elle est expressément stipulée dans le mandat remis au vendeur.",
   },
   {
-    question: 'L’exclusivité fait elle vendre plus cher ?',
+    question: 'L’exclusivité fait-elle vendre plus cher ?',
     reponse:
       "Elle ne garantit aucun prix, et personne de sérieux ne le promettra. Ce qu'elle change est mesurable : un seul prix affiché, un dossier préparé avant la première visite, des acheteurs vérifiés, et une décision de correction prise sur des chiffres en semaine 5 plutôt que sur une impression au troisième mois.",
   },
@@ -134,7 +148,7 @@ const faq = [
 
 /* Dates de l'article, affichées sous le chapô et reprises dans le balisage. */
 const publication = '2026-10-03';
-const miseAJour = '2026-12-03';
+const miseAJour = '2026-12-28';
 
 const donnees = [
   {
@@ -168,7 +182,7 @@ const donnees = [
 ];
 ---
 <Layout
-  titre="Le mandat exclusif | Trudaines, agence immobilière Paris 9e"
+  titre="Mandat exclusif ou simple : que choisir ? | Trudaines"
   description="Ce que l'exclusivité change pour un vendeur parisien, ce que l'agence s'engage à faire en échange, et ce que la loi prévoit pour en sortir."
   filAriane={[{ nom: 'Le mandat exclusif' }]}
   donnees={donnees}
@@ -191,7 +205,7 @@ const donnees = [
         Trudaines, et ce que la loi prévoit si vous voulez en sortir.
       </p>
       <p class="mt-6 text-sm text-[color:var(--color-ardoise)]">
-        Par <a href="/samy-santamarina">Samy Santamarina</a>. Publié le <time datetime={publication}>3 octobre 2026</time>, mis à jour le <time datetime={miseAJour}>3 décembre 2026</time>.
+        Par <a href="/samy-santamarina">Samy Santamarina</a>. Publié le <time datetime={publication}>3 octobre 2026</time>, mis à jour le <time datetime={miseAJour}>28 décembre 2026</time>.
       </p>
     </div>
   </section>
@@ -267,23 +281,50 @@ const donnees = [
   </section>
 
   <section class="section filet" aria-labelledby="formes">
-    <div class="conteneur max-w-3xl">
-      <h2 id="formes" class="titre-2">Les trois formes, sans plaidoyer</h2>
-      <p class="mt-6 text-[color:var(--color-ardoise)]">
-        Les trois se défendent, pour des situations différentes. Une agence qui ne vous présente que
-        l'exclusivité vous vend son confort, pas votre intérêt.
+    <div class="conteneur max-w-4xl">
+      <h2 id="formes" class="titre-2">Mandat exclusif ou mandat simple : lequel choisir ?</h2>
+      <ul class="mt-6 space-y-3">
+        <li>Si vous voulez un seul prix affiché, un dossier préparé et un interlocuteur qui rend des comptes par écrit, choisissez l'exclusif.</li>
+        <li>Si vous voulez continuer à chercher un acheteur vous-même, ou garder plusieurs agences, choisissez le simple.</li>
+        <li>Si la discrétion passe avant le délai, demandez une vente confidentielle.</li>
+      </ul>
+      <div class="mt-10 overflow-x-auto">
+        <table class="w-full min-w-[36rem] border-collapse text-left">
+          <caption class="sr-only">Mandat exclusif et mandat simple comparés, critère par critère</caption>
+          <thead>
+            <tr class="border-b border-[color:var(--color-encre)]">
+              <th scope="col" class="py-3 pr-6 font-semibold">Critère</th>
+              <th scope="col" class="py-3 pr-6 font-semibold">Mandat exclusif</th>
+              <th scope="col" class="py-3 font-semibold">Mandat simple</th>
+            </tr>
+          </thead>
+          <tbody>
+            {comparatif.map((l) => (
+              <tr class="border-b border-[color:var(--color-trait)] align-top">
+                <th scope="row" class="py-3 pr-6 font-normal">{l.critere}</th>
+                <td class="py-3 pr-6">{l.exclusif}</td>
+                <td class="py-3">{l.simple}</td>
+              </tr>
+            ))}
+            <tr class="border-b border-[color:var(--color-trait)] align-top">
+              <th scope="row" class="py-3 pr-6 font-normal">Délai et prix obtenus</th>
+              <td class="py-3" colspan="2">Variables dans les deux cas : ils dépendent du prix de départ, de l'étage, de l'état du bien et du moment. Nous n'avons pas de mesure qui sépare les deux mandats, et nous ne promettons aucun prix.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">
+        Honoraires à la charge du vendeur, dus seulement si la vente se fait. <a href="/honoraires" class="lien-souligne">Le barème complet</a>.
       </p>
-      <dl class="mt-12 divide-y divide-[color:var(--color-trait)] border-y border-[color:var(--color-trait)]">
-        {formes.map((f) => (
-          <div class="grid gap-4 py-8 sm:grid-cols-[180px_1fr]">
-            <dt class="titre-3">{f.nom}</dt>
-            <dd>
-              <p class="text-[color:var(--color-ardoise)]">{f.apporte}</p>
-              <p class="mt-2 text-sm text-[color:var(--color-ardoise)]">Ce qu'elle coûte : {f.coute}</p>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <h3 class="titre-3 mt-12">Quand le mandat simple est le meilleur choix</h3>
+      <ul class="mt-4 space-y-3 text-[color:var(--color-ardoise)]">
+        <li>Un voisin, un locataire ou un proche est déjà intéressé, et vous voulez traiter avec lui sans clause particulière.</li>
+        <li>Vous avez le temps de coordonner plusieurs agences et de leur imposer le même prix.</li>
+        <li>Aucune agence ne vous a remis de prix argumenté par écrit : attendez de l'avoir avant de donner une exclusivité.</li>
+      </ul>
+      <h3 class="titre-3 mt-12">La vente confidentielle, troisième voie</h3>
+      <p class="mt-4 text-[color:var(--color-ardoise)]">Aucune annonce, aucun panneau : le bien est présenté aux seuls acheteurs qualifiés. En contrepartie, le délai est souvent nettement plus long.</p>
+      <p class="mt-8"><a href="#estimation-mandat-exclusif" class="bouton">Demander mon avis de valeur écrit</a></p>
     </div>
   </section>
 

@@ -143,8 +143,9 @@ const donnees = [
 
     <div class="conteneur">
       <p data-vide hidden class="mt-10 border-t border-[color:var(--color-trait)] pt-6 text-[color:var(--color-ardoise)]">
-        Aucune rue mesurée ne porte ce nom. Une voie n'est publiée qu'à partir de {ventesMinimum} ventes : la vôtre
-        n'a peut-être pas assez de ventes sur la période pour qu'une médiane ait un sens.
+        Nous ne publions pas de prix pour cette rue : il faut au moins {ventesMinimum} ventes sur la période.
+        Votre appartement peut quand même être estimé, sur place.{' '}
+        <a href="/estimation" class="lien-souligne" data-evt={evt('prix_rues', 'estimer')}>Demander un avis de valeur écrit</a>.
       </p>
     </div>
   </div>

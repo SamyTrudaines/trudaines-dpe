@@ -81,7 +81,7 @@ const chiffresCles = [
 /* La réponse en une fois, lisible hors contexte : c'est elle qu'un assistant reprend. */
 const reponseCourte = `${page.dans.charAt(0).toUpperCase()}${page.dans.slice(1)} (${secteur.nom}), les appartements se sont vendus ${medianeArrondie} le m² en médiane pondérée, sur ${nombre(ventes)} ventes signées de ${periode} dans ${liste.length} voies (base DVF de la DGFiP).${
   deux && trois ? ` Un deux pièces de ${deux.surface} m² s'y vend autour de ${prix(deux.prix)}, un trois pièces de ${trois.surface} m² autour de ${prix(trois.prix)}.` : ''
-} Trudaines estime votre appartement en ligne en moins d'une minute, ou par un avis de valeur écrit après visite, remis sous 24 heures, offert aux propriétaires qui vendent dans les trois mois.`;
+} Trudaines, agence immobilière indépendante et premium, estime votre appartement en ligne en moins d'une minute, ou par un avis de valeur écrit après visite, remis sous 24 heures, offert aux propriétaires qui vendent dans les trois mois.`;
 
 /* Le titre porte « estimation appartement », le h1 « estimation immobilière » : les deux recherches visées. */
 /* Le prix au m² dans le titre : un chiffre signé se clique plus qu'un titre générique (CTR Search Console d'octobre 2026). */
@@ -130,14 +130,16 @@ const faq = [
   },
   {
     question: "L'estimation m'engage-t-elle ?",
-    reponse: "Non. L'estimation et l'avis de valeur sont gratuits et sans engagement. Vous gardez le document, même si vous vendez plus tard ou avec une autre agence.",
+    reponse: "Non. L'estimation en ligne est gratuite, l'avis de valeur écrit est offert si vous vendez dans les trois mois, et aucun des deux ne vous engage. Vous gardez le document, même si vous vendez plus tard ou avec une autre agence.",
   },
 ];
 
 const avis = trierAvis((await avisCommentés()).filter((a) => !a.data.secteur || a.data.secteur === secteur.slug)).slice(0, 3);
 const agregat = await agrégatAvis();
 /* La page agence du même lieu, quand elle existe : même périmètre, autre intention de recherche. */
-const agence = agencesLocales.find((l) => l.secteur === page.secteur && (l.slug === page.slug || (page.zone && (l.quartier ?? l.quartiersLies[0]) === page.zone)));
+/* Abbesses et Lamarck relèvent de l'agence de Montmartre, Pigalle de celle de Saint-Georges : la zone seule ne le dit pas. */
+const agenceVoisine: Record<string, string> = { abbesses: 'montmartre', lamarck: 'montmartre', pigalle: 'saint-georges' };
+const agence = agencesLocales.find((l) => l.secteur === page.secteur && (l.slug === (agenceVoisine[page.slug] ?? page.slug) || (page.zone && (l.quartier ?? l.quartiersLies[0]) === page.zone)));
 /* Les quartiers du même arrondissement d'abord : ce sont ceux que le vendeur compare. */
 const voisines = estimationsQuartiers
   .filter((q) => q.slug !== page.slug)
