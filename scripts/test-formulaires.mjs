@@ -36,12 +36,15 @@ function requete(donnees, { json = true } = {}) {
 
 const recent = () => String(Date.now() - 20000);
 
+/** Ce que la garde du site (functions/_middleware.js) pose quand le contrôle anti-robot est passé. */
+const HUMAIN = { humain: true };
+
 const cas = [
   ['estimation', '../functions/api/estimation.js', { adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '3', etages: '7', ascenseur: 'Oui', exterieur: 'Balcon', surfaceExterieure: '6', proprietaire: 'Oui', usage: 'Résidence principale', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', accordRappel: 'oui', consentement: 'oui', secteur: 'paris-9', horodatage: recent() }, 3],
   ['estimation maison, sans étage', '../functions/api/estimation.js', { adresse: '8 villa des Lilas, 75019 Paris', type: 'Maison', surface: '140', terrain: '320', pieces: '6 et plus', chambres: '4', sallesDeBain: '2', etat: 'Rénové', horizon: 'Plus tard', prenom: 'Luc', nom: 'Bernard', email: 'luc@example.com', telephone: '0601020304', accordRappel: 'oui', horodatage: recent() }, 3],
   ['rappel', '../functions/api/rappel.js', { prenom: 'Odile', telephone: '06 01 02 03 04', moment: 'Le matin', adresse: '8 rue Lepic, 75018 Paris', consentement: 'oui', secteur: 'paris-18', horodatage: recent() }, 3],
-  ['visite', '../functions/api/visite.js', { prenom: 'Paul', nom: 'Durand', email: 'paul@example.com', telephone: '0601020304', creneaux: 'Samedi matin', reference: 'EXEMPLE-01', bien: 'Trois pièces', horodatage: recent() }, 4],
-  ['fiche-bien', '../functions/api/fiche-bien.js', { email: 'paul@example.com', telephone: '0601020304', reference: 'EXEMPLE-01', bien: 'Trois pièces', horodatage: recent() }, 4],
+  ['visite', '../functions/api/visite.js', { prenom: 'Paul', nom: 'Durand', email: 'paul@example.com', telephone: '0601020304', creneaux: 'Samedi matin', reference: 'T-2640', bien: 'Trois pièces', horodatage: recent() }, 4],
+  ['fiche-bien', '../functions/api/fiche-bien.js', { email: 'paul@example.com', telephone: '0601020304', reference: 'T-2640', bien: 'Trois pièces', horodatage: recent() }, 4],
   ['guide', '../functions/api/guide.js', { email: 'paul@example.com', telephone: '0601020304', guide: 'guide-prix-2026-9e-nord', titreGuide: 'Guide des prix 2026', horodatage: recent() }, 6],
   ['alerte', '../functions/api/alerte.js', { prenom: 'Léa', email: 'lea@example.com', secteur: 'Paris 9e', pieces: '3', budget: '800000', surface: '60', consentement: 'oui', horodatage: recent() }, 4],
   ['alerte express', '../functions/api/alerte.js', { email: 'leo@example.com', secteur: 'Paris 18e', budget: '650000', consentement: 'oui', formule: 'express', origine: 'Accueil', horodatage: recent() }, 4],
@@ -59,7 +62,7 @@ let echecs = 0;
 for (const [nom, chemin, donnees, listeAttendue] of cas) {
   appels.length = 0;
   const module = await import(new URL(chemin, import.meta.url).href);
-  const reponse = await module.onRequestPost({ request: requete(donnees), env });
+  const reponse = await module.onRequestPost({ data: HUMAIN, request: requete(donnees), env });
   const corps = await reponse.clone().json().catch(() => ({}));
   const listes = appels.filter((a) => a.url.endsWith('/contacts')).flatMap((a) => a.corps.listIds || []);
   const emails = appels.filter((a) => a.url.endsWith('/smtp/email')).length;
@@ -78,7 +81,7 @@ for (const [nom, chemin, donnees] of [
 ]) {
   appels.length = 0;
   const module = await import(new URL(chemin, import.meta.url).href);
-  await module.onRequestPost({ request: requete(donnees), env });
+  await module.onRequestPost({ data: HUMAIN, request: requete(donnees), env });
   const sms = appels.filter((a) => a.url.endsWith('/transactionalSMS/send'));
   const ok = sms.length === 1 && sms[0].corps.recipient === '33620465912' && sms[0].corps.sender.length <= 11 && sms[0].corps.type === 'transactional';
   if (!ok) echecs++;
@@ -96,7 +99,7 @@ for (const [nom, chemin, donnees] of [
   };
   const fonction = await import(new URL('../functions/api/estimation.js', import.meta.url).href);
   appels.length = 0;
-  const r = await fonction.onRequestPost({ request: requete(contact), env });
+  const r = await fonction.onRequestPost({ data: HUMAIN, request: requete(contact), env });
   const courriels = appels.filter((a) => a.url.endsWith('/smtp/email'));
   const sms = appels.filter((a) => a.url.endsWith('/transactionalSMS/send'));
   const ok = r.status === 200 && courriels.length === 1 && courriels[0].corps.to?.[0]?.email === env.NOTIFICATION_EMAIL
@@ -108,7 +111,7 @@ for (const [nom, chemin, donnees] of [
 
   appels.length = 0;
   const { telephone, ...sansTelephone } = contact;
-  const refus = await fonction.onRequestPost({ request: requete(sansTelephone), env });
+  const refus = await fonction.onRequestPost({ data: HUMAIN, request: requete(sansTelephone), env });
   const okRefus = refus.status === 400 && appels.length === 0;
   if (!okRefus) echecs++;
   console.log(`${okRefus ? 'OK   ' : 'ÉCHEC'} estimation, coordonnées sans téléphone : statut ${refus.status}, ${appels.length} appel(s) Brevo`);
@@ -116,7 +119,7 @@ for (const [nom, chemin, donnees] of [
   /* Email facultatif quand le téléphone est donné (choix de Samy du 26 novembre 2026). */
   appels.length = 0;
   const { email, ...sansEmailContact } = contact;
-  const sansMail = await fonction.onRequestPost({ request: requete(sansEmailContact), env });
+  const sansMail = await fonction.onRequestPost({ data: HUMAIN, request: requete(sansEmailContact), env });
   const smsSansMail = appels.filter((a) => a.url.endsWith('/transactionalSMS/send')).length;
   const okSansMail = sansMail.status === 200 && smsSansMail === 1 && appels.filter((a) => a.url.endsWith('/smtp/email')).length === 1;
   if (!okSansMail) echecs++;
@@ -126,35 +129,35 @@ for (const [nom, chemin, donnees] of [
 /* Rappel sans email : la demande passe, le contact Brevo est créé par son numéro. */
 appels.length = 0;
 const rappel = await import(new URL('../functions/api/rappel.js', import.meta.url).href);
-const sansEmail = await rappel.onRequestPost({ request: requete({ prenom: 'Odile', telephone: '0601020304', consentement: 'oui', horodatage: recent() }), env });
+const sansEmail = await rappel.onRequestPost({ data: HUMAIN, request: requete({ prenom: 'Odile', telephone: '0601020304', consentement: 'oui', horodatage: recent() }), env });
 const contactSms = appels.find((a) => a.url.endsWith('/contacts'));
 {
   const ok = sansEmail.status === 200 && contactSms && !contactSms.corps.email && contactSms.corps.attributes.SMS === '+33601020304';
   if (!ok) echecs++;
   console.log(`${ok ? 'OK   ' : 'ÉCHEC'} rappel sans email : contact Brevo par le téléphone`);
 }
-const rappelSansCase = await rappel.onRequestPost({ request: requete({ prenom: 'Odile', telephone: '0601020304', horodatage: recent() }), env });
+const rappelSansCase = await rappel.onRequestPost({ data: HUMAIN, request: requete({ prenom: 'Odile', telephone: '0601020304', horodatage: recent() }), env });
 if (rappelSansCase.status !== 200) echecs++;
 console.log(`${rappelSansCase.status === 200 ? 'OK   ' : 'ÉCHEC'} rappel sans case à cocher : demande acceptée · statut ${rappelSansCase.status}`);
 
 const contactModule = await import(new URL('../functions/api/contact.js', import.meta.url).href);
 appels.length = 0;
-const robot = await contactModule.onRequestPost({ request: requete({ prenom: 'CharlestotNZ', nom: 'Charlestot', email: 'bot@example.com', sujet: 'Acheter', message: 'x', consentement: 'oui', horodatage: recent() }), env });
+const robot = await contactModule.onRequestPost({ data: HUMAIN, request: requete({ prenom: 'CharlestotNZ', nom: 'Charlestot', email: 'bot@example.com', sujet: 'Acheter', message: 'x', consentement: 'oui', horodatage: recent() }), env });
 const robotIgnore = robot.status === 200 && !appels.some((a) => a.url.endsWith('/contacts'));
 if (!robotIgnore) echecs++;
 console.log(`${robotIgnore ? 'OK   ' : 'ÉCHEC'} contact : robot « CharlestotNZ Charlestot » ignoré, rien dans Brevo`);
 appels.length = 0;
-const robot2 = await contactModule.onRequestPost({ request: requete({ prenom: 'DanieltedGM', nom: 'Robertted', email: 'bot@example.com', telephone: '87868869324', sujet: 'Acheter', message: 'Xin chào, tôi muốn biết giá của bạn.', consentement: 'oui', horodatage: recent() }), env });
+const robot2 = await contactModule.onRequestPost({ data: HUMAIN, request: requete({ prenom: 'DanieltedGM', nom: 'Robertted', email: 'bot@example.com', telephone: '87868869324', sujet: 'Acheter', message: 'Xin chào, tôi muốn biết giá của bạn.', consentement: 'oui', horodatage: recent() }), env });
 const robot2Ignore = robot2.status === 200 && appels.length === 0;
 if (!robot2Ignore) echecs++;
 console.log(`${robot2Ignore ? 'OK   ' : 'ÉCHEC'} contact : robot « DanieltedGM Robertted » ignoré, ni email ni Brevo`);
 appels.length = 0;
-const prenomCompose = await contactModule.onRequestPost({ request: requete({ prenom: 'Jean-Marie', nom: 'Dupont', email: 'jm@example.com', telephone: '0601020304', sujet: 'Acheter', message: 'Bonjour', consentement: 'oui', horodatage: recent() }), env });
+const prenomCompose = await contactModule.onRequestPost({ data: HUMAIN, request: requete({ prenom: 'Jean-Marie', nom: 'Dupont', email: 'jm@example.com', telephone: '0601020304', sujet: 'Acheter', message: 'Bonjour', consentement: 'oui', horodatage: recent() }), env });
 const prenomComposeOk = prenomCompose.status === 200 && appels.length > 0;
 if (!prenomComposeOk) echecs++;
 console.log(`${prenomComposeOk ? 'OK   ' : 'ÉCHEC'} contact : prénom composé « Jean-Marie » bien transmis`);
 
-const rappelRefuse = await rappel.onRequestPost({ request: requete({ prenom: 'Odile', telephone: '12', consentement: 'oui', horodatage: recent() }), env });
+const rappelRefuse = await rappel.onRequestPost({ data: HUMAIN, request: requete({ prenom: 'Odile', telephone: '12', consentement: 'oui', horodatage: recent() }), env });
 if (rappelRefuse.status !== 400) echecs++;
 console.log(`${rappelRefuse.status === 400 ? 'OK   ' : 'ÉCHEC'} rappel : refus d'un numéro invalide · statut ${rappelRefuse.status}`);
 
@@ -167,7 +170,7 @@ for (const [fourchette, attendue, montant, base] of [
   ['<a href="x">gagné</a> (rue)', false],
 ]) {
   appels.length = 0;
-  await estimation.onRequestPost({ request: requete({ ...cas[0][2], fourchette }), env });
+  await estimation.onRequestPost({ data: HUMAIN, request: requete({ ...cas[0][2], fourchette }), env });
   const client = appels.filter((a) => a.url.endsWith('/smtp/email')).find((a) => a.corps.to?.[0]?.email === cas[0][2].email);
   const contenu = client ? JSON.stringify(client.corps) : '';
   const ok = attendue ? contenu.includes(montant) && contenu.includes(base) : !contenu.includes('gagné');
@@ -188,7 +191,7 @@ for (const [nom, champs, prefixe, sms, attendus, absents] of [
   ['location', { proprietaire: 'Oui', horizon: 'Mise en location' }, 'CURIOSITÉ, LOCATION ·', 1, ['300 € TTC'], ['24 heures ouvrées']],
 ]) {
   appels.length = 0;
-  await estimation.onRequestPost({ request: requete({ ...cas[0][2], ...champs }), env });
+  await estimation.onRequestPost({ data: HUMAIN, request: requete({ ...cas[0][2], ...champs }), env });
   const courriels = appels.filter((a) => a.url.endsWith('/smtp/email'));
   const agence = courriels.find((a) => a.corps.to?.[0]?.email === env.NOTIFICATION_EMAIL);
   const client = JSON.stringify(courriels.find((a) => a.corps.to?.[0]?.email === cas[0][2].email)?.corps || '');
@@ -215,23 +218,23 @@ for (const [nom, champs, prefixe, sms, attendus, absents] of [
     ['sans accord de rappel', sansAccord],
   ]) {
     appels.length = 0;
-    const r = await estimation.onRequestPost({ request: requete(donnees), env });
+    const r = await estimation.onRequestPost({ data: HUMAIN, request: requete(donnees), env });
     const ok = r.status === 400 && appels.length === 0;
     if (!ok) echecs++;
     console.log(`${ok ? 'OK   ' : 'ÉCHEC'} estimation refusée, ${nom} · statut ${r.status}, appels réseau ${appels.length}`);
   }
   appels.length = 0;
-  const etranger = await estimation.onRequestPost({ request: requete({ ...cas[0][2], telephone: '+44 20 7946 0958' }), env });
+  const etranger = await estimation.onRequestPost({ data: HUMAIN, request: requete({ ...cas[0][2], telephone: '+44 20 7946 0958' }), env });
   if (etranger.status !== 200) echecs++;
   console.log(`${etranger.status === 200 ? 'OK   ' : 'ÉCHEC'} estimation acceptée, numéro étranger · statut ${etranger.status}`);
 }
 
-const incomplete = await estimation.onRequestPost({ request: requete({ adresse: 'x' }), env });
+const incomplete = await estimation.onRequestPost({ data: HUMAIN, request: requete({ adresse: 'x' }), env });
 if (incomplete.status !== 400) echecs++;
 console.log(`${incomplete.status === 400 ? 'OK   ' : 'ÉCHEC'} refus des champs manquants · statut ${incomplete.status}`);
 
 appels.length = 0;
-const piege = await estimation.onRequestPost({ request: requete({ societe: 'robot', adresse: 'x', horodatage: recent() }), env });
+const piege = await estimation.onRequestPost({ data: HUMAIN, request: requete({ societe: 'robot', adresse: 'x', horodatage: recent() }), env });
 const piegeOk = piege.status === 200 && appels.length === 0;
 if (!piegeOk) echecs++;
 console.log(`${piegeOk ? 'OK   ' : 'ÉCHEC'} piège à robots · appels réseau ${appels.length}`);
@@ -251,13 +254,14 @@ for (const [nom, champs, ecarte] of [
   ['envoi sans JavaScript', {}, false],
 ]) {
   appels.length = 0;
-  await estimation.onRequestPost({ request: requete({ ...demandeComplete, ...champs }), env });
+  await estimation.onRequestPost({ data: HUMAIN, request: requete({ ...demandeComplete, ...champs }), env });
   const ok = ecarte ? appels.length === 0 : appels.length > 0;
   if (!ok) echecs++;
   console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${nom} · ${ecarte ? 'écarté' : 'transmis'} attendu, appels réseau ${appels.length}`);
 }
 
 const sansJs = await estimation.onRequestPost({
+  data: HUMAIN,
   request: requete({ adresse: '12 avenue Trudaine', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'c@example.com', telephone: '0601020304', accordRappel: 'oui', consentement: 'oui', horodatage: recent() }, { json: false }),
   env,
 });
@@ -282,6 +286,7 @@ const candidature = await import(new URL('../functions/api/candidature.js', impo
 
 appels.length = 0;
 const referenceHostile = await ficheBien.onRequestPost({
+  data: HUMAIN,
   request: requete({
     email: 'victime@example.com',
     telephone: '0601020304',
@@ -298,6 +303,7 @@ verifier(
 
 appels.length = 0;
 const guideHostile = await guide.onRequestPost({
+  data: HUMAIN,
   request: requete({
     email: 'victime@example.com',
     telephone: '0601020304',
@@ -314,6 +320,7 @@ verifier(
 
 appels.length = 0;
 await guide.onRequestPost({
+  data: HUMAIN,
   request: requete({
     email: 'victime@example.com',
     telephone: '0601020304',
@@ -342,6 +349,7 @@ for (const [cle, valeur] of Object.entries({
 })) formulaireCv.append(cle, valeur);
 formulaireCv.append('cv', new File(['MZ executable'], 'cv.pdf', { type: 'application/x-msdownload' }));
 const cvHostile = await candidature.onRequestPost({
+  data: HUMAIN,
   request: new Request('https://www.trudaines.com/api/candidature', {
     method: 'POST', body: formulaireCv, headers: { Accept: 'application/json' },
   }),
@@ -362,6 +370,7 @@ for (const [cle, valeur] of Object.entries({
 })) formulairePdfMenteur.append(cle, valeur);
 formulairePdfMenteur.append('cv', new File(['<html>pas un pdf</html>'], 'cv.pdf', { type: 'application/pdf' }));
 const pdfMenteur = await candidature.onRequestPost({
+  data: HUMAIN,
   request: new Request('https://www.trudaines.com/api/candidature', {
     method: 'POST', body: formulairePdfMenteur, headers: { Accept: 'application/json' },
   }),
@@ -390,6 +399,7 @@ function candidatureAvecVoix(fichier) {
 
 appels.length = 0;
 const voixMenteuse = await candidature.onRequestPost({
+  data: HUMAIN,
   request: candidatureAvecVoix(new File(['<html>pas un son</html>'], 'voix.webm', { type: 'audio/webm' })),
   env,
 });
@@ -401,6 +411,7 @@ verifier(
 
 appels.length = 0;
 const voixExecutable = await candidature.onRequestPost({
+  data: HUMAIN,
   request: candidatureAvecVoix(new File(['MZ'], 'voix.exe', { type: 'application/x-msdownload' })),
   env,
 });
@@ -413,6 +424,7 @@ verifier(
 appels.length = 0;
 const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x02, 0x03, 0x04]);
 const voixValide = await candidature.onRequestPost({
+  data: HUMAIN,
   request: candidatureAvecVoix(new File([webm], 'voix.webm', { type: 'audio/webm;codecs=opus' })),
   env,
 });
@@ -431,6 +443,7 @@ const brevo = await import(new URL('../functions/_lib/brevo.js', import.meta.url
 
 appels.length = 0;
 await guide.onRequestPost({
+  data: HUMAIN,
   request: requete({
     email: 'prospect@example.com', telephone: '0601020304',
     guide: 'guide-prix-2026-9e-nord', consentement: 'oui', horodatage: recent(),
@@ -483,6 +496,7 @@ globalThis.fetch = async (url, options = {}) => {
 };
 appels.length = 0;
 const malgrePanne = await estimation.onRequestPost({
+  data: HUMAIN,
   request: requete({ adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', accordRappel: 'oui', consentement: 'oui', horodatage: recent() }),
   env,
 });
@@ -521,7 +535,7 @@ const emailsEnvoyes = () => appels.filter((a) => a.url.endsWith('/smtp/email'));
 
 /* Chemin historique : double opt-in non configuré, la case cochée inscrit directement. */
 appels.length = 0;
-const sansDoi = await guide.onRequestPost({ request: requete(donneesGuide({ consentement: 'oui' })), env });
+const sansDoi = await guide.onRequestPost({ data: HUMAIN, request: requete(donneesGuide({ consentement: 'oui' })), env });
 const sansDoiCorps = await sansDoi.json();
 verifier(
   'sans configuration, aucune demande de confirmation et inscription directe à la liste du site',
@@ -537,7 +551,7 @@ for (const [nom, partiel] of [
   ['redirection hors https', { ...env, BREVO_DOI_MODELE: '12', BREVO_DOI_REDIRECTION: 'http://www.trudaines.com/merci-abonnement' }],
 ]) {
   appels.length = 0;
-  await guide.onRequestPost({ request: requete(donneesGuide({ consentement: 'oui' })), env: partiel });
+  await guide.onRequestPost({ data: HUMAIN, request: requete(donneesGuide({ consentement: 'oui' })), env: partiel });
   verifier(
     `double opt-in mal configuré (${nom}) : parcours historique conservé`,
     appelsConfirmation().length === 0 && appelsContacts().some((a) => a.corps.listIds.join() === '6'),
@@ -548,6 +562,7 @@ for (const [nom, partiel] of [
 /* Double opt-in configuré, case cochée : guide immédiat, confirmation demandée, liste intacte. */
 appels.length = 0;
 const avecDoi = await guide.onRequestPost({
+  data: HUMAIN,
   request: requete(donneesGuide({ consentement: 'oui', contexte: 'Quartier Martyrs Lorette' })),
   env: envDoi,
 });
@@ -587,7 +602,7 @@ verifier(
 
 /* Double opt-in configuré, case non cochée : guide seul, contact sans liste, consentement non touché. */
 appels.length = 0;
-const sansCase = await guide.onRequestPost({ request: requete(donneesGuide()), env: envDoi });
+const sansCase = await guide.onRequestPost({ data: HUMAIN, request: requete(donneesGuide()), env: envDoi });
 const sansCaseCorps = await sansCase.json();
 const contactSansListe = appelsContacts()[0];
 verifier(
@@ -615,7 +630,7 @@ verifier(
     return fetchAvant(url, options);
   };
   appels.length = 0;
-  const refus = await guide.onRequestPost({ request: requete(donneesGuide({ consentement: 'oui' })), env: envDoi });
+  const refus = await guide.onRequestPost({ data: HUMAIN, request: requete(donneesGuide({ consentement: 'oui' })), env: envDoi });
   const refusCorps = await refus.json();
   const repli = appelsContacts()[0];
   verifier(
@@ -640,7 +655,7 @@ verifier(
     return fetchAvant(url, options);
   };
   appels.length = 0;
-  const repliAttributs = await guide.onRequestPost({ request: requete(donneesGuide({ consentement: 'oui' })), env: envDoi });
+  const repliAttributs = await guide.onRequestPost({ data: HUMAIN, request: requete(donneesGuide({ consentement: 'oui' })), env: envDoi });
   const repliCorps = await repliAttributs.json();
   verifier(
     'double opt-in : trois essais, du complet aux attributs connus sans téléphone puis au seul consentement',
@@ -659,6 +674,7 @@ verifier(
 /* La page d'où part une demande d'estimation arrive dans la notification de l'agence. */
 appels.length = 0;
 await estimation.onRequestPost({
+  data: HUMAIN,
   request: requete({ adresse: '12 avenue Trudaine, 75009 Paris', type: 'Appartement', surface: '72', pieces: '3', chambres: '2', etage: '2e à 4e', ascenseur: 'Oui', horizon: 'Moins de 3 mois', prenom: 'Claire', nom: 'Martin', email: 'claire@example.com', telephone: '0601020304', accordRappel: 'oui', consentement: 'oui', origine: 'Rue des Dames, Paris 17e', quartier: 'Batignolles', horodatage: recent() }),
   env,
 });
@@ -722,54 +738,7 @@ verifier(
   `statut ${sansOrigine.status}`
 );
 
-/*
- * Turnstile, dans le garde de tout le site : un envoi sans jeton passe (navigateur qui n'a pas pu
- * charger le contrôle ; du 17 au 21 novembre 2026, toutes les demandes étaient refusées ainsi),
- * un jeton que Cloudflare juge faux est refusé, un jeton valide passe.
- */
 const gardeSite = await import(new URL('../functions/_middleware.js', import.meta.url).href);
-const envTurnstile = { TURNSTILE_SECRET: 'secret-de-test' };
-function requeteTurnstile(jeton) {
-  const fd = new FormData();
-  fd.append('prenom', 'Claire');
-  if (jeton) fd.append('cf-turnstile-response', jeton);
-  return new Request('https://www.trudaines.com/api/estimation', { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
-}
-
-fonctionAtteinte = false;
-const sansJeton = await gardeSite.onRequest({ request: requeteTurnstile(''), env: envTurnstile, next: suivant });
-verifier('Turnstile : envoi sans jeton accepté', sansJeton.status === 200 && fonctionAtteinte, `statut ${sansJeton.status}`);
-
-const fetchOriginal = globalThis.fetch;
-globalThis.fetch = async (url, options) => String(url).includes('siteverify')
-  ? new Response(JSON.stringify({ success: false }), { status: 200 })
-  : fetchOriginal(url, options);
-fonctionAtteinte = false;
-const jetonFaux = await gardeSite.onRequest({ request: requeteTurnstile('jeton-faux'), env: envTurnstile, next: suivant });
-verifier('Turnstile : jeton jugé faux refusé', jetonFaux.status === 403 && !fonctionAtteinte, `statut ${jetonFaux.status}`);
-
-/* Jeton expiré ou déjà présenté : un visiteur réel (saisie longue, second essai), accepté. */
-globalThis.fetch = async (url, options) => String(url).includes('siteverify')
-  ? new Response(JSON.stringify({ success: false, 'error-codes': ['timeout-or-duplicate'] }), { status: 200 })
-  : fetchOriginal(url, options);
-fonctionAtteinte = false;
-const jetonUse = await gardeSite.onRequest({ request: requeteTurnstile('jeton-deja-presente'), env: envTurnstile, next: suivant });
-verifier('Turnstile : jeton expiré ou déjà présenté accepté', jetonUse.status === 200 && fonctionAtteinte, `statut ${jetonUse.status}`);
-
-globalThis.fetch = async (url, options) => String(url).includes('siteverify')
-  ? new Response(JSON.stringify({ success: false, 'error-codes': ['invalid-input-response'] }), { status: 200 })
-  : fetchOriginal(url, options);
-fonctionAtteinte = false;
-const jetonForge = await gardeSite.onRequest({ request: requeteTurnstile('jeton-forge'), env: envTurnstile, next: suivant });
-verifier('Turnstile : jeton forgé refusé', jetonForge.status === 403 && !fonctionAtteinte, `statut ${jetonForge.status}`);
-
-globalThis.fetch = async (url, options) => String(url).includes('siteverify')
-  ? new Response(JSON.stringify({ success: true }), { status: 200 })
-  : fetchOriginal(url, options);
-fonctionAtteinte = false;
-const jetonValide = await gardeSite.onRequest({ request: requeteTurnstile('jeton-valide'), env: envTurnstile, next: suivant });
-verifier('Turnstile : jeton valide accepté', jetonValide.status === 200 && fonctionAtteinte, `statut ${jetonValide.status}`);
-globalThis.fetch = fetchOriginal;
 
 /* ------------------------------------- acquéreurs, WinWin et embasement ---- */
 
@@ -781,6 +750,7 @@ const emailsAppeles = () => appels.filter((a) => a.url.endsWith('/smtp/email'));
 
 appels.length = 0;
 await alerte.onRequestPost({
+  data: HUMAIN,
   request: requete({
     prenom: 'Nora', email: 'nora@example.com', telephone: '06 11 22 33 44', secteur: 'Paris 17e', budget: '1200000',
     pieces: '4', delai: 'Dès que possible', financement: 'Accord de principe obtenu',
@@ -798,6 +768,7 @@ verifier(
 
 appels.length = 0;
 await alerte.onRequestPost({
+  data: HUMAIN,
   request: requete({ email: 'leo@example.com', secteur: 'Paris 18e', budget: '650 000', consentement: 'oui', formule: 'express', horodatage: recent() }),
   env,
 });
@@ -810,6 +781,7 @@ verifier(
 
 appels.length = 0;
 const sansConsentement = await alerte.onRequestPost({
+  data: HUMAIN,
   request: requete({ email: 'leo@example.com', secteur: 'Paris 18e', budget: '650000', formule: 'express', horodatage: recent() }),
   env,
 });
@@ -817,6 +789,7 @@ verifier('alerte sans consentement refusée', sansConsentement.status === 400 &&
 
 appels.length = 0;
 const secteurForge = await alerte.onRequestPost({
+  data: HUMAIN,
   request: requete({ email: 'leo@example.com', secteur: '<b>Gagnez</b>', budget: '650000', consentement: 'oui', horodatage: recent() }),
   env,
 });
@@ -846,6 +819,7 @@ globalThis.fetch = async (url, options = {}) => {
 };
 appels.length = 0;
 await alerte.onRequestPost({
+  data: HUMAIN,
   request: requete({ prenom: 'Ana', email: 'ana@example.com', secteur: 'Paris 9e', budget: '900000', delai: 'Dans les six mois', consentement: 'oui', horodatage: recent() }),
   env,
 });
@@ -860,6 +834,7 @@ verifier(
 
 appels.length = 0;
 await recommandation.onRequestPost({
+  data: HUMAIN,
   request: requete({
     prenom: 'Paul', nom: 'Martin', email: 'paul@example.com', telephone: '0601020304', projet: 'Gestion locative',
     proche: 'Jeanne Durand 0699887766', consentement: 'oui', horodatage: recent(),
@@ -893,6 +868,7 @@ formulaireArr.append('arrondissements', '75018');
 formulaireArr.append('arrondissements', '75009');
 formulaireArr.append('arrondissements', '99999');
 const repPrioritaire = await prioritaire.onRequestPost({
+  data: HUMAIN,
   request: new Request('https://www.trudaines.com/api/test', { method: 'POST', body: formulaireArr, headers: { Accept: 'application/json' } }),
   env,
 });
@@ -905,7 +881,7 @@ verifier(
   JSON.stringify(doiPrioritaire?.attributes || {})
 );
 appels.length = 0;
-const sansArr = await prioritaire.onRequestPost({ request: requete(fdPrioritaire), env });
+const sansArr = await prioritaire.onRequestPost({ data: HUMAIN, request: requete(fdPrioritaire), env });
 verifier('acquéreur prioritaire : refus sans arrondissement', sansArr.status === 400 && appels.length === 0, `statut ${sansArr.status}`);
 
 const partSite = Number(/parrainage\s*=\s*\{[\s\S]*?part:\s*([\d.]+)/.exec(readFileSync(new URL('../src/data/site.ts', import.meta.url), 'utf8'))?.[1]);
@@ -950,7 +926,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
 
   /* Expéditeur distinct pour les notifications, réponse vers le visiteur. */
   appels.length = 0;
-  await estimationJ.onRequestPost({ request: requete(complete), env });
+  await estimationJ.onRequestPost({ data: HUMAIN, request: requete(complete), env });
   const notif = courrielsEnvoyes().find((a) => a.corps.to?.[0]?.email === env.NOTIFICATION_EMAIL);
   const confirmationVisiteur = courrielsEnvoyes().find((a) => a.corps.to?.[0]?.email === 'claire@example.com');
   verifier(
@@ -973,7 +949,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     return new Response(JSON.stringify({ messageId: 'test' }), { status: 201 });
   };
   appels.length = 0;
-  const repliRappel = await rappelJ.onRequestPost({ request: requete({ prenom: 'Odile', telephone: '0601020304', moment: 'Le matin', horodatage: recent() }), env });
+  const repliRappel = await rappelJ.onRequestPost({ data: HUMAIN, request: requete({ prenom: 'Odile', telephone: '0601020304', moment: 'Le matin', horodatage: recent() }), env });
   globalThis.fetch = fetchAvantExpediteur;
   console.error = erreurAvantExpediteur;
   const essaisRappel = courrielsEnvoyes().map((a) => a.corps.sender.email);
@@ -986,7 +962,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
 
   /* Sans base liée, ou base en panne : la demande passe, sans lien et sans erreur. */
   appels.length = 0;
-  const sansJournal = await estimationJ.onRequestPost({ request: requete(contactEtape), env });
+  const sansJournal = await estimationJ.onRequestPost({ data: HUMAIN, request: requete(contactEtape), env });
   verifier(
     'journal absent : demande acceptée, SMS sans lien',
     sansJournal.status === 200 && smsEnvoyes().length === 1 && !smsEnvoyes()[0].corps.content.includes('/api/demandes/'),
@@ -996,7 +972,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   console.error = () => {};
   const basePanne = { prepare: () => { throw new Error('D1 indisponible'); }, batch: async () => { throw new Error('D1 indisponible'); } };
   appels.length = 0;
-  const journalEnPanne = await rappelJ.onRequestPost({ request: requete({ prenom: 'Odile', telephone: '0601020304', horodatage: recent() }), env: { ...env, WINWIN_DB: basePanne } });
+  const journalEnPanne = await rappelJ.onRequestPost({ data: HUMAIN, request: requete({ prenom: 'Odile', telephone: '0601020304', horodatage: recent() }), env: { ...env, WINWIN_DB: basePanne } });
   console.error = erreurAvantPanne;
   verifier('journal en panne : demande acceptée, email et SMS partis', journalEnPanne.status === 200 && courrielsEnvoyes().length >= 1 && smsEnvoyes().length === 1, `statut ${journalEnPanne.status}`);
 
@@ -1026,7 +1002,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     const lignes = () => sqlite.prepare('SELECT * FROM demandes ORDER BY recue_le').all();
 
     appels.length = 0;
-    await estimationJ.onRequestPost({ request: requete(contactEtape), env: envD1 });
+    await estimationJ.onRequestPost({ data: HUMAIN, request: requete(contactEtape), env: envD1 });
     const premiere = lignes();
     const smsContact = smsEnvoyes()[0]?.corps.content || '';
     const lienContact = /https:\/\/www\.trudaines\.com\/api\/demandes\/([a-z2-9]{12})\?s=([A-Za-z0-9_-]{16})/.exec(smsContact);
@@ -1039,7 +1015,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     );
 
     appels.length = 0;
-    await estimationJ.onRequestPost({ request: requete(complete), env: envD1 });
+    await estimationJ.onRequestPost({ data: HUMAIN, request: requete(complete), env: envD1 });
     const apres = lignes();
     const smsComplet = smsEnvoyes()[0]?.corps.content || '';
     verifier(
@@ -1050,7 +1026,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     );
 
     appels.length = 0;
-    await rappelJ.onRequestPost({ request: requete({ prenom: 'Odile', telephone: '06 11 22 33 44', moment: 'Le matin', adresse: '8 rue Lepic, 75018 Paris', horodatage: recent() }), env: envD1 });
+    await rappelJ.onRequestPost({ data: HUMAIN, request: requete({ prenom: 'Odile', telephone: '06 11 22 33 44', moment: 'Le matin', adresse: '8 rue Lepic, 75018 Paris', horodatage: recent() }), env: envD1 });
     const rappelNote = lignes().find((l) => l.genre === 'rappel');
     verifier(
       'rappel : nouvelle ligne avec le moment souhaité, lien dans le SMS',
@@ -1060,7 +1036,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
 
     /* Coordonnées renvoyées par le même téléphone (page rechargée) : pas de seconde ligne, la complète le reste. */
     appels.length = 0;
-    await estimationJ.onRequestPost({ request: requete(contactEtape), env: envD1 });
+    await estimationJ.onRequestPost({ data: HUMAIN, request: requete(contactEtape), env: envD1 });
     const estimations = lignes().filter((l) => l.genre === 'estimation');
     verifier(
       'coordonnées renvoyées dans les 24 heures : même demande, toujours « complète », même lien',
@@ -1180,11 +1156,11 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   const courriels = () => appels.filter((a) => a.url.endsWith('/smtp/email')).map((a) => a.corps);
   const contacts = () => appels.filter((a) => a.url.endsWith('/contacts')).map((a) => a.corps);
   const lien = () => (/href="(https:\/\/www\.trudaines\.com\/api\/inscription\?j=[^"]+)"/.exec(courriels()[0]?.htmlContent || '') || [])[1] || '';
-  const inscrire = (module, donnees) => module.onRequestPost({ request: requete({ horodatage: recent(), ...donnees }), env: envBase });
+  const inscrire = (module, donnees) => module.onRequestPost({ data: HUMAIN, request: requete({ horodatage: recent(), ...donnees }), env: envBase });
   const confirmer = (url) => {
     const fd = new FormData();
     fd.append('j', new URL(url).searchParams.get('j'));
-    return inscription.onRequestPost({ request: new Request('https://www.trudaines.com/api/inscription', { method: 'POST', body: fd }), env: envBase });
+    return inscription.onRequestPost({ data: HUMAIN, request: new Request('https://www.trudaines.com/api/inscription', { method: 'POST', body: fd }), env: envBase });
   };
 
   for (const [nom, module, donnees, listeAttendue, objet] of [
@@ -1240,7 +1216,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     const fetchAvant = globalThis.fetch;
     const erreurAvant = console.error;
     console.error = () => {};
-    sqlite.exec('DELETE FROM inscriptions');
+    sqlite.exec('DELETE FROM inscriptions; DELETE FROM compteurs');
     globalThis.fetch = async () => new Response('panne', { status: 500 });
     const panne = await inscrire(lettre, { email: 'panne@example.com' });
     globalThis.fetch = fetchAvant;
@@ -1255,33 +1231,263 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   appels.length = 0;
   sqlite.exec('DELETE FROM inscriptions');
   Date.now = () => maintenant() - 8 * 24 * 3600000;
-  await lettre.onRequestPost({ request: requete({ email: 'tard@example.com' }), env: envBase });
+  await lettre.onRequestPost({ data: HUMAIN, request: requete({ email: 'tard@example.com' }), env: envBase });
   Date.now = maintenant;
   const vieux = lien();
   appels.length = 0;
   const expire = await confirmer(vieux);
   verifier('lien de plus de sept jours refusé', expire.status === 410 && appels.length === 0, `statut ${expire.status}`);
+}
 
-  const site = await import(new URL('../functions/_middleware.js', import.meta.url).href);
-  const passer = async (chemin, jeton, verdict) => {
-    const fetchAvant = globalThis.fetch;
-    globalThis.fetch = async () => new Response(JSON.stringify(verdict), { status: 200 });
-    const fd = new FormData();
-    fd.append('email', 'a@example.com');
-    if (jeton) fd.append('cf-turnstile-response', jeton);
-    let atteint = false;
-    const r = await site.onRequest({
-      request: new Request(`https://www.trudaines.com${chemin}`, { method: 'POST', body: fd }),
-      env: { TURNSTILE_SECRET: 'x' }, next: async () => { atteint = true; return new Response('{}', { status: 200 }); },
+/* ======================================================================== La garde du site, en entier ====
+ *
+ * Demande de Samy du 29 décembre 2026 : plus aucune porte ouverte. Chaque point d'entrée est éprouvé à
+ * travers les deux gardes, comme en ligne, en jouant le robot. Règle vérifiée partout : sans preuve d'humain,
+ * aucun email ne part vers l'extérieur et aucune liste ne reçoit personne.
+ */
+{
+  const { readdirSync } = await import('node:fs');
+  const { DatabaseSync } = await import('node:sqlite');
+  const gardeLib = await import(new URL('../functions/_lib/garde.js', import.meta.url).href);
+  const guideModule = await import(new URL('../functions/api/guide.js', import.meta.url).href);
+  const winwinApi = await import(new URL('../functions/api/winwin/[[chemin]].js', import.meta.url).href);
+  const demandesApi = await import(new URL('../functions/api/demandes/[[chemin]].js', import.meta.url).href);
+
+  /* Double de D1 et du compteur local (Cache API) de Cloudflare. */
+  const creerD1 = () => {
+    const sqlite = new DatabaseSync(':memory:');
+    const ordre = (sql, valeurs = []) => ({
+      bind: (...v) => ordre(sql, v),
+      first: async () => sqlite.prepare(sql).get(...valeurs) ?? null,
+      all: async () => ({ results: sqlite.prepare(sql).all(...valeurs) }),
+      run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...valeurs).changes) } }),
     });
-    globalThis.fetch = fetchAvant;
-    return atteint && r.status === 200;
+    return { sqlite, prepare: (sql) => ordre(sql), batch: async (ordres) => { for (const o of ordres) await o.run(); } };
   };
-  for (const chemin of ['/api/lettre', '/api/lettre/', '/api/suivi-rue', '/api/alerte']) {
-    verifier(`${chemin} : sans jeton refusé, jeton déjà servi refusé, jeton neuf accepté`,
-      !(await passer(chemin, '')) && !(await passer(chemin, 'vieux', { success: false, 'error-codes': ['timeout-or-duplicate'] })) && (await passer(chemin, 'neuf', { success: true })));
+  const cache = new Map();
+  const cachesAvant = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: { default: { match: async (k) => cache.get(k)?.clone(), put: async (k, r) => { cache.set(k, r); } } } });
+
+  /* Cloudflare répond selon le jeton ; Brevo accepte tout et chaque appel est noté. */
+  const fetchAvant = globalThis.fetch;
+  const muets = ['warn', 'error'].map((n) => [n, console[n]]);
+  for (const [n] of muets) console[n] = () => {};
+  const envoisBrevo = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).includes('siteverify')) {
+      const jeton = options.body.get('response');
+      return new Response(JSON.stringify(jeton === 'valable' ? { success: true }
+        : { success: false, 'error-codes': [jeton === 'perime' ? 'timeout-or-duplicate' : 'invalid-input-response'] }));
+    }
+    if (/\/(?:guides|fiches)\//.test(String(url))) return new Response('pdf', { status: 200 });
+    envoisBrevo.push({ url: String(url), corps: JSON.parse(options.body) });
+    return new Response(JSON.stringify({ messageId: 'essai' }), { status: 201 });
+  };
+
+  let d1 = creerD1();
+  let environnement = {};
+  const neuf = (supplement = {}) => { d1 = creerD1(); cache.clear(); environnement = { ...env, WINWIN_DB: d1, TURNSTILE_SECRET: 'x', DEMANDES_SECRET: 'y', ...supplement }; };
+  const versDehors = () => envoisBrevo.filter((a) => a.url.endsWith('/smtp/email') && !a.corps.to[0].email.endsWith('@trudaines.com'))
+    .concat(envoisBrevo.filter((a) => a.url.endsWith('/doubleOptinConfirmation')));
+  const versAgence = () => envoisBrevo.filter((a) => a.url.endsWith('/smtp/email') && a.corps.to[0].email.endsWith('@trudaines.com'));
+  const enListe = () => envoisBrevo.filter((a) => a.url.endsWith('/contacts') && a.corps.listIds.length);
+  const smsPartis = () => envoisBrevo.filter((a) => a.url.endsWith('/transactionalSMS/send'));
+
+  let rang = 0;
+  /** Traverse la garde du site, puis celle de /api, puis la fonction, dans l'ordre de Cloudflare. */
+  async function traverser(chemin, fonction, { corps, jeton = '', ip, hote = 'www.trudaines.com', entetes = {}, methode = 'POST', params = {} } = {}) {
+    let charge = corps;
+    const tetes = { Accept: 'application/json', Origin: `https://${hote}`, 'CF-Connecting-IP': ip || `198.51.100.${++rang % 250}`, ...entetes };
+    if (corps && !(corps instanceof FormData) && typeof corps === 'object') {
+      if (chemin.startsWith('/api/winwin/')) {
+        charge = JSON.stringify({ ...corps, ...(jeton ? { turnstile: jeton } : {}) });
+        tetes['Content-Type'] = 'application/json';
+      } else {
+        charge = new FormData();
+        for (const [cle, valeur] of Object.entries(corps)) for (const v of [].concat(valeur)) charge.append(cle, v);
+        if (jeton) charge.append('cf-turnstile-response', jeton);
+      }
+    }
+    const request = new Request(`https://${hote}${chemin}`, { method: methode, body: charge, headers: tetes });
+    const taches = [];
+    const contexte = { request, env: environnement, params, data: {}, waitUntil: (p) => taches.push(p) };
+    contexte.next = () => garde.onRequest({ request, next: () => fonction(contexte) });
+    const reponse = await gardeSite.onRequest(contexte);
+    await Promise.all(taches);
+    return reponse;
   }
-  verifier('/api/estimation et /api/rappel : un vendeur sans jeton passe toujours', (await passer('/api/estimation', '')) && (await passer('/api/rappel', '')));
+  const module = async (nom) => (await import(new URL(`../functions/api/${nom}.js`, import.meta.url).href)).onRequestPost;
+
+  const base = { prenom: 'Claire', nom: 'Martin', email: 'inconnue@example.com', telephone: '0601020304', consentement: 'oui', horodatage: recent() };
+  const envois = {
+    estimation: { ...cas[0][2], email: 'inconnue@example.com' },
+    rappel: { ...base, moment: 'Le matin' },
+    contact: { ...base, sujet: 'Vendre', message: 'Bonjour' },
+    visite: { ...base, creneaux: 'Samedi', reference: 'T-2640' },
+    'fiche-bien': { ...base, reference: 'T-2640' },
+    guide: { ...base, guide: 'bien-vendre-paris-2026' },
+    alerte: { ...base, secteur: 'Paris 9e', budget: '800000' },
+    'acquereur-prioritaire': { ...base, budget: '900000', financement: 'Crédit', arrondissements: ['75018'] },
+    candidature: { ...base, profil: 'Étudiant', secteurSouhaite: 'Paris 9e', message: 'Bonjour' },
+    recommandation: { ...base, projet: 'Vente' },
+    temoignage: { ...base, note: '5', texte: 'Très bien.' },
+    lettre: { email: base.email, horodatage: recent() },
+    'suivi-rue': { email: base.email, rue: 'rue Lepic', horodatage: recent() },
+  };
+  const JOIGNABLES = ['estimation', 'rappel', 'contact', 'visite'];
+
+  /* Une fonction ajoutée sans essai fait échouer la vérification : c'est ainsi qu'une porte restait ouverte. */
+  const presentes = readdirSync(new URL('../functions/api', import.meta.url)).filter((f) => !f.startsWith('_')).map((f) => f.replace(/\.js$/, '')).sort();
+  const eprouvees = [...Object.keys(envois), 'inscription', 'winwin', 'demandes'].sort();
+  verifier('toutes les portes de /api sont éprouvées', presentes.join() === eprouvees.join(), presentes.filter((p) => !eprouvees.includes(p)).join() || `${presentes.length} portes`);
+
+  for (const [nom, donnees] of Object.entries(envois)) {
+    const fonction = await module(nom);
+    const joignable = JOIGNABLES.includes(nom);
+    const bilan = [];
+    for (const jeton of ['', 'perime', 'forge']) {
+      neuf(); envoisBrevo.length = 0;
+      const r = await traverser(`/api/${nom}`, fonction, { corps: donnees, jeton });
+      const passe = joignable && jeton !== 'forge';
+      const contacts = envoisBrevo.filter((a) => a.url.endsWith('/contacts'));
+      bilan.push(r.status === (passe ? 200 : 403) && versDehors().length === 0 && enListe().length === 0
+        && (passe ? versAgence().length === 1 && /Contrôle anti-robot/.test(versAgence()[0].corps.htmlContent) && contacts.every((c) => c.corps.updateEnabled === false) : envoisBrevo.length === 0));
+    }
+    verifier(`${nom} : sans jeton, jeton périmé, jeton forgé, ${joignable ? 'seule l’agence est prévenue' : 'tout est refusé'}`, bilan.every(Boolean), bilan.join());
+
+    neuf(); envoisBrevo.length = 0;
+    const technique = await traverser(`/api/${nom}`, fonction, { corps: donnees, jeton: 'valable', hote: 'trudaines-dpe.pages.dev' });
+    const seul = technique.status === 403 && envoisBrevo.length === 0;
+    neuf(); envoisBrevo.length = 0;
+    const r = await traverser(`/api/${nom}`, fonction, { corps: donnees, jeton: 'valable' });
+    verifier(`${nom} : jeton valable accepté, et seulement à l'adresse officielle`, seul && r.status === 200 && versDehors().length === 1, `${technique.status} · ${r.status} · ${versDehors().length} email(s) vers le visiteur`);
+  }
+
+  /* Secret effacé par mégarde dans Cloudflare : la porte se ferme. En local, rien n'est vérifié. */
+  neuf({ TURNSTILE_SECRET: '' }); envoisBrevo.length = 0;
+  const sansSecret = await traverser('/api/contact', await module('contact'), { corps: envois.contact, jeton: 'valable' });
+  const lettreSansSecret = await traverser('/api/lettre', await module('lettre'), { corps: envois.lettre, jeton: 'valable' });
+  verifier('secret anti-robot absent en ligne : aucun email vers l’extérieur', sansSecret.status === 200 && lettreSansSecret.status === 403 && versDehors().length === 0);
+  verifier('secret absent : vérification ignorée seulement en local', (await gardeLib.verdictTurnstile({}, '', '', true)) === 'inactif' && (await gardeLib.verdictTurnstile({}, '', '')) === 'absent');
+
+  /* Rafale de 60 envois, 60 adresses IP, sans jeton : cinq passent, vers l'agence seule. */
+  neuf(); envoisBrevo.length = 0;
+  let acceptes = 0;
+  for (let i = 0; i < 60; i++) {
+    const nom = JOIGNABLES[i % 4];
+    const r = await traverser(`/api/${nom}`, await module(nom), { corps: { ...envois[nom], email: `victime${i}@example.com` } });
+    if (r.status === 200) acceptes++;
+  }
+  verifier('rafale de 60 envois sans jeton : 5 transmis à l’agence, aucun email aux victimes', acceptes === 5 && versAgence().length === 5 && versDehors().length === 0 && smsPartis().length <= 5, `${acceptes} transmis, ${versDehors().length} victime`);
+
+  /* Même avec des jetons valables : dix emails visiteurs par heure, vingt SMS par heure. */
+  neuf(); envoisBrevo.length = 0;
+  for (let i = 0; i < 40; i++) await traverser('/api/rappel', await module('rappel'), { corps: { ...envois.rappel, email: `victime${i}@example.com` }, jeton: 'valable' });
+  verifier('40 rappels avec jeton : 10 emails et 20 SMS au plus par heure', versDehors().length === 10 && smsPartis().length === 20, `${versDehors().length} emails, ${smsPartis().length} SMS`);
+
+  neuf();
+  const statuts = [];
+  for (let i = 0; i < 7; i++) statuts.push((await traverser('/api/contact', await module('contact'), { corps: envois.contact, jeton: 'valable', ip: `2a01:cb00:1:2::${i + 1}` })).status);
+  verifier('même connexion, IPv6 changeante : septième envoi refusé', statuts.slice(0, 6).every((s) => s === 200) && statuts[6] === 429, statuts.join());
+
+  neuf(); envoisBrevo.length = 0;
+  const lourd = await traverser('/api/contact', await module('contact'), { corps: envois.contact, jeton: 'valable', entetes: { 'Content-Length': '900000' } });
+  const etranger = await traverser('/api/contact', await module('contact'), { corps: '{"email":"a@b.fr"}', entetes: { 'Content-Type': 'application/json' } });
+  verifier('envoi trop lourd ou d’un autre format refusé', lourd.status === 413 && etranger.status === 415 && envoisBrevo.length === 0, `${lourd.status} · ${etranger.status}`);
+
+  /* Un humain malveillant : rien de libre dans un email signé par le domaine. */
+  neuf(); envoisBrevo.length = 0;
+  for (const [nom, champs] of [
+    ['contact', { prenom: 'gagnez.com' }], ['rappel', { telephone: '0601020304 ou gagnez.com' }], ['temoignage', { prenom: 'Votre compte est bloque rappelez vite' }],
+    ['recommandation', { prenom: 'gagnez.com' }], ['visite', { prenom: '08 99 00 00 00' }],
+  ]) await traverser(`/api/${nom}`, await module(nom), { corps: { ...envois[nom], ...champs }, jeton: 'valable' });
+  const lus = versDehors().map((a) => `${a.corps.subject} ${a.corps.htmlContent}`).join(' ');
+  verifier('prénom ou téléphone détourné : jamais repris dans l’email au visiteur', versDehors().length === 5 && !/gagnez|compte est|08 99/i.test(lus) && lus.includes('Bonjour,'), `${versDehors().length} emails relus`);
+  const inventes = [];
+  for (const [nom, champs] of [['guide', { guide: 'votre-compte-est-suspendu' }], ['fiche-bien', { reference: 'gagnez-1000-euros' }], ['visite', { reference: 'appelez-le-0899' }]]) {
+    inventes.push((await traverser(`/api/${nom}`, await module(nom), { corps: { ...envois[nom], ...champs }, jeton: 'valable' })).status);
+  }
+  verifier('guide ou référence inventés refusés', inventes.join() === '400,400,400', inventes.join());
+  const publies = readdirSync(new URL('../src/content/guides', import.meta.url)).map((f) => f.replace(/\.md$/, '')).sort();
+  verifier('guides publiés et guides servis : même liste', publies.join() === Object.keys(guideModule.TITRES).sort().join(), publies.join());
+  verifier('une seule adresse par champ email', ['a@b.com,c@d.com', 'a@b.com;x', '<a@b.com>', 'a b@c.fr'].every((e) => !brevoLib.emailValide(e)) && ['claire@example.com', "o'brien@example.ie", 'élodie@exemple.fr'].every((e) => brevoLib.emailValide(e)));
+  verifier('SMS non vérifié : de 8 h à 21 h, heure de Paris', !brevoLib.enJournee(new Date('2026-12-29T02:00:00Z')) && brevoLib.enJournee(new Date('2026-12-29T07:30:00Z')) && !brevoLib.enJournee(new Date('2026-12-29T20:30:00Z')) && brevoLib.enJournee(new Date('2026-07-01T06:30:00Z')));
+
+  /* ---------------------------------------------------------------- WinWin */
+  const ww = (chemin, options = {}) => traverser(`/api/winwin/${chemin}`, winwinApi.onRequest, { hote: 'winwin.trudaines.com', params: { chemin: chemin.split('/') }, ...options });
+  const session = (r) => (/ww=([a-f0-9]{64})/.exec(r.headers.get('Set-Cookie') || '') || [])[1] || '';
+  const avecSession = (jeton) => ({ entetes: { Cookie: `ww=${jeton}` } });
+  const membre = { prenom: 'Paul', nom: 'Petit', telephone: '0601020304', email: 'inconnue@example.com', metier: 'Courtier', cgu: true, duree: 9000 };
+  const proche = { type: 'vente', contact_prenom: 'Jeanne', contact_nom: 'Durand', contact_telephone: '0611223344', accord: true };
+  const jetonRecu = () => (/#\/jeton\/([a-f0-9]{64})/.exec(versDehors().at(-1)?.corps.htmlContent || '') || [])[1] || '';
+
+  neuf(); envoisBrevo.length = 0;
+  const douteux = await ww('inscription', { corps: membre });
+  const jetonDouteux = session(douteux);
+  await ww('connexion', { corps: { email: membre.email } });
+  const recoDouteuse = await ww('recos', { corps: proche, ...avecSession(jetonDouteux) });
+  verifier('WinWin sans jeton : espace ouvert, agence prévenue, aucun email à l’adresse saisie, même en deux temps',
+    douteux.status === 200 && jetonDouteux && recoDouteuse.status === 200 && versDehors().length === 0 && versAgence().length === 2 && /Contrôle anti-robot/.test(versAgence()[0].corps.htmlContent), `${versAgence().length} alertes, ${versDehors().length} email dehors`);
+  const expressDouteux = await ww('express', { corps: { ...membre, ...proche, email: 'autre@example.com' } });
+  verifier('WinWin express sans jeton : recommandation reçue, aucun email dehors', expressDouteux.status === 200 && versDehors().length === 0);
+  verifier('WinWin : jeton forgé refusé', (await ww('inscription', { corps: { ...membre, email: 'x@example.com' }, jeton: 'forge' })).status === 403);
+  verifier('WinWin : adresse technique refusée', (await ww('inscription', { corps: membre, jeton: 'valable', hote: 'trudaines-dpe.pages.dev' })).status === 403);
+
+  neuf(); envoisBrevo.length = 0;
+  const vrai = await ww('inscription', { corps: membre, jeton: 'valable' });
+  verifier('WinWin avec jeton : bienvenue envoyée, alerte non signalée', vrai.status === 200 && versDehors().length === 1 && versAgence().length === 1 && !/Contrôle anti-robot/.test(versAgence()[0].corps.htmlContent));
+
+  /* Compte ouvert par un tiers avec l'adresse d'un notaire : le premier lien ouvert par le notaire ferme la session du tiers. */
+  const tiers = session(vrai);
+  const avantLien = await ww('espace', { methode: 'GET', ...avecSession(tiers) });
+  await ww('connexion', { corps: { email: membre.email }, jeton: 'valable' });
+  const titulaire = session(await ww('jeton', { corps: { jeton: jetonRecu() } }));
+  const apresLien = await ww('espace', { methode: 'GET', ...avecSession(tiers) });
+  const duTitulaire = await ww('espace', { methode: 'GET', ...avecSession(titulaire) });
+  verifier('WinWin : compte ouvert avec l’adresse d’un autre, la session du tiers tombe au premier lien', avantLien.status === 200 && titulaire && apresLien.status === 401 && duTitulaire.status === 200, `${avantLien.status} puis ${apresLien.status}`);
+  await ww('connexion', { corps: { email: membre.email }, jeton: 'valable' });
+  await ww('jeton', { corps: { jeton: jetonRecu() } });
+  verifier('WinWin : un second lien n’éteint plus les appareils du titulaire', (await ww('espace', { methode: 'GET', ...avecSession(titulaire) })).status === 200);
+
+  envoisBrevo.length = 0;
+  for (let i = 0; i < 15; i++) await ww('connexion', { corps: { email: membre.email } });
+  verifier('WinWin : 15 demandes de lien au nom d’un membre, quatre emails par heure au plus', versDehors().length <= 4, `${versDehors().length} de plus`);
+  verifier('WinWin : adresse web dans un nom refusée', (await ww('inscription', { corps: { ...membre, prenom: 'gagnez.com', email: 'y@example.com' }, jeton: 'valable' })).status === 400
+    && (await ww('express', { corps: { ...membre, ...proche, contact_prenom: 'gagnez.com', email: 'z@example.com' }, jeton: 'valable' })).status === 400);
+
+  neuf(); envoisBrevo.length = 0;
+  await ww('connexion', { corps: { email: 'samy.santamarina@trudaines.com' }, jeton: 'valable' });
+  const lienAgence = (/#\/jeton\/([a-f0-9]{64})/.exec(versAgence()[0]?.corps.htmlContent || '') || [])[1];
+  const entree = await ww('jeton', { corps: { jeton: lienAgence } });
+  const duree = Number(/Max-Age=(\d+)/.exec(entree.headers.get('Set-Cookie') || '')?.[1]);
+  const agence = session(entree);
+  const tableauOk = await ww('admin/tableau', { methode: 'GET', ...avecSession(agence) });
+  d1.sqlite.prepare('UPDATE sessions SET expire_le = ?').run(Date.now() + 300 * 86400000);
+  const ancienne = await ww('admin/tableau', { methode: 'GET', ...avecSession(agence) });
+  verifier('WinWin, espace agence : session de trente jours, les anciennes sessions d’un an ne valent plus', duree === 30 * 86400 && tableauOk.status === 200 && ancienne.status === 401, `${duree / 86400} jours · ${tableauOk.status} · ${ancienne.status}`);
+
+  /* Relevé : les envois bloqués sont comptés, sans aucune donnée personnelle. */
+  neuf(); envoisBrevo.length = 0;
+  for (let i = 0; i < 3; i++) await traverser('/api/lettre', await module('lettre'), { corps: envois.lettre });
+  await traverser('/api/contact', await module('contact'), { corps: { ...envois.contact, message: 'voir https://exemple.test' }, jeton: 'valable' });
+  const comptes = Object.fromEntries(await gardeLib.blocagesRecents(environnement));
+  verifier('relevé : robots bloqués comptés par motif', comptes['Envoi sans preuve d’humain'] === 3 && comptes['Lien glissé dans un formulaire'] === 1 && !JSON.stringify(d1.sqlite.prepare('SELECT * FROM compteurs').all()).includes('@'), JSON.stringify(comptes));
+
+  const signe = await traverser('/api/demandes/abcdefghjkmn?s=AAAAAAAAAAAAAAAA', demandesApi.onRequest, { corps: { statut: 'appele' }, params: { chemin: ['abcdefghjkmn'] } });
+  verifier('lien signé : la garde laisse passer, la signature décide', signe.status === 403 && /Lien non valide/.test(await signe.text()));
+
+  globalThis.fetch = fetchAvant;
+  for (const [n, f] of muets) console[n] = f;
+  if (cachesAvant) Object.defineProperty(globalThis, 'caches', cachesAvant); else delete globalThis.caches;
+}
+
+/* Connecteur : un envoi démesuré ou un lot sans fin est refusé, une question normale passe. */
+{
+  const { onRequest } = await import(new URL('../functions/mcp.js', import.meta.url).href);
+  const poser = (corps) => onRequest({ request: new Request('https://www.trudaines.com/mcp', { method: 'POST', body: corps }), env: {} });
+  const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
+  const [normale, lot, enorme, lotCourt] = [await poser(JSON.stringify(ping)), await poser(JSON.stringify(Array(21).fill(ping))), await poser(`"${'a'.repeat(70000)}"`), await poser(JSON.stringify([ping, ping]))];
+  verifier('connecteur : question normale 200, lot de 21 et envoi de 70 Ko refusés', normale.status === 200 && lotCourt.status === 200 && lot.status === 413 && enorme.status === 413, [normale, lotCourt, lot, enorme].map((r) => r.status).join());
 }
 
 console.log(echecs ? `${echecs} échec(s)` : 'Tous les formulaires répondent correctement.');

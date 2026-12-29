@@ -1,9 +1,10 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, identifiantValide, telephoneInternational,
+  liste, gabaritNotification, gabaritClient, referenceValide, telephoneInternational, ligneControle, saluer,
 } from '../_lib/brevo.js';
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -16,7 +17,7 @@ export async function onRequestPost({ request, env }) {
     const valeur = (champ) => String(donnees.get(champ) || '').trim();
     const email = valeur('email');
     const reference = valeur('reference').toLowerCase();
-    if (!identifiantValide(reference)) {
+    if (!referenceValide(reference)) {
       return reponse(request, { ok: false, message: 'Référence de bien inconnue.' }, 400);
     }
 
@@ -29,6 +30,7 @@ export async function onRequestPost({ request, env }) {
         ['Email', email],
         ['Téléphone', valeur('telephone')],
         ['Créneaux souhaités', valeur('creneaux')],
+        ligneControle(humain),
       ]),
       repondreA: email,
     });
@@ -44,18 +46,19 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'acheteurs'),
-    });
+    }, humain);
 
     await envoyerEmail(env, {
       destinataire: email,
       /*
-       * Objet et corps ne reprennent que la référence, déjà passée par la liste
-       * blanche. Le libellé du bien est un champ libre : dans un email expédié
+       * Objet et corps ne reprennent que la référence, dont la forme est vérifiée :
+       * des chiffres après « T- », jamais une phrase. Le libellé du bien est un champ libre : dans un email expédié
        * par notre domaine vers une adresse choisie par l'appelant, il servirait
        * d'appât.
        */
       sujet: `Votre demande de visite · réf. ${reference.toUpperCase()}`,
-      html: gabaritClient(`Bonjour ${valeur('prenom')},`, [
+      humain,
+      html: gabaritClient(saluer(valeur('prenom')), [
         `Votre demande de visite pour le bien ${reference.toUpperCase()} est bien enregistrée.`,
         'Je reviens vers vous aujourd’hui avec deux créneaux possibles. Si vous avez besoin d’éléments avant la visite, diagnostics, charges ou procès-verbaux d’assemblée, dites-le moi, je vous les transmets en amont.',
       ]),

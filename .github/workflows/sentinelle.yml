@@ -1,0 +1,31 @@
+name: Sentinelle du site
+
+# Chaque matin : les portes sont fermées aux robots et le contrôle anti-robot marche chez les visiteurs.
+# Un défaut fait échouer le lancement, GitHub prévient Samy par email. Voir scripts/sentinelle.mjs.
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'scripts/sentinelle.mjs'
+      - '.github/workflows/sentinelle.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  veiller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Le navigateur est déjà sur la machine : seul son pilote est installé.
+      - run: npm install --no-save --no-package-lock --ignore-scripts --prefix "$RUNNER_TEMP/pilote" playwright-core@1.63.0 && ln -s "$RUNNER_TEMP/pilote/node_modules" node_modules
+      - env:
+          RELECTURE: ${{ github.event_name == 'push' && 'oui' || 'non' }}
+        run: CHROMIUM_PATH="$(command -v google-chrome)" node scripts/sentinelle.mjs

@@ -12,7 +12,7 @@ const racine = new URL('../public/images/', import.meta.url).pathname;
  * quand l'image manque, elles montrent du texte et des chiffres, et le bloc
  * disparaît proprement. Seule la carte de partage garde un visuel, elle est
  * obligatoire. Les photographies d'illustration s'installent avec
- * scripts/photos.mjs, vos propres prises de vue avec /admin.
+ * scripts/photos.mjs, vos propres prises de vue dans public/images.
  */
 const visuels = [['og-trudaines.svg', 'Trudaines Immobilier', 1200, 630]];
 

@@ -1,6 +1,7 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
-  liste, gabaritNotification, gabaritClient, telephoneInternational, borner, expediteurNotifications,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, telephoneLisible, borner, expediteurNotifications,
+  ligneControle, saluer,
 } from '../_lib/brevo.js';
 import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/demandes.js';
 
@@ -15,7 +16,8 @@ import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/dema
  */
 const MOMENTS = ['Dès que possible', 'Le matin', 'À midi', 'En fin de journée', 'Le samedi'];
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -51,12 +53,13 @@ export async function onRequestPost({ request, env }) {
         ['Email', email],
         ['Secteur', valeur('secteur')],
         ['Page d’origine', valeur('origine')],
+        ligneControle(humain),
       ], lien ? { texte: 'Noter l’appel', url: lien } : undefined),
       repondreA: email || undefined,
       expediteur: expediteurNotifications(env),
     });
 
-    await envoyerSmsAgence(env, texteSms(`Rappel demandé : ${prenom} ${telephone}, ${moment.toLowerCase()}${adresse ? `, ${adresse}` : ''}`, lien));
+    await envoyerSmsAgence(env, texteSms(`${humain ? '' : 'Non verifie. '}Rappel demandé : ${prenom} ${telephone}, ${moment.toLowerCase()}${adresse ? `, ${adresse}` : ''}`, lien), humain);
 
     await embaser(env, {
       email: email || undefined,
@@ -69,14 +72,16 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'vendeurs'),
-    });
+    }, humain);
 
     if (email) {
       await envoyerEmail(env, {
         destinataire: email,
         sujet: 'Votre demande de rappel est bien reçue',
-        html: gabaritClient(`Bonjour ${prenom},`, [
-          `Votre demande est bien arrivée. Je vous rappelle au ${telephone}, ${moment.toLowerCase()}, en jours ouvrés.`,
+        humain,
+        html: gabaritClient(saluer(prenom), [
+          // Le numéro est relu et réécrit : « 06… ou gagnez sur… » n'y passerait pas.
+          `Votre demande est bien arrivée. Je vous rappelle${telephoneLisible(telephone) ? ` au ${telephoneLisible(telephone)}` : ''}, ${moment.toLowerCase()}, en jours ouvrés.`,
           'Si c’est urgent, vous pouvez aussi m’appeler directement au 06 20 46 59 12.',
         ]),
       }).catch(() => null);

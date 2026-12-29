@@ -26,6 +26,11 @@ export function lieuBien(arrondissement: string, ville = 'Paris'): string {
   return `Paris ${n}${n === 1 ? 'er' : 'e'}`;
 }
 
+/** Quartier d'un bien, précédé de sa commune hors de Paris : « Asnières-sur-Seine, Seine Ouest » (choix de Samy, 29 décembre 2026). */
+export function quartierSitue(quartier: string, ville = 'Paris'): string {
+  return ville === 'Paris' || quartier.startsWith(ville) ? quartier : `${ville}, ${quartier}`;
+}
+
 /**
  * Pièces, chambres et surface en une ligne, sans répéter ce que le titre dit
  * déjà : un titre qui annonce « 3 pièces 64 m² » n'est pas suivi des mêmes

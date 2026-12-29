@@ -1,6 +1,6 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, telephoneInternational,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, saluer,
 } from '../_lib/brevo.js';
 
 const TAILLE_MAX = 4 * 1024 * 1024;
@@ -54,7 +54,8 @@ function base64(tampon) {
   return btoa(binaire);
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -148,12 +149,13 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'candidats'),
-    });
+    }, humain);
 
     await envoyerEmail(env, {
       destinataire: email,
       sujet: 'Votre candidature chez Trudaines',
-      html: gabaritClient(`Bonjour ${valeur('prenom')},`, [
+      humain,
+      html: gabaritClient(saluer(valeur('prenom')), [
         'Votre candidature est bien arrivée. Je la lis personnellement et je vous réponds sous une semaine, y compris si la réponse est négative.',
       ]),
     }).catch(() => null);

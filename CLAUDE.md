@@ -161,10 +161,21 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Défenses des formulaires (attaques des nuits du 12 et 13 novembre 2026) : 6 envois par IP et par quart d'heure
   (`functions/_middleware.js`, compteur Cache API), aucun lien ni code dans aucun champ (refus 400 expliqué au visiteur ; seul le champ `linkedin` des candidatures accepte linkedin.com), aucun email à un visiteur s'il contient un lien étranger au site ou un
   alphabet non latin, 10 emails visiteurs par heure au plus (`envoyerEmail`, choix de Samy : le relever seulement si de vrais clients l'atteignent). Une notification agence refusée par Brevo
-  (quota) ne fait plus échouer la demande : SMS et contact partent quand même. Turnstile actif (`PUBLIC_TURNSTILE_SITEKEY`, `TURNSTILE_SECRET`) : un envoi sans jeton
-  ou avec un jeton expiré ou déjà présenté passe, seul un jeton forgé est refusé  sauf sur `/api/lettre`, `/api/suivi-rue` et `/api/alerte`
-  (`JETON_EXIGE`), où il faut un jeton valable et neuf ; le jeton est renouvelé après un envoi refusé
-  (`renouvelerTurnstile`, `public/js/formulaires.js`).
+  (quota) ne fait plus échouer la demande : SMS et contact partent quand même.
+- Portes fermées par défaut (demande de Samy du 29 décembre 2026, « plus aucune faille ») : tout envoi vers `/api/` exige une
+  preuve d'humain, c'est-à-dire un jeton Turnstile valable et neuf (`functions/_middleware.js`, `functions/_lib/garde.js`).
+  Deux exceptions seulement, listées dans le filtre : les liens signés, et les portes des vendeurs et acquéreurs (`estimation`,
+  `rappel`, `contact`, `visite`, WinWin), où une demande sans preuve arrive à l'agence signalée « contrôle anti-robot non
+  passé », 5 par heure et 15 par jour pour tout le site. Règle absolue : sans `humain: true`, `envoyerEmail`, `courrier` et
+  `embaser` n'envoient rien à l'extérieur et n'inscrivent dans aucune liste. Aucun champ libre dans un email au visiteur :
+  `saluer()` pour le prénom, `referenceValide()`, liste fermée des guides (`TITRES` de `guide.js`). Toute fonction ajoutée
+  dans `functions/api` doit entrer dans la batterie « La garde du site » de `scripts/test-formulaires.mjs`, qui joue le robot :
+  sinon le test échoue. Ne jamais assouplir une porte sans l'accord de Samy.
+- Sentinelle (`scripts/sentinelle.mjs`, chaque matin) : portes fermées aux robots, contrôle affiché chez un visiteur ; en échec,
+  GitHub prévient Samy. Anciennes versions du site chez Cloudflare retirées chaque lundi (`scripts/anciennes-versions.mjs`).
+  Robots bloqués, par motif, sur le relevé `/api/demandes/releve`. Pare-feu Cloudflare et réglages : `DEPLOIEMENT.md`, « Sécurité ».
+- Le dépôt est public : ne jamais écrire dans un commit, une pull request ou un fichier une faiblesse encore ouverte.
+  La dire à Samy dans la conversation.
 - Regard de l'agence sur une rue : `src/data/regards-rues.ts`, affiché sur /prix-immobilier/<slug> sous « Ce que ces
   chiffres disent », sans aucun chiffre (les prix de la page viennent de rues.json).
 - Avis de valeur : écrit, remis sous 24 heures après la visite (choix de Samy du 26 novembre 2026, jamais « 48 h ») ; offert si le propriétaire vend
@@ -218,6 +229,9 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   brune, aucun aplat noir et aucun vert, titres en Bodoni Moda. Chaque personne présentée est une fenêtre (`fenetre`, `facade` dans
   `public/winwin/app.js`) dont les volets s'ouvrent avec l'affaire. Les messages prêts (`messagePret`) disent toujours que
   l'agence remercie l'apporteur, et partent de la main de la personne, jamais seuls.
+  Sécurité : inscription, recommandation express et lien de connexion passent par la même garde que les formulaires ; un compte
+  n'est « joignable » par email qu'une fois son adresse prouvée (table `verifications`) ; le premier lien ouvert ferme les sessions
+  d'avant ; session d'un an pour un prescripteur, de trente jours pour l'agence ; quatre liens par heure et par membre.
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
 
 ## Vérifications avant chaque envoi

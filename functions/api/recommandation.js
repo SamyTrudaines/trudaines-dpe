@@ -1,6 +1,6 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, borner, telephoneInternational,
+  liste, gabaritNotification, gabaritClient, borner, telephoneInternational, saluer,
 } from '../_lib/brevo.js';
 
 /**
@@ -23,7 +23,8 @@ const PART_WINWIN = 0.15;
 
 const PROJETS = ['Vente', 'Achat', 'Gestion locative'];
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -61,7 +62,7 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'vendeurs'),
-    });
+    }, humain);
 
     const prime =
       projet === 'Gestion locative'
@@ -71,7 +72,8 @@ export async function onRequestPost({ request, env }) {
     await envoyerEmail(env, {
       destinataire: email,
       sujet: 'Merci pour votre recommandation',
-      html: gabaritClient(`Bonjour ${valeur('prenom')},`, [
+      humain,
+      html: gabaritClient(saluer(valeur('prenom')), [
         'Votre recommandation est bien arrivée. Je vous appelle sous 24 heures ouvrées pour convenir des présentations : rien ne part vers votre proche sans votre accord.',
         `${prime} Un accord écrit, signé avant la mise en relation, le fixe noir sur blanc.`,
       ]),

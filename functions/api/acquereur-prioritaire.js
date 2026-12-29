@@ -16,7 +16,8 @@ const FINANCEMENTS = ['Crédit', 'Comptant'];
 
 const milliers = (valeur) => String(valeur).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -63,6 +64,7 @@ export async function onRequestPost({ request, env }) {
 
     await demanderConfirmation(env, {
       email,
+      humain,
       modele: acquereurs.modeleConfirmation,
       redirection: acquereurs.redirection,
       listes: [acquereurs.liste],

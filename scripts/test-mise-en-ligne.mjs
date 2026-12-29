@@ -140,10 +140,10 @@ function internet({ blocageIp = false } = {}) {
       const origine = options.headers?.Origin;
       if (origine && !origine.includes('trudaines')) return new Response('Origine non autorisée.', { status: 403 });
       const f = options.body;
-      if (f.get('societe')) return json({ ok: true, message: 'Reçu' });
-      if (!etat.variables?.BREVO_API_KEY) return json({ ok: false, message: 'L’envoi a échoué.' }, 500);
+      if (!f.get('cf-turnstile-response')) return json({ ok: false, message: 'La vérification anti-robot n’a pas abouti.' }, 403);
       return json({ ok: true, message: 'Guide envoyé' });
     }
+    if (chemin === '/api/winwin/moi') return json({ ok: true, user: null });
     return new Response('introuvable', { status: 404, headers: { 'content-type': 'text/html' } });
   };
 
@@ -329,7 +329,7 @@ const CONFIRMATION = 'METTRE EN LIGNE trudaines.com';
   verifier('www en CNAME vers Pages, plus aucun A', etat.zone.filter((e) => e.rrset_name === 'www').map((e) => e.rrset_type).join() === 'CNAME');
   verifier('Racine redirigée en 301 https vers www', etat.redirections[0]?.url === 'https://www.trudaines.com' && etat.redirections[0].protocol === 'https');
   verifier('IPv6 de l’ancien hébergeur retirée de la racine', !etat.zone.some((e) => e.rrset_name === '@' && e.rrset_type === 'AAAA'));
-  verifier('Formulaire réel envoyé en recette', r.recette?.controles.some((c) => c.nom.startsWith('Formulaire réel') && c.ok));
+  verifier('Envoi de robot refusé en recette', r.recette?.controles.some((c) => c.nom.startsWith('Formulaires : un envoi de robot') && c.ok));
   verifier('Sauvegarde de rétablissement produite', r.sauvegarde?.www?.[0]?.rrset_type === 'A' && r.sauvegarde.racine.some((e) => e.rrset_type === 'AAAA'));
 
   const avant = etat.ecritures.length;
@@ -340,6 +340,16 @@ const CONFIRMATION = 'METTRE EN LIGNE trudaines.com';
   const rb = await executer({ mode: 'retablir', secrets, ordre: { sauvegarde: r.sauvegarde } });
   const www = etat.zone.filter((e) => e.rrset_name === 'www');
   verifier('Rétablissement : www revient à son état d’origine', rb.reussite === true && www.length === 1 && www[0].rrset_type === 'A' && www[0].rrset_values[0] === '203.0.113.10');
+}
+
+/* Retrait des anciennes versions : jamais celle en ligne, ni la dernière en relecture. */
+{
+  const { aRetirer } = await import(new URL('./anciennes-versions.mjs', import.meta.url).href);
+  const jour = (n) => new Date(Date.parse('2026-12-29T12:00:00Z') - n * 86400000).toISOString();
+  const v = (id, environment, branch, n) => ({ id, environment, created_on: jour(n), deployment_trigger: { metadata: { branch } } });
+  const versions = [v('p1', 'production', 'main', 40), v('enligne', 'production', 'main', 3), v('p3', 'production', 'main', 1), v('a1', 'preview', 'claude/x', 2), v('a2', 'preview', 'claude/x', 1), v('b1', 'preview', 'claude/vieille', 30)];
+  const ids = aRetirer(versions, 'enligne', Date.parse('2026-12-29T12:00:00Z')).map((x) => x.id).join();
+  verifier('Anciennes versions : en ligne, en construction et dernière relecture gardées, le reste retiré', ids === 'p1,a1,b1', ids);
 }
 
 console.log(echecs ? `${echecs} échec(s)` : 'Toute la mise en ligne se comporte comme prévu.');

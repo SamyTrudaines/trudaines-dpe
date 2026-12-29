@@ -1,6 +1,6 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail,
-  gabaritNotification, gabaritClient, borner,
+  gabaritNotification, gabaritClient, borner, saluer,
 } from '../_lib/brevo.js';
 
 /**
@@ -14,7 +14,8 @@ import {
  * Le témoin n'est pas inscrit à une liste de diffusion : il a écrit un avis,
  * il n'a pas demandé à recevoir des messages.
  */
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -49,7 +50,8 @@ export async function onRequestPost({ request, env }) {
     await envoyerEmail(env, {
       destinataire: email,
       sujet: 'Merci pour votre témoignage',
-      html: gabaritClient(`Bonjour ${valeur('prenom')},`, [
+      humain,
+      html: gabaritClient(saluer(valeur('prenom')), [
         'Votre témoignage vient de m’arriver. Je le relis, et je ne le publie que si vous m’en avez donné l’accord.',
         'S’il vous reste une minute, le déposer aussi sur Google aide davantage que tout le reste : c’est là que les prochains vendeurs regardent.',
       ]),

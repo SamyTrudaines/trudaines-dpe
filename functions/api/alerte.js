@@ -1,6 +1,6 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, borner, telephoneInternational,
+  liste, gabaritNotification, gabaritClient, borner, telephoneInternational, saluer,
 } from '../_lib/brevo.js';
 
 /**
@@ -20,7 +20,8 @@ const VENTE_AVEC_ESTIMATION = 'Oui, avec une estimation';
 
 const milliers = (valeur) => String(valeur).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -77,7 +78,7 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: [...liste(env, 'acheteurs'), ...(venteAvecEstimation ? liste(env, 'vendeurs') : [])],
-    });
+    }, humain);
 
     const criteres = [
       secteur === 'Tout Paris' ? 'tout Paris' : secteur,
@@ -89,7 +90,8 @@ export async function onRequestPost({ request, env }) {
     await envoyerEmail(env, {
       destinataire: email,
       sujet: 'Votre alerte est active',
-      html: gabaritClient(prenom ? `Bonjour ${prenom},` : 'Bonjour,', [
+      humain,
+      html: gabaritClient(saluer(prenom), [
         `Votre alerte est enregistrée : ${criteres.join(', ')}.`,
         'Nos biens sont présentés d’abord à notre fichier d’acquéreurs : vous recevrez un email dès qu’un bien correspond, y compris avant sa diffusion publique.',
         express

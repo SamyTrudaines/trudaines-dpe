@@ -42,8 +42,6 @@ pour l'environnement **Production** et pour **Preview**.
 | `SITE_URL` | `https://www.trudaines.com` | Texte |
 | `PUBLIC_GA4_ID` | `G-XXXXXXXXXX` | Texte |
 | `PUBLIC_BING_VALIDATION` | Code donné par Bing Webmaster Tools (balise `msvalidate.01`), facultatif | Texte |
-| `GITHUB_OAUTH_ID` | Identifiant de l'application OAuth GitHub | Texte |
-| `GITHUB_OAUTH_SECRET` | Secret de l'application OAuth GitHub | Secret |
 
 Sans `PUBLIC_GA4_ID`, le site fonctionne mais n'envoie aucune mesure d'audience :
 l'emplacement de la balise est prêt, il suffira de renseigner l'identifiant. Le
@@ -103,18 +101,6 @@ créer.
    Sans cette vérification, les emails partent mais arrivent souvent en
    indésirables.
 
-### Préparer la connexion au back office
-
-1. Sur GitHub : **Settings** du compte, **Developer settings**,
-   **OAuth Apps**, **New OAuth App**.
-2. Application name : `Trudaines CMS`.
-   Homepage URL : `https://www.trudaines.com`.
-   Authorization callback URL : `https://www.trudaines.com/api/callback`.
-3. Copiez le **Client ID** dans `GITHUB_OAUTH_ID`, générez un **Client Secret**
-   et copiez-le dans `GITHUB_OAUTH_SECRET`.
-4. Tant que le domaine n'est pas basculé, créez une seconde application OAuth
-   avec l'adresse `.pages.dev` pour tester `/admin` sur la prévisualisation.
-
 ---
 
 ## 3. Recette avant bascule
@@ -130,11 +116,9 @@ Sur l'adresse `.pages.dev`, vérifiez dans l'ordre :
 5. Guide : le PDF arrive, contact en liste Téléchargements.
 6. Alerte acquéreur et formulaire de contact : email reçu.
 7. Candidature : le CV arrive en pièce jointe.
-8. `/admin` : connexion GitHub, modification d'un article, publication, et
-   vérification que la page se met à jour deux minutes plus tard.
-9. Données structurées : testez l'accueil, une fiche de bien et une page
+8. Données structurées : testez l'accueil, une fiche de bien et une page
    estimation sur **search.google.com/test/rich-results**.
-10. Lighthouse en mode mobile sur l'accueil, une fiche de bien et une page
+9. Lighthouse en mode mobile sur l'accueil, une fiche de bien et une page
     estimation. Les mesures relevées sur la construction locale sont de
     100 sur les quatre scores, avec un LCP de 1,4 à 1,5 seconde et un CLS de 0.
     Les outils d'audit ne sont pas installés par défaut pour ne pas alourdir le
@@ -249,72 +233,43 @@ chemins. La canonicalisation du domaine se règle alors dans Cloudflare :
 
 ---
 
-## Sécurité, à faire côté tableau de bord Cloudflare
+## Sécurité
 
-Le dépôt couvre tout ce qui se règle dans le code. Quatre points se règlent
-seulement dans l'interface Cloudflare, et ils comptent autant.
+### Ce que fait le code
 
-### 1. Limitation de débit sur les formulaires
+- Tout envoi vers `/api/` passe par `functions/_middleware.js`, puis `functions/_lib/garde.js` : adresse officielle
+  seulement, taille et format, six envois par connexion et par quart d'heure, ni lien ni code, preuve d'humain
+  (Turnstile). Fermé par défaut : une fonction nouvelle est protégée sans rien écrire, et
+  `npm run test-formulaires` échoue tant qu'elle n'a pas d'essai.
+- Sans preuve d'humain, aucun email ne part vers l'extérieur et aucune liste Brevo ne reçoit personne.
+- Compteurs communs à tout le site dans la base D1 (`compteurs`) : emails visiteurs, SMS, demandes non vérifiées.
+- `scripts/sentinelle.mjs`, chaque matin : portes fermées aux robots, contrôle visible chez les visiteurs.
+- `scripts/anciennes-versions.mjs`, chaque lundi : retire les versions du site qui ne servent plus.
 
-Sans elle, n'importe qui peut boucler sur `/api/contact` : la boîte de Samy est
-inondée et le crédit Brevo consommé. Dans **Security** puis **WAF** puis
-**Rate limiting rules** :
+### Réglages chez Cloudflare Pages
 
-| Réglage | Valeur |
-| --- | --- |
-| Nom | Formulaires |
-| Filtre | `http.request.uri.path contains "/api/"` et `http.request.method eq "POST"` |
-| Compteur | adresse IP |
-| Seuil | 10 requêtes par minute |
-| Action | Bloquer pendant 10 minutes |
+- **Settings, General, Access policy** : réserver les versions d'essai au compte de l'agence.
+- **Turnstile** : le contrôle doit nommer `trudaines.com`, qui couvre `www` et `winwin`.
+- **Notifications** : échec de déploiement Pages.
 
-### 2. Protection du back office
+### Pare-feu Cloudflare, après transfert des serveurs de noms
 
-`/admin` accepte toute personne ayant un compte GitHub avec accès au dépôt. Une
-deuxième barrière vaut d'être posée, dans **Zero Trust** puis **Access** puis
-**Applications** : une application de type self-hosted sur le chemin `/admin*`,
-avec une règle d'autorisation limitée aux adresses email du cabinet et une
-authentification par lien envoyé par email. Gratuit jusqu'à cinquante
-utilisateurs.
+Le pare-feu (WAF) de Cloudflare protège un domaine dont les serveurs de noms sont chez lui. Ceux de
+`trudaines.com` sont chez Gandi. Transfert sur ordre explicite de Samy seulement, un matin de semaine :
 
-### 3. Canonicalisation https et www
-
-Dans **Rules** puis **Redirect rules**, une règle unique qui envoie
-`trudaines.com`, `http://` et toute variante vers `https://www.trudaines.com`,
-en 301. Sans elle, le même contenu répond sur quatre adresses.
-
-### 4. Alertes
-
-Dans **Notifications**, activer au minimum : pic d'erreurs 5xx, échec de
-déploiement Pages, et expiration de certificat.
+1. Cloudflare, **Add a site**, `trudaines.com`, offre gratuite. Relever chez Gandi la liste complète des
+   enregistrements et la comparer ligne à ligne : MX de Google, SPF, DKIM (`google`, `gm1` à `gm3`, `brevo1`,
+   `brevo2`), DMARC, codes de vérification, `www`, `winwin`. Un MX oublié, et le courrier s'arrête.
+2. Règle de redirection de la racine vers `https://www.trudaines.com`, qui remplace celle de Gandi.
+3. Changer les serveurs de noms chez Gandi. Vérifier le courrier dans les deux sens, les formulaires, WinWin.
+4. Règles : *Free Managed Ruleset* (actif d'office), une limite de débit sur les POST de `/api/` (l'offre
+   gratuite en permet une), une vérification imposée aux POST de `/api/` venus d'hébergeurs.
+5. **Bot Fight Mode reste éteint** : sur l'offre gratuite il ne connaît pas d'exception, et bloquerait le
+   connecteur `/mcp` et les assistants. **AI Crawl Control** : Training jamais sur Block (section 5).
 
 ---
 
-## Durcissement du back office
-
-Trois limites connues, avec leur remède. Aucune n'est bloquante pour la mise en
-ligne, toutes méritent d'être traitées dans le mois.
-
-**La portée OAuth couvre tous les dépôts privés du compte.** Une application
-OAuth GitHub ne sait pas se restreindre à un seul dépôt : la portée `repo`, dont
-Decap a besoin pour écrire sur un dépôt privé, donne mécaniquement accès à tous
-les autres. Deux sorties possibles. Passer le dépôt du site en public, ce qui
-permet de réduire la portée à `public_repo` : le contenu du site est de toute
-façon public. Ou créer un compte GitHub dédié au back office, membre du seul
-dépôt du site, et ne s'y connecter qu'avec celui-là.
-
-**L'empreinte d'intégrité du script Decap n'est pas posée.** La version est
-figée à `3.8.0` dans `public/admin/index.html`, ce qui suffit à empêcher qu'une
-version publiée demain s'exécute sans relecture. Pour fermer complètement, ajouter
-l'attribut d'intégrité, calculé une fois :
-
-```bash
-curl -sL https://unpkg.com/decap-cms@3.8.0/dist/decap-cms.js \
-  | openssl dgst -sha384 -binary | openssl base64 -A
-```
-
-Puis, dans la balise script : `integrity="sha384-LE_RESULTAT"`. À refaire à
-chaque montée de version.
+## Images servies par un tiers
 
 **Les photographies des fiches reprises sortent d'un serveur qui ne nous
 appartient pas.** Les dix-sept fiches importées pointent vers le serveur

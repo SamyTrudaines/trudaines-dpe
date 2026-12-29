@@ -3,6 +3,10 @@
  * Un seul service externe : Brevo, pour l'email transactionnel et le CRM.
  */
 
+import { compter, compterPartout, saluer, nomPropre } from './garde.js';
+
+export { compter, saluer, nomPropre };
+
 const API = 'https://api.brevo.com/v3';
 
 export function echapper(valeur) {
@@ -48,6 +52,14 @@ export function objetSur(valeur, longueur = 120) {
  */
 export function identifiantValide(valeur, longueur = 64) {
   return new RegExp(`^[a-z0-9][a-z0-9-]{0,${longueur - 1}}$`).test(String(valeur || '').trim().toLowerCase());
+}
+
+/**
+ * Référence d'un bien (« T-2640 », « T-2025-04 », « T-SVMA40000095 ») : un numéro, jamais des mots. Elle
+ * part dans l'objet d'un email ; « gagnez-1000-euros » passait la règle générale ci-dessus.
+ */
+export function referenceValide(valeur) {
+  return /^t-(?:svma)?\d{1,12}(?:-\d{2})?$/i.test(String(valeur || '').trim());
 }
 
 /**
@@ -131,8 +143,10 @@ export function champsManquants(donnees, requis) {
   return requis.filter((champ) => !String(donnees.get(champ) || '').trim());
 }
 
+/** Une adresse, une seule : ni virgule, ni point-virgule, ni chevron, qui en glisseraient une seconde. */
 export function emailValide(valeur) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(valeur || '').trim());
+  const adresse = String(valeur || '').trim();
+  return adresse.length <= 254 && /^[^\s@<>()[\]\\,;:"]{1,64}@(?:[\p{L}\d](?:[\p{L}\d-]{0,61}[\p{L}\d])?\.)+\p{L}{2,24}$/u.test(adresse);
 }
 
 /**
@@ -142,9 +156,15 @@ export function emailValide(valeur) {
  * de victimes et une arnaque dans le nom, pour que Trudaines leur envoie l'appât et épuise le
  * quota Brevo. Un email destiné à un visiteur ne part donc que s'il ne contient aucun lien
  * étranger au site ni d'alphabet non latin, et dans la limite d'un plafond horaire.
+ *
+ * Depuis le 29 décembre 2026, il lui faut d'abord une preuve d'humain (`humain`, posée par
+ * functions/_middleware.js) : sans elle, l'agence est prévenue mais rien ne part vers une adresse que
+ * n'importe qui a pu taper. Un appel qui oublie ce paramètre n'envoie rien : l'oubli ferme la porte.
  */
 const HOTES_AUTORISES = /^(?:www\.)?(?:trudaines\.com|linkedin\.com|g\.page|[a-z0-9-]+\.googleusercontent\.com)$/i;
 const PLAFOND_EXTERNES_HEURE = 10;
+/** Le compte Brevo gratuit envoie 300 emails par jour : les deux tiers restent aux alertes de l'agence. */
+const PLAFOND_EXTERNES_JOUR = 100;
 
 function contenuDouteux(texte) {
   if (/[\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/.test(texte)) return true;
@@ -152,21 +172,6 @@ function contenuDouteux(texte) {
     if (!HOTES_AUTORISES.test(lien[1])) return true;
   }
   return /\b(?:tinyurl|goo\.su|bit\.ly|t\.me|cutt\.ly)\b/i.test(texte);
-}
-
-/** Compteur horaire partagé par les fonctions d'un même centre Cloudflare (Cache API). */
-export async function compter(cle, dureeSecondes) {
-  try {
-    if (typeof caches === 'undefined' || !caches.default) return 0;
-    const fenetre = Math.floor(Date.now() / 1000 / dureeSecondes);
-    const adresse = `https://compteur.trudaines.invalid/${encodeURIComponent(cle)}/${fenetre}`;
-    const existant = await caches.default.match(adresse);
-    const total = (existant ? parseInt(await existant.text(), 10) || 0 : 0) + 1;
-    await caches.default.put(adresse, new Response(String(total), { headers: { 'Cache-Control': `max-age=${dureeSecondes}` } }));
-    return total;
-  } catch {
-    return 0;
-  }
 }
 
 /**
@@ -185,18 +190,23 @@ export function expediteurNotifications(env) {
  * `expediteur` ne sert qu'aux notifications de l'agence : si Brevo le refuse (adresse non
  * validée dans le compte), l'email repart aussitôt avec l'expéditeur habituel, comme dans WinWin.
  */
-export async function envoyerEmail(env, { sujet, html, destinataire, repondreA, piecesJointes, expediteur }) {
+export async function envoyerEmail(env, { sujet, html, destinataire, repondreA, piecesJointes, expediteur, humain }) {
   if (!env.BREVO_API_KEY) throw new Error('BREVO_API_KEY absente');
 
   const agence = String(env.NOTIFICATION_EMAIL || 'samy.santamarina@trudaines.com').toLowerCase();
   const externe = Boolean(destinataire) && String(destinataire).trim().toLowerCase() !== agence;
   if (externe) {
-    if (contenuDouteux(`${sujet} ${html}`)) {
-      console.error(`Email visiteur bloqué, contenu douteux : ${destinataire}`);
+    if (humain !== true) {
+      console.warn('Email visiteur non envoyé : aucune preuve d’humain');
       return null;
     }
-    if ((await compter('emails-externes', 3600)) > PLAFOND_EXTERNES_HEURE) {
-      console.error(`Email visiteur bloqué, plafond horaire atteint : ${destinataire}`);
+    if (contenuDouteux(`${sujet} ${html}`)) {
+      console.error('Email visiteur bloqué, contenu douteux');
+      return null;
+    }
+    if ((await compterPartout(env, 'emails-externes', 3600)) > PLAFOND_EXTERNES_HEURE
+      || (await compterPartout(env, 'emails-externes-jour', 86400)) > PLAFOND_EXTERNES_JOUR) {
+      console.error('Email visiteur bloqué, plafond atteint');
       return null;
     }
   }
@@ -286,7 +296,10 @@ const garder = (attributs, retenir) =>
  * déjà porté par un autre contact : mieux vaut un contact sans téléphone, qui
  * reste dans la notification interne, qu'un contact perdu.
  */
-function essais(attributs) {
+function essais(bruts) {
+  const attributs = { ...bruts };
+  // Une campagne écrira « Bonjour {{ PRENOM }} » : même filtre que dans nos propres emails.
+  for (const nom of ['PRENOM', 'NOM']) if (attributs[nom]) attributs[nom] = nomPropre(attributs[nom], 60);
   const liste = [
     garder(attributs, () => true),
     garder(attributs, (nom) => ATTRIBUTS_CONNUS.has(nom)),
@@ -323,7 +336,7 @@ export function optIn(donnees) {
 }
 
 /** Création ou mise à jour d'un contact Brevo, avec ajout à une ou plusieurs listes. */
-export async function enregistrerContact(env, { email, attributs = {}, listes = [] }) {
+export async function enregistrerContact(env, { email, attributs = {}, listes = [], miseAJour = true }) {
   if (!env.BREVO_API_KEY) throw new Error('BREVO_API_KEY absente');
 
   const listIds = listes
@@ -342,7 +355,7 @@ export async function enregistrerContact(env, { email, attributs = {}, listes = 
         email,
         attributes: retenus,
         listIds,
-        updateEnabled: true,
+        updateEnabled: miseAJour,
       }),
     });
 
@@ -352,6 +365,8 @@ export async function enregistrerContact(env, { email, attributs = {}, listes = 
     reponseApi = await envoyer(retenus);
     if (reponseApi.status !== 400) break;
     detail = await reponseApi.text();
+    // Sans mise à jour permise, un contact déjà connu est refusé : il garde ce qu'il contenait.
+    if (!miseAJour && /duplicate_parameter/.test(detail)) return true;
     console.error(`Brevo contacts 400, nouvel essai avec moins d'attributs : ${detail}`);
   }
 
@@ -396,7 +411,8 @@ export function configurationDoubleOptIn(env) {
  * consentement. Mieux vaut une inscription sans téléphone qu'une inscription
  * perdue : le numéro reste dans la notification interne.
  */
-export async function demanderConfirmation(env, { email, attributs = {}, listes = [], modele, redirection }) {
+export async function demanderConfirmation(env, { email, attributs = {}, listes = [], modele, redirection, humain }) {
+  if (humain !== true) throw new Error('Confirmation non demandée : aucune preuve d’humain');
   /* Un parcours qui a son propre modèle et sa propre page d'arrivée les passe ici ; sinon, ceux du livre blanc. */
   const configuration = modele && redirection ? { modele, redirection } : configurationDoubleOptIn(env);
   if (!configuration) throw new Error('Double opt-in non configuré');
@@ -445,10 +461,13 @@ export async function demanderConfirmation(env, { email, attributs = {}, listes 
  * notification interne part avant lui et contient tout le contact : un
  * embasement en panne se répare depuis la boîte de réception, un visiteur
  * devant un message d'échec ne revient pas.
+ *
+ * Sans preuve d'humain, l'adresse n'a été confirmée par personne : le contact entre hors de toute liste,
+ * et n'écrase jamais une fiche existante.
  */
-export async function embaser(env, contact) {
+export async function embaser(env, contact, humain) {
   try {
-    await enregistrerContact(env, contact);
+    await enregistrerContact(env, humain === true ? contact : { ...contact, listes: [], miseAJour: false });
   } catch (erreur) {
     console.error('Embasement Brevo échoué, le contact reste dans l’email de notification', erreur);
   }
@@ -459,9 +478,26 @@ export async function embaser(env, contact) {
  * Destinataire : variable NOTIFICATION_SMS, sinon le portable de l'agence de site.ts.
  * Expéditeur alphanumérique de 11 caractères au plus. Un échec n'empêche jamais la
  * demande d'aboutir : l'email de notification et Brevo la portent déjà.
+ *
+ * Plafond commun à tout le site : un robot ne doit ni vider le crédit de SMS, ni faire sonner le
+ * téléphone toute la nuit. L'agence reçoit quelques demandes par jour ; au-delà, l'email suffit.
+ * Une demande sans preuve d'humain ne sonne qu'entre 8 h et 21 h.
  */
-export async function envoyerSmsAgence(env, texte) {
+const PLAFOND_SMS_HEURE = 20;
+const PLAFOND_SMS_JOUR = 60;
+
+export function enJournee(date = new Date()) {
+  const heure = parseInt(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(date), 10);
+  return heure >= 8 && heure < 21;
+}
+
+export async function envoyerSmsAgence(env, texte, humain) {
   if (!env.BREVO_API_KEY) return false;
+  if (humain !== true && !enJournee()) return false;
+  if ((await compterPartout(env, 'sms', 3600)) > PLAFOND_SMS_HEURE || (await compterPartout(env, 'sms-jour', 86400)) > PLAFOND_SMS_JOUR) {
+    console.error('SMS agence non envoyé, plafond atteint : la demande est dans l’email');
+    return false;
+  }
   const destinataire = String(env.NOTIFICATION_SMS || '33620465912').replace(/\D/g, '');
   try {
     const reponseApi = await fetch(`${API}/transactionalSMS/send`, {
@@ -484,6 +520,18 @@ export async function envoyerSmsAgence(env, texte) {
     console.error('SMS agence échoué', erreur);
     return false;
   }
+}
+
+/** Ligne d'une notification quand la demande est entrée sans preuve d'humain. Vide, elle ne s'affiche pas. */
+export const ligneControle = (humain) => [
+  'Contrôle anti-robot',
+  humain ? '' : 'Non passé. Son navigateur l’a peut-être bloqué, ou c’est un robot : le téléphone tranchera. Aucun email n’est parti vers le visiteur.',
+];
+
+/** Numéro à redonner dans un email : « 06 01 02 03 04 », ou vide si la saisie n'est pas un numéro. */
+export function telephoneLisible(valeur) {
+  const n = telephoneInternational(valeur);
+  return /^\+33\d{9}$/.test(n) ? `0${n.slice(3)}`.replace(/(\d{2})(?=\d)/g, '$1 ') : n;
 }
 
 /** Listes Brevo, identifiants numériques passés en variables d'environnement. */

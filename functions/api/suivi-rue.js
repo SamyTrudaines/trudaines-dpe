@@ -12,7 +12,8 @@ import { autoriserEnvoi, envoyerConfirmation } from '../_lib/inscription.js';
 /** Un nom de voie part dans un email : ni point ni barre, donc aucune adresse web possible. */
 const RUE = /^[\p{Script=Latin}\d' ’-]{3,60}$/u;
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -32,6 +33,7 @@ export async function onRequestPost({ request, env }) {
     if (feu === 'oui') {
       await envoyerConfirmation(env, demande, (url) => envoyerEmail(env, {
         destinataire: email,
+        humain,
         sujet: `Confirmez le suivi des ventes ${rue}`,
         html: gabaritClient('Un clic pour confirmer', [
           `Vous recevrez les ventes d’appartements signées ${rue} à chaque parution de la base des valeurs foncières, en avril et en octobre.`,

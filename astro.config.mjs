@@ -73,7 +73,7 @@ export default defineConfig({
         "img-src 'self' data: https://trudaines.staticlbi.com https://trudaines.la-boite-immo.com https://www.google-analytics.com",
         // cloudflareinsights.com : Cloudflare Web Analytics, mesure sans cookie que
         // Cloudflare Pages insère d'elle même dès qu'elle est activée sur le projet.
-        "connect-src 'self' https://api-adresse.data.gouv.fr https://www.google-analytics.com https://region1.google-analytics.com https://cloudflareinsights.com https://challenges.cloudflare.com",
+        "connect-src 'self' https://api-adresse.data.gouv.fr https://data.geopf.fr https://www.google-analytics.com https://region1.google-analytics.com https://cloudflareinsights.com https://challenges.cloudflare.com",
         'upgrade-insecure-requests',
       ],
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },

@@ -37,13 +37,6 @@
 /guides/*
   Cache-Control: public, max-age=3600
 
-# Le back office charge Decap depuis un CDN et parle à l'API GitHub : sa
-# politique est donc distincte de celle du site, et volontairement plus large.
-/admin/*
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
-  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; connect-src 'self' https://api.github.com https://unpkg.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://avatars.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'self'
-
 # Les réponses des fonctions /api ne passent pas par ce fichier : Cloudflare
 # Pages ne l'applique qu'aux fichiers statiques. Leurs en-têtes, et le refus
 # des envois venus d'un autre site, sont posés par functions/api/_middleware.js.

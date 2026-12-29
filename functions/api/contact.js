@@ -1,9 +1,10 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, telephoneInternational,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, ligneControle, saluer,
 } from '../_lib/brevo.js';
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -32,6 +33,7 @@ export async function onRequestPost({ request, env }) {
         ['Email', email],
         ['Téléphone', valeur('telephone')],
         ['Message', valeur('message')],
+        ligneControle(humain),
       ]),
       repondreA: email,
     });
@@ -47,12 +49,13 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, listeCible),
-    });
+    }, humain);
 
     await envoyerEmail(env, {
       destinataire: email,
       sujet: 'Votre message est bien arrivé',
-      html: gabaritClient(`Bonjour ${valeur('prenom')},`, [
+      humain,
+      html: gabaritClient(saluer(valeur('prenom')), [
         'Votre message vient de m’arriver. Je vous réponds sous 24 heures ouvrées.',
         'Si le sujet est urgent, appelez-moi au 06 20 46 59 12.',
       ]),

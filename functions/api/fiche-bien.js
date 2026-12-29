@@ -1,13 +1,14 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, identifiantValide, telephoneInternational,
+  liste, gabaritNotification, gabaritClient, referenceValide, telephoneInternational,
 } from '../_lib/brevo.js';
 
 /**
  * Envoie le dossier PDF du bien. Le PDF est généré à la construction du site
  * par scripts/generate-pdfs.mjs et servi depuis /fiches/<reference>.pdf.
  */
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
     if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
@@ -23,7 +24,7 @@ export async function onRequestPost({ request, env }) {
     // La référence désigne un fichier servi par le site. Hors liste blanche, on
     // refuse : cela ferme la traversée de chemin et empêche qu'un texte choisi
     // par l'appelant se retrouve dans un email expédié par notre domaine.
-    if (!identifiantValide(reference)) {
+    if (!referenceValide(reference)) {
       return reponse(request, { ok: false, message: 'Référence de bien inconnue.' }, 400);
     }
     // Même logique que pour les guides : le PDF est joint depuis le
@@ -46,6 +47,7 @@ export async function onRequestPost({ request, env }) {
           : `Le document est également consultable à cette adresse : ${urlFiche}`,
       ]),
       piecesJointes,
+      humain,
     });
 
     await envoyerEmail(env, {
@@ -69,7 +71,7 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'acheteurs'),
-    });
+    }, humain);
 
     return reponse(request, { ok: true, message: 'Dossier envoyé' });
   } catch (erreur) {
