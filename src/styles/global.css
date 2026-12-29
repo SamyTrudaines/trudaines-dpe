@@ -1833,6 +1833,14 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
   row-gap: 0;
 }
 
+/* Avis côte à côte : les noms restent à la même hauteur, quelle que soit la longueur des textes et des mentions. */
+.avis-alignes > figure {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
 /* Trudaines WinWin sur l'accueil : un encadré discret sous les avis, filet fin, sans ombre. */
 .carre-winwin {
   max-width: 34rem;

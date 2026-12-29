@@ -32,15 +32,14 @@ const aDesCitations = avis.some((a) => a.data.texte);
         </p>
       </div>
 
-      <div class="mt-16 grid gap-x-12 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
+      <div class="avis-alignes mt-16 grid gap-x-12 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
         {avis.filter((a) => a.data.texte).map((a) => (
-          <figure class="flex flex-col bloc">
-            {a.data.note && (
-              <span aria-hidden="true" class="text-[length:var(--taille-legende)] tracking-[0.3em] text-[color:var(--color-or-fonce)]">
-                {'★'.repeat(a.data.note)}
-              </span>
-            )}
-            <blockquote class="mt-6 grow font-[family-name:var(--font-titre)] text-base leading-[1.75]">
+          <figure class="bloc">
+            {/* Toujours présent, même sans note : chaque avis occupe les trois mêmes lignes de la grille. */}
+            <span aria-hidden="true" class="text-[length:var(--taille-legende)] tracking-[0.3em] text-[color:var(--color-or-fonce)]">
+              {'★'.repeat(a.data.note ?? 0)}
+            </span>
+            <blockquote class="mt-6 font-[family-name:var(--font-titre)] text-base leading-[1.75]">
               {a.data.texte}
             </blockquote>
             <figcaption class="mt-6 text-[length:var(--taille-legende)] leading-relaxed text-[color:var(--color-ardoise)]">
