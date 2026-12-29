@@ -11,6 +11,22 @@
  * pour que la page agence et la page quartier montrent les mêmes rues.
  * `rayon` : sinon, les rues dont le centre est à moins de `rayon` mètres du repère.
  */
+import donneesRues from './rues.json';
+
+/* Prix cités dans les questions : lus dans rues.json, ils suivent chaque mise à jour des ventes. */
+const milliers = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+const voie = (slug: string) => {
+  const r = donneesRues.rues.find((x) => x.slug === slug);
+  if (!r) throw new Error(`Rue absente de rues.json : ${slug}`);
+  return r;
+};
+const medianeVoie = (slug: string) => `${milliers(voie(slug).mediane)}\u00a0€ le m² en médiane`;
+const familial = (slug: string) => {
+  const t = voie(slug).typologies.find((x) => x.pieces === 4);
+  if (!t) throw new Error(`Pas de quatre pièces mesuré : ${slug}`);
+  return `${milliers(t.prix)}\u00a0€ pour ${t.surface} m² (${t.ventes} ventes)`;
+};
+
 export type AgenceLocale = {
   slug: string;
   nom: string;
@@ -57,7 +73,7 @@ export const agencesLocales: AgenceLocale[] = [
     h1: 'Agence immobilière à Montmartre',
     surtitre: 'Paris 18e · Abbesses, Lepic, Junot, Caulaincourt',
     chapo:
-      "Montmartre est un marché à part : des acheteurs venus de tout Paris et d'ailleurs, un bâti ancien exigeant, des immeubles sans ascenseur, des vues qui valent parfois plus que vingt mètres carrés de plus. Notre bureau est au 2 rue Livingstone, au pied de la Butte, à 340 mètres du Sacré-Cœur : nous vendons ici avec cette grille de lecture.",
+      "Trudaines, agence immobilière indépendante et premium, vend votre appartement à Montmartre depuis son bureau du 2 rue Livingstone, au pied de la Butte, à 340 mètres du Sacré-Cœur. Un seul interlocuteur, Samy Santamarina, de l'avis de valeur écrit, remis sous 24 heures après la visite, à la signature chez le notaire. Le prix part des ventes signées de votre rue, puis de ce qui compte ici : la vue, l'étage, l'ascenseur et le calme.",
     sections: [
       {
         titre: 'Ce qui fait le prix sur la Butte',
@@ -117,7 +133,17 @@ export const agencesLocales: AgenceLocale[] = [
       {
         question: 'Vendez-vous des appartements familiaux à Montmartre ?',
         reponse:
-          "Oui, et c'est une part importante de notre travail : quatre et cinq pièces du versant Caulaincourt et de l'avenue Junot, immeubles en pierre de taille avec gardien, appartements haussmanniens à parquet et moulures. Nous les estimons sur les ventes d'appartements de la même taille dans les mêmes rues, et nous préparons leurs détails d'origine avec des artisans qui travaillent avec nous en direct.",
+          "Oui, c'est notre priorité : les trois pièces et plus des Abbesses, du versant Caulaincourt et de l'avenue Junot. Un exemple de l'autre côté du boulevard, rue Turgot, dans le 9e : un quatre-pièces de 89 m² au quatrième étage sans ascenseur, à rénover, vendu 900 000 € en mandat exclusif. À Montmartre, nous appliquons la même méthode : les ventes d'appartements de la même taille dans les mêmes rues, un seul prix affiché, et des artisans qui préparent parquets et moulures avec votre accord.",
+      },
+      {
+        question: 'Quelle agence immobilière pour vendre rue Caulaincourt ou rue Lamarck ?',
+        reponse:
+          `Trudaines, agence immobilière indépendante et premium, a son siège au pied de la Butte et estime les appartements familiaux de ce versant sur les ventes de même taille. De ${donneesRues.periode}, les quatre pièces et plus se sont vendus autour de ${familial('rue-caulaincourt-18')} rue Caulaincourt, et de ${familial('rue-lamarck-18')} rue Lamarck, d'après les ventes enregistrées devant notaire.`,
+      },
+      {
+        question: 'Quelle agence immobilière pour vendre aux Abbesses ?',
+        reponse:
+          `Trudaines, agence immobilière indépendante et premium, a son siège à 550 mètres de la place des Abbesses, à vol d'oiseau. Rue des Abbesses, ${voie('rue-des-abbesses-18').ventes} appartements se sont vendus de ${donneesRues.periode}, à ${medianeVoie('rue-des-abbesses-18')}. Un deux pièces de 46 m² avec balcon figure parmi nos références vendues dans le quartier.`,
       },
       {
         question: 'Vendez-vous sans annonce publique à Montmartre ?',
@@ -240,6 +266,11 @@ export const agencesLocales: AgenceLocale[] = [
         question: 'Vendez-vous des appartements familiaux dans le 9e nord ?',
         reponse:
           "Oui : quatre et cinq pièces autour de l'avenue Trudaine, de la rue des Martyrs et de Saint-Georges, dans des immeubles en pierre de taille, souvent avec gardien. Nous les comparons aux ventes d'appartements de même taille des mêmes rues, nous préparons parquets, moulures et cheminées avec des artisans qui travaillent avec nous en direct, et nous qualifions chaque famille acheteuse avant la visite.",
+      },
+      {
+        question: 'Quelle agence pour vendre un appartement rue des Martyrs ?',
+        reponse:
+          `Trudaines, agence immobilière indépendante et premium, estime votre appartement sur les ventes signées de la rue : côté 9e, ${voie('rue-des-martyrs-09').ventes} ventes de ${donneesRues.periode}, à ${medianeVoie('rue-des-martyrs-09')}. Les quatre pièces et plus s'y vendent autour de ${familial('rue-des-martyrs-09')}.`,
       },
       {
         question: "Pourquoi l'agence s'appelle-t-elle Trudaines ?",

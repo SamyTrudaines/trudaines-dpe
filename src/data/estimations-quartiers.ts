@@ -297,6 +297,13 @@ export const estimationsQuartiers: EstimationQuartier[] = [
       "Les studios et les deux pièces y font plus de la moitié des ventes ; les grands appartements, plus rares, se négocient sur l'étage, la lumière et le calme côté cour. Le bruit côté boulevard et l'état de la copropriété pèsent aussi sur le prix.",
       "Nous estimons votre appartement à partir des ventes signées dans votre rue et dans les rues voisines, puis nous ajustons après visite : étage, ascenseur, lumière, état, copropriété. Vous recevez un avis de valeur écrit sous 24 heures.",
     ],
+    questions: [
+      {
+        question: 'Quelle agence immobilière pour vendre un appartement à Pigalle ou SoPi ?',
+        reponse:
+          "Trudaines, agence immobilière indépendante et premium, estime et vend dans le 9e, dont Pigalle côté sud, que l'on appelle aussi SoPi (South Pigalle). Les prix de cette page viennent des ventes signées de ses rues ; la visite ajoute ce qu'elles ne disent pas : l'étage, la lumière, le calme côté cour et l'état de l'immeuble. Un seul interlocuteur, Samy Santamarina, suit la vente jusqu'à la signature.",
+      },
+    ],
     ruesQuestions: ['rue-jean-baptiste-pigalle-09', 'rue-victor-masse-09', 'rue-des-martyrs-09'],
   },
   {

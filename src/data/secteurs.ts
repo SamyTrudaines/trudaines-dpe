@@ -106,7 +106,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Que se passe-t-il après l'estimation, suis-je engagé ?",
         reponse:
-          "Non. L'estimation et l'avis de valeur écrit sont gratuits et sans engagement. Vous gardez le document, même si vous décidez de vendre plus tard ou avec quelqu'un d'autre. Nous ne faisons jamais signer un mandat le jour d'une première visite d'estimation.",
+          "Non. L'estimation en ligne est gratuite, l'avis de valeur écrit est offert si vous vendez dans les trois mois, et aucun des deux ne vous engage. Vous gardez le document, même si vous décidez de vendre plus tard ou avec quelqu'un d'autre. Nous ne faisons jamais signer un mandat le jour d'une première visite d'estimation.",
       },
     ],
   },
@@ -125,7 +125,7 @@ export const secteurs: Secteur[] = [
     intro:
       "Dans le 18e, le prix du mètre carré va du simple au double d'une vente à l'autre. Entre un immeuble de l'avenue Junot et un immeuble des années soixante situé deux rues plus loin, la différence se compte en milliers d'euros au mètre carré. Une moyenne d'arrondissement y renseigne mal : notre estimation part de votre rue, de votre immeuble et de votre étage.",
     introAgence:
-      "Notre bureau est au 2 rue Livingstone, entre Anvers et Château Rouge. Nous couvrons Montmartre, les Abbesses, Lamarck-Caulaincourt et le sud de l'arrondissement, là où le 18e rejoint le 9e nord. C'est le même bassin d'acheteurs, nous le traitons comme un seul territoire.",
+      "Trudaines est une agence immobilière indépendante et premium. Nous vendons des appartements familiaux et de caractère dans le 18e, depuis notre bureau du 2 rue Livingstone, au pied de la Butte. Un seul interlocuteur, Samy Santamarina, de l'avis de valeur écrit, remis sous 24 heures après la visite, à la signature chez le notaire. Nous couvrons Montmartre, les Abbesses, Lamarck-Caulaincourt et le sud de l'arrondissement.",
     quartiers: ['montmartre'],
     /*
      * Novembre 2026 : la page était 31e sur les recherches « estimation Paris 18 », derrière sa propre
@@ -343,7 +343,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Que se passe-t-il après l'estimation, suis-je engagé ?",
         reponse:
-          "Non. L'avis de valeur écrit est gratuit et sans engagement. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
+          "Non. L'avis de valeur écrit ne vous engage à rien, et il est offert si vous vendez dans les trois mois. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
       },
     ],
   },
@@ -386,7 +386,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Que se passe-t-il après l'estimation, suis-je engagé ?",
         reponse:
-          "Non. L'avis de valeur écrit est gratuit et sans engagement. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
+          "Non. L'avis de valeur écrit ne vous engage à rien, et il est offert si vous vendez dans les trois mois. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
       },
     ],
   },
