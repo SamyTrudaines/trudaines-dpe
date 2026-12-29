@@ -4,7 +4,7 @@ question: "Quels frais reste-t-il à ma charge quand je vends mon appartement ?"
 chapo: "Les « frais de notaire » sont pour l'acquéreur, mais le vendeur a les siens : diagnostics, état daté, mainlevée d'hypothèque, indemnité de remboursement anticipé du crédit, plus-value le cas échéant, honoraires selon le mandat. Le compte réel se fait poste par poste, avant de fixer le prix, pour connaître votre net vendeur sans mauvaise surprise chez le notaire."
 titreSeo: "Frais du vendeur immobilier : le compte réel | Trudaines"
 descriptionSeo: "Diagnostics, état daté, mainlevée, remboursement anticipé, plus-value, honoraires : ce que paie vraiment un vendeur parisien, poste par poste."
-dateMaj: 2026-09-19
+dateMaj: 2026-12-28
 ordre: 7
 motsCles:
   - frais à la charge du vendeur immobilier
@@ -20,6 +20,8 @@ essentiel:
   - "La vente de la résidence principale est exonérée d'impôt sur la plus-value (article 150 U du code général des impôts) ; les autres biens suivent le régime des plus-values, avec ses abattements par durée de détention."
   - "Les honoraires de l'agence suivent le mandat : leur montant et leur charge figurent dans l'annonce, et le barème publié est un maximum."
 faq:
+  - question: "Le vendeur paie-t-il des frais de notaire ?"
+    reponse: "Non, pas ceux que l'on appelle couramment les frais de notaire : les droits de mutation et les émoluments de l'acte de vente sont payés par l'acquéreur. Le vendeur peut avoir un autre acte à régler, la mainlevée d'hypothèque, si son crédit est garanti par une inscription. Le reste de ses frais se compte à part : diagnostics, état daté, remboursement anticipé, plus-value éventuelle, honoraires selon le mandat."
   - question: "Combien coûte le dossier de diagnostics à Paris ?"
     reponse: "Quelques centaines d'euros pour un appartement, selon la surface, l'année de construction et l'équipement, gaz et électricité notamment. C'est un ordre de grandeur constaté, pas un tarif réglementé : les prix varient d'un diagnostiqueur à l'autre. Nous faisons établir des devis auprès de professionnels dont nous connaissons le sérieux, et les rapports restent valables pour toute la durée de leurs validités légales respectives."
   - question: "J'ai encore un crédit sur l'appartement. Qu'est-ce que cela change ?"

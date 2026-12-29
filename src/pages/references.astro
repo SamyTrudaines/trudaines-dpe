@@ -121,6 +121,7 @@ const donnees = [
           Votre adresse n'y figure pas ? La méthode est la même partout : les ventes signées de votre rue, une visite,
           un avis de valeur écrit.
         </p>
+        <p class="mt-8"><a href="/estimation" class="bouton" data-evt={evt('references', 'estimer')}>Faire estimer mon appartement</a></p>
       </div>
       <div class="mt-12 grid gap-12 md:grid-cols-2">
         <div>
@@ -144,14 +145,6 @@ const donnees = [
       )}
     </div>
   </section>
-
-  <AlerteExpress
-    id="alerte-references"
-    titre="Recevez nos prochains biens"
-    texte="Ces biens sont vendus. Trois champs, et vous recevez les suivants dès leur mise en vente."
-    origine="Références"
-    evt={evt('alerte', 'references')}
-  />
 
   {groupes.map((groupe) => (
     <section class="section filet" aria-labelledby={`groupe-${groupe.cle}`}>
@@ -196,6 +189,14 @@ const donnees = [
       </div>
     </section>
   ))}
+
+  <AlerteExpress
+    id="alerte-references"
+    titre="Recevez nos prochains biens"
+    texte="Ces biens sont vendus. Trois champs, et vous recevez les suivants dès leur mise en vente."
+    origine="Références"
+    evt={evt('alerte', 'references')}
+  />
 
   <BlocCta
     titre="Votre bien mérite le même dossier"

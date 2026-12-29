@@ -7,6 +7,18 @@ import { ambiance } from '../data/ambiance';
 import Avis from '../components/Avis.astro';
 import { avisCommentés, agrégatAvis } from '../lib/avis';
 import { secteurs } from '../data/secteurs';
+import { EXEMPLE_TURGOT } from '../data/exemples-ventes';
+import { ventesCoeur } from '../lib/ventes-coeur';
+import { periode } from '../lib/rues';
+import { prix, nombre } from '../lib/format';
+import { evt } from '../lib/entonnoir';
+import { faqEnDonnees } from '../lib/agence';
+
+/* Ventes signées de 500 000 à 1 500 000 €, 9e et 18e : le détail reste sur les pages d'estimation. */
+const gammes = [
+  { nom: 'Paris 9e', href: '/estimation/paris-9#ventes-familiales', ventes: ventesCoeur({ codePostal: '75009' }) },
+  { nom: 'Paris 18e', href: '/estimation/paris-18#ventes-familiales', ventes: ventesCoeur({ codePostal: '75018' }) },
+].flatMap(({ ventes, ...g }) => (ventes ? [{ ...g, total: ventes.total }] : []));
 
 const situations = (await getCollection('situations')).sort((a, b) => a.data.ordre - b.data.ordre);
 const avis = await avisCommentés(3);
@@ -52,12 +64,12 @@ const questions = [
   {
     titre: 'Faut-il refuser la première offre ?',
     texte:
-      "Non, par principe en tout cas. Statistiquement, les premières offres arrivent des acheteurs les mieux informés du marché, ceux qui cherchent depuis des mois. Une offre précoce signale le plus souvent un prix juste.",
+      "Pas par principe. Une offre rapide peut venir d'un acheteur qui cherche depuis longtemps et connaît les prix. Nous vérifions son financement et nous comparons son offre, par écrit, aux ventes signées de votre rue. Puis vous décidez.",
   },
   {
     titre: 'Mandat simple ou mandat exclusif ?',
     texte:
-      "Nous travaillons majoritairement en exclusivité, parce qu'un bien diffusé par cinq agences à cinq prix différents perd sa crédibilité en trois semaines. Nous ne l'imposons pas. Nous vous expliquons ce que chaque formule change pour vous, puis vous choisissez.",
+      "Nous conseillons l'exclusif : un seul prix affiché partout, une seule personne responsable et un point d'honoraires en moins. Vous n'êtes pas enfermé : passé trois mois, vous pouvez y mettre fin à tout moment, par lettre recommandée, en prévenant quinze jours à l'avance (décret du 20 juillet 1972, article 78). Le mandat simple reste possible, et vous choisissez après avoir reçu l'avis de valeur.",
   },
   {
     titre: 'Et si je ne veux pas que cela se sache ?',
@@ -70,23 +82,45 @@ const questions = [
   titre="Vendre un appartement à Paris 9e et Montmartre | La méthode Trudaines"
   description="Sept engagements écrits pour vendre à Paris 9e, 18e ou 10e : estimation argumentée, paliers de prix décidés ensemble, comptes rendus."
   filAriane={[{ nom: 'Vendre' }]}
+  donnees={[faqEnDonnees(questions.map((q) => ({ question: q.titre, reponse: q.texte })))]}
 >
   <Banniere
     image={ambiance.fenetreSurLesToits}
     cadrage="bas"
     surtitre="Vendre"
-    titre="Nos sept engagements"
-    chapo="Voici notre méthode, dans l'ordre où vous la vivrez."
+    titre="Vendre votre appartement à Paris 9e et Montmartre"
+    chapo="Un prix écrit, appuyé sur les ventes signées de votre rue. Un seul interlocuteur, Samy Santamarina, de l'estimation à la signature."
     premiere
   >
     <a href="/estimation" class="bouton bouton-clair">Demander une estimation</a>
     <a href="/honoraires" class="bouton bouton-contour-clair">Voir les honoraires</a>
   </Banniere>
 
+  <section class="section filet" aria-labelledby="preuves">
+    <div class="conteneur max-w-3xl">
+      <h2 id="preuves" class="titre-2">Appartements vendus de 500 000 à 1 500 000 €, 9e et 18e</h2>
+      <p class="mt-6 text-[color:var(--color-ardoise)]">Votre appartement se compare à ces ventes signées, pas aux annonces des voisins.</p>
+      <ul class="mt-8 space-y-5">
+        {gammes.map((g) => (
+          <li>
+            <strong>{g.nom}.</strong> {nombre(g.total.ventes)} ventes signées de {periode}. Vente médiane : {nombre(g.total.surface)} m² à {prix(g.total.prix)}.
+            {' '}<a href={g.href} class="lien-souligne">Par prix et par rue, {g.nom}</a>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-8 border-l-2 border-[color:var(--color-or)] pl-4">{EXEMPLE_TURGOT}</p>
+      <p class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <a href="/estimation" class="bouton" data-evt={evt('vendre', 'coeur')}>Estimer mon appartement</a>
+        <a href="/mandat-exclusif" class="lien-souligne">Ce que nous nous engageons à faire en mandat exclusif</a>
+      </p>
+      <p class="mt-6 text-xs text-[color:var(--color-ardoise)]">Source : demandes de valeurs foncières (DGFiP), appartements vendus seuls.</p>
+    </div>
+  </section>
+
   <section class="section filet" aria-labelledby="engagements">
     <div class="conteneur">
-      <h2 id="engagements" class="sr-only">Les sept engagements</h2>
-      <ol class="grid gap-x-12 gap-y-14 md:grid-cols-2">
+      <h2 id="engagements" class="titre-2">Nos sept engagements</h2>
+      <ol class="mt-14 grid gap-x-12 gap-y-14 md:grid-cols-2">
         {engagements.map((e, i) => (
           <li class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6">
             <p class="chiffre" aria-hidden="true">{String(i + 1).padStart(2, '0')}</p>

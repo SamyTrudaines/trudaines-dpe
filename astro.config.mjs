@@ -23,6 +23,9 @@ function datesDeContenu() {
   };
   lire("articles", "/panorama", ["dateMaj", "date"]);
   lire("situations", "/vendre", ["dateMaj"]);
+  /* Pages vendeurs calculées : date notée à la main, changée seulement quand le fond de la page change. */
+  const vendeurs = JSON.parse(readFileSync("./src/data/dates-pages-vendeurs.json", "utf8"));
+  for (const [page, jour] of Object.entries(vendeurs)) dates.set(page, new Date(jour));
   return dates;
 }
 const dates = datesDeContenu();

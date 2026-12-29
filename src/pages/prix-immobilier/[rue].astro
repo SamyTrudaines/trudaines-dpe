@@ -9,7 +9,8 @@ import ReferencesProches from '../../components/ReferencesProches.astro';
 import LivreBlanc from '../../components/LivreBlanc.astro';
 import { nombre, prix as prixFr, enPhrase } from '../../lib/format';
 import { rues, arrondissements, periode, ventesMinimum, libellePieces, voisines, heterogeneite, typologieCoherente, type Rue } from '../../lib/rues';
-import { quartierDeRue, ruesVoisines, memeVoie, position as positionDeRue } from '../../lib/quartiers';
+import { quartierDeRue, ruesVoisines, memeVoie, distance, position as positionDeRue } from '../../lib/quartiers';
+import { agencesLocales } from '../../data/agences-locales';
 import { evt, referencesProches, guidePertinent, dureeEnMois } from '../../lib/entonnoir';
 import { site } from '../../data/site';
 import { secteurs } from '../../data/secteurs';
@@ -44,6 +45,31 @@ const lieu = quartier ? `${rue.arrondissement}, quartier ${quartier.data.nom}` :
 const ancreArrondissement = `/prix-immobilier#arr-${rue.codePostal}`;
 /* Les pages d'estimation des quartiers qui comptent cette rue : le chemin vers la recherche « estimation appartement <quartier> ». */
 const estimationsProches = estimationsDeRue(rue.slug, estimationsQuartiers);
+
+/*
+ * La page agence du lieu, 9e et 18e seulement : Montmartre pour les rues de son quartier, des Abbesses et de
+ * Lamarck ; Trudaine ou Saint-Georges, la plus proche des deux, dans leur rayon ; sinon celle de l'arrondissement.
+ */
+const pointRue = positionDeRue(rue);
+const agenceLieu = agencesLocales
+  .filter((l) => l.codePostal === rue.codePostal)
+  .map((l) => ({ l, metres: pointRue ? distance(pointRue, l.repere) : Infinity }))
+  .filter(({ l, metres }) => l.quartier
+    ? slugQuartier === l.quartier || estimationsProches.some((q) => ['abbesses', 'lamarck'].includes(q.slug))
+    : metres <= (l.rayon ?? 500))
+  .sort((a, b) => a.metres - b.metres)[0]?.l;
+const suiteAgence: Record<string, string> = {
+  montmartre: 'installée au 2 rue Livingstone, au pied de la Butte.',
+  trudaine: 'qui a vendu rue Turgot, en mandat exclusif, un quatre-pièces à rénover.',
+  'saint-georges': 'de la Nouvelle Athènes à la rue des Martyrs.',
+  'paris-9': 'qui suit les ventes signées rue par rue.',
+  'paris-18': 'installée au 2 rue Livingstone, au pied de la Butte.',
+};
+const lienAgence = agenceLieu
+  ? { href: `/agence-immobiliere-${agenceLieu.slug}`, texte: `agence immobilière ${agenceLieu.dans}`, suite: suiteAgence[agenceLieu.slug] }
+  : secteur && ['75009', '75018'].includes(rue.codePostal)
+    ? { href: secteur.hrefAgence, texte: `agence immobilière à ${secteur.nom}`, suite: suiteAgence[secteur.slug] }
+    : undefined;
 
 const archives = await getCollection('biens', (b) => b.data.archive);
 const references = referencesProches(archives, { quartier: quartier?.data.nom, codePostal: rue.codePostal });
@@ -86,38 +112,10 @@ const phraseDeciles = assezDeVentes
 
 const donneeEstimation = `${phraseDeciles} Cet écart représente ${prixFr(etendue * rue.surface)} pour ${nombre(rue.surface)} m², la surface médiane vendue ici.`;
 
-const questions = [
-  {
-    '@type': 'Question',
-    name: `Quel est le prix au m² ${nomEnPhrase}, ${rue.arrondissement} ?`,
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: `Le prix médian constaté ${nomEnPhrase} est de ${euros(rue.mediane)} le mètre carré, sur ${rue.ventes} ventes d'appartements signées de ${periode}. ${phraseDeciles}`,
-    },
-  },
-  {
-    '@type': 'Question',
-    name: `Quelle agence immobilière vend ${nomEnPhrase} ?`,
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: `Trudaines est une agence immobilière parisienne qui suit ${rue.arrondissement} voie par voie. Samy Santamarina, agent immobilier titulaire de la carte professionnelle ${site.legal.carteT}, visite lui-même chaque bien qu'il prend en mandat et remet un avis de valeur écrit sous 24 heures. L'agence ne détient aucun fonds.`,
-    },
-  },
-  {
-    '@type': 'Question',
-    name: `D'où vient ce prix au m² ${nomEnPhrase} ?`,
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: "Du fichier des demandes de valeurs foncières publié par la direction générale des finances publiques, qui recense les ventes enregistrées devant notaire. Appartements seuls, ventes hors multilots. Aucune estimation, aucune annonce, uniquement des ventes signées.",
-    },
-  },
-];
-
 const vue = ambianceDeVoie(rue.arrondissement, rue.slug);
 const centre = positionDeRue(rue);
 
 const donnees = [
-  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: questions },
   {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
@@ -127,7 +125,7 @@ const donnees = [
     isBasedOn: 'https://www.data.gouv.fr/datasets/5c4ae55a634f4117716d5656/',
     /* Calcul tiré des demandes de valeurs foncières, publiées sous Licence Ouverte 2.0 ; diffusé sous la même licence. */
     license: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
-    temporalCoverage: '2024-01-01/2025-12-31',
+    temporalCoverage: '2024-01-01/2026-06-30',
     spatialCoverage: {
       '@type': 'Place',
       address: { '@type': 'PostalAddress', streetAddress: rue.nom, postalCode: rue.codePostal, addressLocality: 'Paris', addressCountry: 'FR' },
@@ -287,8 +285,12 @@ const regard = regardsRues[rue.slug] ?? [];
       <div>
         <p class="text-[color:var(--color-ardoise)]">
           Le prix médian donne un ordre de grandeur. La valeur de votre appartement {nomEnPhrase} se fixe en
-          visite : c'est le métier de Trudaines, agence immobilière à Paris, dans le {rue.arrondissement.replace('Paris ', '')}
-          et dans les autres arrondissements dont nous suivons les ventes.
+          visite : c'est le métier de Trudaines,{' '}
+          {lienAgence ? (
+            <><a href={lienAgence.href} class="lien-souligne" data-evt={evt('rue', 'agence', contexte)}>{lienAgence.texte}</a>, indépendante et premium, {lienAgence.suite}</>
+          ) : (
+            <>agence immobilière indépendante et premium à Paris, dans le {rue.arrondissement.replace('Paris ', '')} et dans les autres arrondissements dont nous suivons les ventes.</>
+          )}
         </p>
 
         <h2 class="titre-2 mt-14">Ce que ces chiffres disent</h2>

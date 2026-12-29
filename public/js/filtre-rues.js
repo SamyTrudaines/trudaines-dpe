@@ -29,6 +29,20 @@
     return propre.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/^ | $/g, '');
   }
 
+  /* Une adresse complète (« 12 bis rue Lepic, 75018 Paris ») ramenée au nom de la voie. */
+  var ABREGES = { bd: 'boulevard', bld: 'boulevard', av: 'avenue', ave: 'avenue', pl: 'place', r: 'rue' };
+  function sansNumero(termes) {
+    return termes
+      .filter(function (t, i) {
+        if (/^\d+(e|er|eme|bis|ter)?$/.test(t)) return false;
+        if (t === 'paris') return false;
+        return !(/^(bis|ter|b|t|e|er|eme)$/.test(t) && i > 0 && /^\d+$/.test(termes[i - 1]));
+      })
+      .map(function (t) {
+        return ABREGES[t] || t;
+      });
+  }
+
   function pluriel(n) {
     return n + (n > 1 ? ' rues' : ' rue');
   }
@@ -46,15 +60,22 @@
     function filtrer() {
       var termes = normaliser(champ.value).split(' ').filter(Boolean);
       var visibles = 0;
-      lignes.forEach(function (ligne) {
-        /* Chaque terme doit commencer un mot du nom : « mart » trouve Martyrs, pas Lamartine. */
-        var texte = ' ' + (ligne.getAttribute('data-nom') || '');
-        var correspond = termes.every(function (terme) {
-          return texte.indexOf(' ' + terme) !== -1;
+      function chercher(liste) {
+        visibles = 0;
+        lignes.forEach(function (ligne) {
+          /* Chaque terme doit commencer un mot du nom : « mart » trouve Martyrs, pas Lamartine. */
+          var texte = ' ' + (ligne.getAttribute('data-nom') || '');
+          var correspond = liste.every(function (terme) {
+            return texte.indexOf(' ' + terme) !== -1;
+          });
+          ligne.hidden = !correspond;
+          if (correspond) visibles += 1;
         });
-        ligne.hidden = !correspond;
-        if (correspond) visibles += 1;
-      });
+      }
+      chercher(termes);
+      /* Rien trouvé : le visiteur a peut-être tapé son adresse entière. */
+      var reduits = sansNumero(termes);
+      if (!visibles && reduits.length) chercher(reduits);
       groupes.forEach(function (groupe) {
         groupe.hidden = !groupe.querySelector('[data-rue]:not([hidden])');
       });
@@ -81,7 +102,9 @@
         var restantes = lignes.filter(function (ligne) {
           return !ligne.hidden;
         });
-        var lien = restantes.length === 1 ? restantes[0].querySelector('a') : null;
+        /* La ligne est elle-même le lien sur /prix-immobilier, une ligne de tableau sur les pages quartier. */
+        var seule = restantes.length === 1 ? restantes[0] : null;
+        var lien = seule && (seule.tagName === 'A' ? seule : seule.querySelector('a'));
         if (lien) lien.click();
       }
     });

@@ -14,6 +14,9 @@ import { lignesEnBref, faqAgence, faqEnDonnees } from '../lib/agence';
 import { distance } from '../lib/quartiers';
 import { arrondissements, periode } from '../lib/rues';
 import { prix, nombre } from '../lib/format';
+import VentesCoeur from '../components/VentesCoeur.astro';
+import { questionCoeur, ventesCoeur } from '../lib/ventes-coeur';
+import { evt } from '../lib/entonnoir';
 const preuve = await preuveAvis();
 
 const secteur = getSecteur('paris-18')!;
@@ -27,15 +30,17 @@ const metres = Math.round(distance({ lon: site.adresse.longitude, lat: site.adre
 const bureau = `dans le 18e, entre Anvers et Château Rouge, à ${nombre(metres)} mètres de la place des Abbesses à vol d'oiseau`;
 const prixPhrase = `Médiane de ${prix(chiffres.mediane)} le mètre carré sur ${nombre(chiffres.ventes)} ventes d'appartements de ${periode} ; huit ventes sur dix entre ${prix(chiffres.d1)} et ${prix(chiffres.d9)}.`;
 const enBref = await lignesEnBref({ dans: 'dans le 18e arrondissement', bureau, prix: prixPhrase, lienPrix: '/prix-immobilier#arr-75018' });
+const coeur = ventesCoeur({ codePostal: '75018' });
 const faq = [
   { question: 'Quel est le prix au mètre carré dans le 18e arrondissement ?', reponse: `${prixPhrase} Entre la Butte et le nord de l'arrondissement, l'écart d'une rue à l'autre dépasse souvent ce que dit la moyenne : nous publions le prix de chaque voie.` },
+  ...questionCoeur(coeur, 'dans le 18e'),
   ...faqAgence({ dans: 'dans le 18e arrondissement', bureau }),
 ];
 
 const services = [
   { titre: 'Vente et mandat', texte: "Un seul interlocuteur du premier rendez-vous à la signature, avec un compte rendu après chaque visite.", href: '/vendre' },
   { titre: 'Estimation', texte: "Estimation appartement Paris 18e fondée sur les ventes signées de votre rue, pas sur une moyenne d'arrondissement.", href: '/estimation/paris-18' },
-  { titre: 'Gestion locative', texte: "Pour les propriétaires bailleurs du secteur qui veulent déléguer sans perdre la main sur les décisions.", href: '/gestion-locative' },
+  { titre: 'Mandat exclusif', texte: "Un seul prix affiché, une seule personne responsable, un point d'honoraires en moins et nos engagements par écrit.", href: '/mandat-exclusif' },
 ];
 ---
 <Layout
@@ -55,6 +60,16 @@ const services = [
   >
     <EnBref titre="Trudaines dans le 18e, en bref" lignes={enBref} />
   </BlocAgence>
+
+  {coeur && (
+    <VentesCoeur
+      ventes={coeur}
+      ou="dans le 18e"
+      cible="/estimation/paris-18#estimation-paris-18"
+      evtEstimer={evt('agence', 'coeur', 'paris-18')}
+      detail={{ href: '/estimation/paris-18#ventes-familiales', libelle: 'Ces ventes par prix et par rue, Paris 18e' }}
+    />
+  )}
   <section class="section filet">
     <div class="conteneur max-w-3xl">
       <h2 class="titre-2">Le 18e ne se résume pas à Montmartre</h2>
