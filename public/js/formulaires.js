@@ -16,17 +16,29 @@
   var UTM = ['utm_source', 'utm_medium', 'utm_campaign'];
   var MOT_SUR = /^(?!.*www\.)[a-zà-öø-ÿ0-9._ -]{1,40}$/i;
 
-  function utmArrivee() {
-    var adresse = new URLSearchParams(window.location.search);
+  function utmDe(recherche) {
+    var adresse = new URLSearchParams(recherche);
     return UTM.map(function (nom) { return [nom, (adresse.get(nom) || '').trim()]; })
       .filter(function (utm) { return MOT_SUR.test(utm[1]); });
+  }
+
+  function pageDAvant() {
+    try { return new URL(document.referrer); } catch (e) { return null; }
+  }
+
+  /* Les utm de l'adresse ouverte, sinon ceux de la page du site d'où l'on vient (lien court vers l'accueil, puis un clic). */
+  function utmArrivee() {
+    var utm = utmDe(window.location.search);
+    if (utm.length) return utm;
+    var avant = pageDAvant();
+    return avant && avant.hostname === window.location.hostname ? utmDe(avant.search) : [];
   }
 
   function provenance() {
     var utm = utmArrivee();
     if (utm.length) return utm.map(function (u) { return u[1]; }).join(' ');
-    var site = '';
-    try { site = new URL(document.referrer).hostname; } catch (e) {}
+    var avant = pageDAvant();
+    var site = avant ? avant.hostname : '';
     if (site === window.location.hostname) return 'direct';
     site = site.replace(/^www\./, '');
     return MOT_SUR.test(site) ? site : 'direct';

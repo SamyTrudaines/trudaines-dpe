@@ -1664,6 +1664,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     ['?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-montmartre', 'https://www.google.com/', 'flyer qr boitage-montmartre'],
     ['', 'https://www.google.com/search?q=x', 'google.com'],
     ['', 'https://www.trudaines.com/vendre', 'direct'],
+    ['', 'https://www.trudaines.com/?utm_source=linkedin&utm_medium=social', 'linkedin social'],
     ['', '', 'direct'],
     ['?utm_source=https%3A%2F%2Fpiege.test%2F&utm_medium=qr', '', 'qr'],
     ['?utm_source=www.piege.test', '', 'direct'],

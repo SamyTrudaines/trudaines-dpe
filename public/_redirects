@@ -44,6 +44,34 @@
 # lettre, Cloudflare le lit donc tel quel et non comme un paramètre.
 /nos-actualites/https:__www.trudaines.fr_rejoindre-les-experts-9-18  /nous-rejoindre  301
 
+# --- Liens courts suivis, à diffuser hors du site ----------------------------
+# Un lien par canal : GA4 (Acquisition, source / support) dit d'où viennent les
+# visiteurs et les demandes. Code 302 : la cible peut changer sans que les
+# navigateurs gardent l'ancienne en mémoire. Les sites partenaires et la presse
+# pointent, eux, directement vers la page voulue : un lien direct compte mieux
+# pour Google qu'un lien qui passe par une redirection.
+/l/signature      /?utm_source=signature&utm_medium=email                            302
+/l/google         /?utm_source=google&utm_medium=fiche-etablissement                  302
+/l/linkedin       /?utm_source=linkedin&utm_medium=social                             302
+/l/instagram      /?utm_source=instagram&utm_medium=social                            302
+/l/facebook       /?utm_source=facebook&utm_medium=social                             302
+/l/youtube        /?utm_source=youtube&utm_medium=social                              302
+/l/tiktok         /?utm_source=tiktok&utm_medium=social                               302
+/l/whatsapp       /?utm_source=whatsapp&utm_medium=message                            302
+/l/podcast        /samy-santamarina?utm_source=podcast&utm_medium=audio               302
+/l/panneau        /estimation?utm_source=panneau&utm_medium=qr                        302
+/l/flyer          /estimation?utm_source=flyer&utm_medium=qr                          302
+/l/flyer-montmartre   /estimation/paris-18/montmartre?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-montmartre                 302
+/l/flyer-trudaine     /estimation/paris-9/trudaine-maubeuge?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-trudaine           302
+/l/flyer-martyrs      /estimation/paris-9/martyrs-lorette?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-martyrs              302
+/l/carte          /estimation?utm_source=carte-de-visite&utm_medium=qr                302
+/l/winwin         /recommander?utm_source=winwin&utm_medium=partage                   302
+/l/apporteur      https://winwin.trudaines.com/?utm_source=signature&utm_medium=email     302
+/l/prix           /prix-immobilier?utm_source=partage&utm_medium=message              302
+/l/estimer        /estimation?utm_source=reseau&utm_medium=message                    302
+/l/inscription    https://winwin.trudaines.com/?utm_source=reseau&utm_medium=message#/inscription     302
+# Placés avant la première règle à motif : au-delà, Cloudflare ne lit que 100 lignes.
+
 # --- Anciennes annonces, motifs ---------------------------------------------
 # Un seul segment après /vente désignait une page de liste de l'ancien site,
 # /vente/1 pour la première : les fiches, elles, en comptaient trois.
@@ -133,33 +161,6 @@
 /flux/trovit-fr.xml  /feeds/trovit.xml  301
 /flux/photos/*  /feeds/photos/:splat  301
 /flux/*  /feeds/:splat  301
-
-# --- Liens courts suivis, à diffuser hors du site ----------------------------
-# Un lien par canal : GA4 (Acquisition, source / support) dit d'où viennent les
-# visiteurs et les demandes. Code 302 : la cible peut changer sans que les
-# navigateurs gardent l'ancienne en mémoire. Les sites partenaires et la presse
-# pointent, eux, directement vers la page voulue : un lien direct compte mieux
-# pour Google qu'un lien qui passe par une redirection.
-/l/signature      /?utm_source=signature&utm_medium=email                            302
-/l/google         /?utm_source=google&utm_medium=fiche-etablissement                  302
-/l/linkedin       /?utm_source=linkedin&utm_medium=social                             302
-/l/instagram      /?utm_source=instagram&utm_medium=social                            302
-/l/facebook       /?utm_source=facebook&utm_medium=social                             302
-/l/youtube        /?utm_source=youtube&utm_medium=social                              302
-/l/tiktok         /?utm_source=tiktok&utm_medium=social                               302
-/l/whatsapp       /?utm_source=whatsapp&utm_medium=message                            302
-/l/podcast        /samy-santamarina?utm_source=podcast&utm_medium=audio               302
-/l/panneau        /estimation?utm_source=panneau&utm_medium=qr                        302
-/l/flyer          /estimation?utm_source=flyer&utm_medium=qr                          302
-/l/flyer-montmartre   /estimation/paris-18/montmartre?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-montmartre                 302
-/l/flyer-trudaine     /estimation/paris-9/trudaine-maubeuge?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-trudaine           302
-/l/flyer-martyrs      /estimation/paris-9/martyrs-lorette?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-martyrs              302
-/l/carte          /estimation?utm_source=carte-de-visite&utm_medium=qr                302
-/l/winwin         /recommander?utm_source=winwin&utm_medium=partage                   302
-/l/apporteur      https://winwin.trudaines.com/?utm_source=signature&utm_medium=email     302
-/l/prix           /prix-immobilier?utm_source=partage&utm_medium=message              302
-/l/estimer        /estimation?utm_source=reseau&utm_medium=message                    302
-/l/inscription    https://winwin.trudaines.com/?utm_source=reseau&utm_medium=message#/inscription     302
 
 # Articles Actu, adresses courtes données par Samy (13 octobre 2026).
 /demembrement-nue-propriete-usufruit           /panorama/demembrement-nue-propriete-usufruit           301
