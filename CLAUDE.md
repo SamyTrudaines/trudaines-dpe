@@ -21,6 +21,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   Tout est calé à gauche sur le bord du conteneur, une phrase par ligne dans les chapôs, textes lisibles pour 50 à 70 ans.
   Titres courts et explicites, jamais de phrase-titre énigmatique.
 - Samy surveille sa consommation : travailler sobrement, peu de captures d'écran.
+- Rien d'irréversible sans son accord explicite, après une explication en mots simples (Samy, 29 décembre 2026) : ni version du
+  site, ni contact, ni donnée supprimés. Proposer d'abord la voie qui s'annule d'un clic. Aucun outil de suppression dans le dépôt.
 - Outils web (choix de Samy, 29 décembre 2026) :
   - Chercher une information, lire ou vérifier une page publique : recherche web et lecture de page intégrées.
   - Page publique où il faut cliquer, remplir, faire défiler ou voir le rendu : navigateur intégré de l'application Claude
@@ -173,7 +175,7 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   dans `functions/api` doit entrer dans la batterie « La garde du site » de `scripts/test-formulaires.mjs`, qui joue le robot :
   sinon le test échoue. Ne jamais assouplir une porte sans l'accord de Samy.
 - Sentinelle (`scripts/sentinelle.mjs`, chaque matin) : portes fermées aux robots, contrôle affiché chez un visiteur ; en échec,
-  GitHub prévient Samy. Anciennes versions du site chez Cloudflare retirées chaque lundi (`scripts/anciennes-versions.mjs`).
+  GitHub prévient Samy.
   Robots bloqués, par motif, sur le relevé `/api/demandes/releve`. Pare-feu Cloudflare et réglages : `DEPLOIEMENT.md`, « Sécurité ».
 - Le dépôt est public : ne jamais écrire dans un commit, une pull request ou un fichier une faiblesse encore ouverte.
   La dire à Samy dans la conversation.

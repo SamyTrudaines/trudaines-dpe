@@ -244,11 +244,11 @@ chemins. La canonicalisation du domaine se règle alors dans Cloudflare :
 - Sans preuve d'humain, aucun email ne part vers l'extérieur et aucune liste Brevo ne reçoit personne.
 - Compteurs communs à tout le site dans la base D1 (`compteurs`) : emails visiteurs, SMS, demandes non vérifiées.
 - `scripts/sentinelle.mjs`, chaque matin : portes fermées aux robots, contrôle visible chez les visiteurs.
-- `scripts/anciennes-versions.mjs`, chaque lundi : retire les versions du site qui ne servent plus.
 
 ### Réglages chez Cloudflare Pages
 
-- **Settings, General, Access policy** : réserver les versions d'essai au compte de l'agence.
+- **Settings, General, Enable access policy** : réserve les versions d'essai et les anciennes versions au compte de
+  l'agence. Rien n'est supprimé, cela se désactive d'un clic, et le site public n'est pas concerné.
 - **Turnstile** : le contrôle doit nommer `trudaines.com`, qui couvre `www` et `winwin`.
 - **Notifications** : échec de déploiement Pages.
 
