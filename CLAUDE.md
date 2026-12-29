@@ -168,7 +168,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   `rappel`, `contact`, `visite`, WinWin), où une demande sans preuve arrive à l'agence signalée « contrôle anti-robot non
   passé », 5 par heure et 15 par jour pour tout le site. Règle absolue : sans `humain: true`, `envoyerEmail`, `courrier` et
   `embaser` n'envoient rien à l'extérieur et n'inscrivent dans aucune liste. Aucun champ libre dans un email au visiteur :
-  `saluer()` pour le prénom, `referenceValide()`, liste fermée des guides (`TITRES` de `guide.js`). Toute fonction ajoutée
+  `saluer()` pour le prénom (deux mots au plus), `referenceValide()`, `nomDeRue()` (notre liste de rues, `functions/_lib/rues.js`),
+  liste fermée des guides (`TITRES` de `guide.js`). Un email non parti ne s'annonce jamais « envoyé ». Toute fonction ajoutée
   dans `functions/api` doit entrer dans la batterie « La garde du site » de `scripts/test-formulaires.mjs`, qui joue le robot :
   sinon le test échoue. Ne jamais assouplir une porte sans l'accord de Samy.
 - Sentinelle (`scripts/sentinelle.mjs`, chaque matin) : portes fermées aux robots, contrôle affiché chez un visiteur ; en échec,
@@ -229,9 +230,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   brune, aucun aplat noir et aucun vert, titres en Bodoni Moda. Chaque personne présentée est une fenêtre (`fenetre`, `facade` dans
   `public/winwin/app.js`) dont les volets s'ouvrent avec l'affaire. Les messages prêts (`messagePret`) disent toujours que
   l'agence remercie l'apporteur, et partent de la main de la personne, jamais seuls.
-  Sécurité : inscription, recommandation express et lien de connexion passent par la même garde que les formulaires ; un compte
-  n'est « joignable » par email qu'une fois son adresse prouvée (table `verifications`) ; le premier lien ouvert ferme les sessions
-  d'avant ; session d'un an pour un prescripteur, de trente jours pour l'agence ; quatre liens par heure et par membre.
+  Sécurité : inscription, recommandation express et lien de connexion passent par la même garde que les formulaires. Deux preuves
+  par compte (table `preuves`) : « humain », et « adresse » quand le titulaire a ouvert un lien reçu dans sa boîte. Sans la seconde,
+  rien ne part vers cette adresse, sauf réponse immédiate à une preuve d'humain ; le premier lien ouvert ferme les sessions d'avant.
+  Session d'un an pour un prescripteur, de trente jours pour l'agence. Liens de connexion comptés par membre.
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
 
 ## Vérifications avant chaque envoi

@@ -1,7 +1,8 @@
 import {
-  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
+  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
   liste, gabaritNotification, gabaritClient, telephoneInternational, ligneControle, saluer,
 } from '../_lib/brevo.js';
+import { texteSms } from '../_lib/demandes.js';
 
 export async function onRequestPost({ request, env, data }) {
   const humain = data?.humain === true;
@@ -25,7 +26,7 @@ export async function onRequestPost({ request, env, data }) {
           ? 'candidats'
           : 'vendeurs';
 
-    await envoyerEmail(env, {
+    const notifiee = await envoyerEmail(env, {
       sujet: `Contact · ${sujet} · ${valeur('prenom')} ${valeur('nom')}`,
       html: gabaritNotification('Nouveau message depuis le site', [
         ['Sujet', sujet],
@@ -37,6 +38,8 @@ export async function onRequestPost({ request, env, data }) {
       ]),
       repondreA: email,
     });
+    // Quota d'emails épuisé : la demande arrive par SMS plutôt que de se perdre.
+    if (!notifiee) await envoyerSmsAgence(env, texteSms(`Message du site : ${valeur('prenom')} ${valeur('nom')} ${valeur('telephone')}, ${sujet}. L'email n'est pas parti.`), humain);
 
     await embaser(env, {
       email,

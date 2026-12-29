@@ -156,15 +156,15 @@ export const DOMAINE_NU = /[\p{L}\d-]{2,}\s?\.\s?(?:com|net|org|fr|eu|be|ch|de|e
  * d'initiale. Ni chiffre, ni adresse de site : un prénom part dans des emails signés par notre domaine,
  * et « Gagnez 500 sur exemple.com » y ferait un appât.
  */
-export function nomPropre(valeur, longueur = 40) {
+export function nomPropre(valeur, longueur = 40, mots = 5) {
   const propre = String(valeur ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
   if (!propre || propre.length > longueur) return '';
   if (!/^\p{L}[\p{L} '’.-]*$/u.test(propre) || /\.\p{L}/u.test(propre)) return '';
-  return propre.split(' ').length <= 5 ? propre : '';
+  return propre.split(' ').length <= mots ? propre : '';
 }
 
-/** « Bonjour Claire, », ou « Bonjour, » quand le prénom n'en est pas un. */
-export function saluer(prenom) {
-  const propre = nomPropre(prenom);
-  return propre ? `Bonjour ${propre},` : 'Bonjour,';
+/** « Bonjour Claire, », ou « Bonjour, » quand le prénom n'en est pas un : au-delà de deux mots, c'est une phrase. */
+export function saluer(prenom, formule = 'Bonjour') {
+  const propre = nomPropre(prenom, 25, 2);
+  return propre ? `${formule} ${propre},` : `${formule},`;
 }

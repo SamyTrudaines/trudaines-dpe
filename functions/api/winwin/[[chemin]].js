@@ -9,20 +9,23 @@
  * les formulaires du site (functions/_lib/garde.js) : sans preuve d'humain, l'agence est prévenue, mais aucun
  * email ne part vers l'adresse saisie.
  */
-import { emailValide, telephoneInternational, envoyerSmsAgence, ligneControle } from '../../_lib/brevo.js';
+import { emailValide, telephoneInternational, envoyerSmsAgence, ligneControle, saluer } from '../../_lib/brevo.js';
 import { compter, compterPartout, estHumain, noterBlocage, reseau, sansPreuveAdmis, verdictTurnstile } from '../../_lib/garde.js';
 import {
   base, maintenant, identifiant, codeParrainage, jetonAleatoire, empreinte, texte, nombre, estAdmin,
   courrier, chiffrer, euros, TYPES, STATUTS, METIERS, libelleStatut, PART_PRESCRIPTEUR, INVITATION, REPERES, BAREME,
-  primeInvitationDe, texteNom, nomPropre, joignable, noterHumain, confirmerAdresse,
+  primeInvitationDe, texteNom, nomPropre, confiance, noterPreuve, fermerSiNonProuve, confirmerAdresse,
   lireCookie, utilisateurCourant, SESSION_JOURS, SESSION_AGENCE_JOURS,
 } from '../../_lib/winwin.js';
 
 const LIEN_MINUTES = 45;
-/** Un membre ne reçoit pas plus de liens que cela, même si quelqu'un d'autre les demande à sa place. */
-const LIENS_PAR_HEURE = 4;
-const LIENS_PAR_JOUR = 10;
-const RECOS_PAR_JOUR = 20;
+/**
+ * Liens de connexion par membre, par heure et par jour. Compteurs séparés : qui demande des liens au nom d'un
+ * membre, sans preuve d'humain, ne le prive pas des siens.
+ */
+const LIENS = { humain: [5, 15], anonyme: [2, 4] };
+/** Vingt recommandations par jour pour un compte confirmé depuis sa boîte, cinq avant cela. */
+const RECOS_PAR_JOUR = { confirme: 20, nouveau: 5 };
 
 const json = (corps, statut = 200, entetes = {}) =>
   new Response(JSON.stringify(corps), { status: statut, headers: { 'Content-Type': 'application/json; charset=utf-8', ...entetes } });
@@ -48,9 +51,11 @@ async function ouvrirSession(db, userId, jours = SESSION_JOURS) {
 }
 
 async function envoyerLien(request, env, db, user, humain) {
-  const autorise = humain || await joignable(db, user);
-  if (autorise && ((await compterPartout(env, `lien:${user.id}`, 3600)) > LIENS_PAR_HEURE
-    || (await compterPartout(env, `lien-jour:${user.id}`, 86400)) > LIENS_PAR_JOUR)) return false;
+  const autorise = humain || (await confiance(db, user)).joignable;
+  if (!autorise) return false;
+  const genre = humain ? 'humain' : 'anonyme';
+  if ((await compterPartout(env, `lien-${genre}:${user.id}`, 3600)) > LIENS[genre][0]
+    || (await compterPartout(env, `lien-${genre}-jour:${user.id}`, 86400)) > LIENS[genre][1]) return false;
   const jeton = jetonAleatoire();
   await db.prepare('INSERT INTO liens (jeton, user_id, expire_le) VALUES (?,?,?)')
     .bind(await empreinte(jeton), user.id, Date.now() + LIEN_MINUTES * 60000).run();
@@ -59,7 +64,7 @@ async function envoyerLien(request, env, db, user, humain) {
     a: user.email,
     autorise,
     sujet: 'Votre lien de connexion à Trudaines WinWin',
-    titre: `Bonjour ${user.prenom || ''},`.replace(' ,', ','),
+    titre: saluer(user.prenom),
     paragraphes: [
       `Voici votre lien pour ouvrir votre espace WinWin. Il est valable ${LIEN_MINUTES} minutes et ne sert qu'une fois.`,
       "Si vous n'avez rien demandé, ignorez simplement ce message.",
@@ -134,16 +139,17 @@ async function express(contexte, db, d) {
   const existant = await db.prepare('SELECT * FROM users WHERE email = ?').bind(identite.email).first();
   if (existant || estAdmin(env, identite.email)) {
     const cible = existant || await creerUtilisateur(db, identite);
-    const reco = await (await nouvelleReco(request, env, db, cible, d, garde.humain)).json();
+    await fermerSiNonProuve(db, cible);
+    const reco = await (await nouvelleReco(request, env, db, cible, d, { humain: garde.humain, joignable: garde.humain })).json();
     if (!reco.ok) return refus(reco.message);
     await envoyerLien(request, env, db, cible, garde.humain);
     return json({ ok: true, lien: true });
   }
   const parrain = d.parrain ? await db.prepare('SELECT * FROM users WHERE code = ?').bind(String(d.parrain).trim().toUpperCase().slice(0, 12)).first() : null;
   const user = await creerUtilisateur(db, { ...identite, parrain_id: parrain ? parrain.id : null });
-  if (garde.humain) await noterHumain(db, user.id);
+  if (garde.humain) await noterPreuve(db, user.id, 'humain');
   const entetes = await ouvrirSession(db, user.id);
-  const reco = await (await nouvelleReco(request, env, db, user, d, garde.humain)).json();
+  const reco = await (await nouvelleReco(request, env, db, user, d, { humain: garde.humain, joignable: garde.humain })).json();
   await accueillir(request, env, db, user, parrain, garde.humain);
   return json({ ok: true, user: publicUser({ ...user, role: 'prescripteur' }), prime: reco.prime || null, enregistree: Boolean(reco.ok) }, 200, entetes);
 }
@@ -169,7 +175,7 @@ async function inscription(contexte, db, d) {
 
   const parrain = d.parrain ? await db.prepare('SELECT * FROM users WHERE code = ?').bind(String(d.parrain).trim().toUpperCase().slice(0, 12)).first() : null;
   const user = await creerUtilisateur(db, { email, prenom, nom, telephone, metier, parrain_id: parrain ? parrain.id : null });
-  if (garde.humain) await noterHumain(db, user.id);
+  if (garde.humain) await noterPreuve(db, user.id, 'humain');
   const entetes = await ouvrirSession(db, user.id);
   await accueillir(request, env, db, user, parrain, garde.humain);
   return json({ ok: true, user: publicUser({ ...user, role: 'prescripteur' }) }, 200, entetes);
@@ -185,7 +191,7 @@ async function accueillir(request, env, db, user, parrain, humain) {
     a: email,
     autorise: humain,
     sujet: 'Bienvenue dans Trudaines WinWin',
-    titre: `Bienvenue ${prenom},`,
+    titre: saluer(prenom, 'Bienvenue'),
     paragraphes: [
       'Votre espace WinWin est ouvert. Dès qu\'un proche, un client ou un voisin vend, achète ou veut faire gérer un bien à Paris, présentez-le-moi en deux minutes : je l\'appelle de votre part sous 24 heures.',
       `Si l'affaire se conclut, ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent : le plus souvent entre ${euros(REPERES.bas)} et ${euros(REPERES.courant)}, jusqu'à ${euros(REPERES.haut)}. Pour un appartement vendu ${euros(REPERES.exemplePrix)}, cela représente ${euros(chiffrer({ type: 'vente', valeur: REPERES.exemplePrix }).prime)}.`,
@@ -206,7 +212,7 @@ async function accueillir(request, env, db, user, parrain, humain) {
       a: parrain.email,
       autorise: humain,
       sujet: `${prenom} vient de rejoindre Trudaines WinWin grâce à vous`,
-      titre: `Bonjour ${parrain.prenom},`,
+      titre: saluer(parrain.prenom),
       paragraphes: [
         `${prenom} ${nom} vient de créer son espace WinWin avec votre lien. Merci.`,
         `À chaque affaire conclue grâce à ses recommandations, vous recevez entre ${euros(INVITATION.minimum)} et ${euros(INVITATION.maximum)}, selon le montant de la recommandation. Sa propre prime reste entière.`,
@@ -275,8 +281,8 @@ async function espace(db, user) {
   });
 }
 
-async function nouvelleReco(request, env, db, user, d, sur) {
-  if (await limite(request, 'reco', 30) || (await compterPartout(env, `recos:${user.id}`, 86400)) > RECOS_PAR_JOUR) return refus('Trop de recommandations en peu de temps. Appelez-nous au 06 20 46 59 12.', 429);
+async function nouvelleReco(request, env, db, user, d, { humain, joignable }) {
+  if (await limite(request, 'reco', 30) || (await compterPartout(env, `recos:${user.id}`, 86400)) > RECOS_PAR_JOUR[joignable ? 'confirme' : 'nouveau']) return refus('Trop de recommandations en peu de temps. Appelez-nous au 06 20 46 59 12.', 429);
   const type = Object.keys(TYPES).includes(d.type) ? d.type : 'vente';
   const champs = {
     contact_prenom: texteNom(d.contact_prenom), contact_nom: texteNom(d.contact_nom), contact_telephone: texte(d.contact_telephone, 30),
@@ -302,6 +308,8 @@ async function nouvelleReco(request, env, db, user, d, sur) {
   ]);
 
   const contact = `${reco.contact_prenom} ${reco.contact_nom}`.trim();
+  // Le nom saisi reste dans l'alerte à l'agence. Vers l'extérieur, un prénom ou rien : pas de phrase.
+  const presente = nomPropre(reco.contact_prenom, 25, 2) || 'votre contact';
   const app = adresseApp(request);
   await courrier(env, db, {
     genre: 'nouvelle recommandation',
@@ -312,20 +320,20 @@ async function nouvelleReco(request, env, db, user, d, sur) {
       ['Lieu', reco.lieu], ['Valeur estimée', reco.valeur ? euros(reco.valeur) : ''], ['Loyer mensuel', reco.loyer ? euros(reco.loyer) : ''],
       ['À savoir', reco.commentaire], ['Recommandé par', `${user.prenom} ${user.nom} (${user.metier || 'prescripteur'})`],
       ['Téléphone du prescripteur', user.telephone], ['Prime estimée', montants.prime ? euros(montants.prime) : ''],
-      ligneControle(sur),
+      ligneControle(humain),
     ],
     bouton: { texte: 'Ouvrir le back-office', url: `${app}#/admin` },
     repondreA: user.email,
   });
-  await envoyerSmsAgence(env, `WinWin, ${TYPES[type].toLowerCase()} : ${contact}, ${reco.contact_telephone}${reco.lieu ? `, ${reco.lieu}` : ''}. De la part de ${user.prenom} ${user.nom}${user.telephone ? ` (${user.telephone})` : ''}. A appeler sous 24 h.`, sur);
+  await envoyerSmsAgence(env, `WinWin, ${TYPES[type].toLowerCase()} : ${contact}, ${reco.contact_telephone}${reco.lieu ? `, ${reco.lieu}` : ''}. De la part de ${user.prenom} ${user.nom}${user.telephone ? ` (${user.telephone})` : ''}. A appeler sous 24 h.`, humain);
   await courrier(env, db, {
     genre: 'accusé de réception',
     a: user.email,
-    autorise: sur,
-    sujet: `Bien reçu : votre recommandation de ${reco.contact_prenom}`,
-    titre: `Merci ${user.prenom},`,
+    autorise: joignable,
+    sujet: `Bien reçu : votre recommandation de ${presente}`,
+    titre: saluer(user.prenom, 'Merci'),
     paragraphes: [
-      `Votre recommandation de ${contact} est bien arrivée. Je l'appelle de votre part sous 24 heures ouvrées.`,
+      `Votre recommandation de ${presente} est bien arrivée. Je l'appelle de votre part sous 24 heures ouvrées.`,
       montants.prime ? `Si l'affaire se conclut, votre prime est estimée à ${euros(montants.prime)}. Elle se précise au mandat, puis à la signature.` : `Si l'affaire se conclut, ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent.`,
       'Vous suivez chaque étape depuis votre espace, et je vous écris à chaque avancée.',
     ],
@@ -527,7 +535,12 @@ export async function onRequest(contexte) {
     if (!user) return refus('Votre session a expiré. Merci de vous reconnecter.', 401);
 
     if (methode === 'GET' && chemin === 'espace') return espace(db, user);
-    if (methode === 'POST' && chemin === 'recos') return nouvelleReco(request, env, db, user, d, await joignable(db, user));
+    if (methode === 'POST' && chemin === 'recos') {
+      const compte = await confiance(db, user);
+      // Compte ouvert sans aucune preuve : ses envois comptent parmi les demandes sans preuve du site.
+      if (!compte.humain && !(await sansPreuveAdmis(env))) return refus('Confirmez d\'abord votre adresse : demandez un lien de connexion, il arrive par email. Ou appelez-nous au 06 20 46 59 12.', 429);
+      return nouvelleReco(request, env, db, user, d, compte);
+    }
     if (methode === 'POST' && chemin === 'profil') return majProfil(db, user, d);
 
     if (chemin.startsWith('admin/')) {

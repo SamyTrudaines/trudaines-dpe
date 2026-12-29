@@ -36,7 +36,7 @@ export async function onRequestPost({ request, env, data }) {
     const fiche = await fetch(urlFiche).catch(() => null);
     const piecesJointes = fiche && fiche.ok ? [{ url: urlFiche, name: `trudaines-${reference.toLowerCase()}.pdf` }] : [];
 
-    await envoyerEmail(env, {
+    const parti = await envoyerEmail(env, {
       destinataire: email,
       // Objet construit sur la seule référence validée, pas sur le libellé libre.
       sujet: `Dossier complet · réf. ${reference.toUpperCase()}`,
@@ -57,7 +57,7 @@ export async function onRequestPost({ request, env, data }) {
         ['Référence', reference],
         ['Email', email],
         ['Téléphone', valeur('telephone')],
-        ['PDF joint', piecesJointes.length ? 'Oui' : 'Non, fichier introuvable'],
+        ['PDF joint', !parti ? 'Non, email au visiteur non parti : plafond atteint' : piecesJointes.length ? 'Oui' : 'Non, fichier introuvable'],
       ]),
       repondreA: email,
     });
@@ -73,6 +73,9 @@ export async function onRequestPost({ request, env, data }) {
       listes: liste(env, 'acheteurs'),
     }, humain);
 
+    if (!parti) {
+      return reponse(request, { ok: false, message: `L’email n’a pas pu partir. Le dossier est ici : ${urlFiche}` }, 503);
+    }
     return reponse(request, { ok: true, message: 'Dossier envoyé' });
   } catch (erreur) {
     console.error('api/fiche-bien', erreur);

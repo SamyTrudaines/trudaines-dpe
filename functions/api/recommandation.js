@@ -1,7 +1,8 @@
 import {
-  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
+  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
   liste, gabaritNotification, gabaritClient, borner, telephoneInternational, saluer,
 } from '../_lib/brevo.js';
+import { texteSms } from '../_lib/demandes.js';
 
 /**
  * Recommandation Trudaines WinWin : quelqu'un présente à l'agence un proche
@@ -39,7 +40,7 @@ export async function onRequestPost({ request, env, data }) {
     const projet = PROJETS.includes(valeur('projet')) ? valeur('projet') : 'Vente';
     const part = `${Math.round(PART_WINWIN * 100)} %`;
 
-    await envoyerEmail(env, {
+    const notifiee = await envoyerEmail(env, {
       sujet: `Recommandation WinWin · ${projet} · de la part de ${valeur('prenom')} ${valeur('nom')}`,
       html: gabaritNotification('Une recommandation WinWin vient du site', [
         ['Projet du proche', projet],
@@ -51,6 +52,8 @@ export async function onRequestPost({ request, env, data }) {
       ]),
       repondreA: email,
     });
+    // Quota d'emails épuisé : la demande arrive par SMS plutôt que de se perdre.
+    if (!notifiee) await envoyerSmsAgence(env, texteSms(`Recommandation : ${valeur('prenom')} ${valeur('nom')} ${valeur('telephone')}, ${projet}. L'email n'est pas parti.`), humain);
 
     await embaser(env, {
       email,

@@ -1,7 +1,8 @@
 import {
-  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
+  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
   liste, gabaritNotification, gabaritClient, referenceValide, telephoneInternational, ligneControle, saluer,
 } from '../_lib/brevo.js';
+import { texteSms } from '../_lib/demandes.js';
 
 export async function onRequestPost({ request, env, data }) {
   const humain = data?.humain === true;
@@ -21,7 +22,7 @@ export async function onRequestPost({ request, env, data }) {
       return reponse(request, { ok: false, message: 'Référence de bien inconnue.' }, 400);
     }
 
-    await envoyerEmail(env, {
+    const notifiee = await envoyerEmail(env, {
       sujet: `Visite demandée · réf. ${reference.toUpperCase()}`,
       html: gabaritNotification('Demande de visite', [
         ['Bien', valeur('bien')],
@@ -34,6 +35,8 @@ export async function onRequestPost({ request, env, data }) {
       ]),
       repondreA: email,
     });
+    // Quota d'emails épuisé : la demande arrive par SMS plutôt que de se perdre.
+    if (!notifiee) await envoyerSmsAgence(env, texteSms(`Visite demandee : ${valeur('prenom')} ${valeur('nom')} ${valeur('telephone')}, ref. ${reference.toUpperCase()}. L'email n'est pas parti.`), humain);
 
     await embaser(env, {
       email,

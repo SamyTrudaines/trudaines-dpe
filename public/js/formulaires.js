@@ -59,7 +59,7 @@
         }
         /* Une étape franchie, un événement : estimation_etape1, estimation_etape2... mesurent où le tunnel perd ses visiteurs. */
         if (form.dataset.evenementEtape) evt(form.dataset.evenementEtape.replace(/\d+$/, '') + (courante + 1), {});
-        if (etapes[courante].hasAttribute('data-envoi-contact')) envoyerContact(form);
+        if (etapes[courante].hasAttribute('data-envoi-contact') || form.dataset.contactEnvoye === '') envoyerContact(form);
         afficher(voisine(courante, 1));
       }
       if (precedent) {
@@ -93,7 +93,14 @@
       if (parti) return;
       parti = true;
       donnees.set('cf-turnstile-response', jetonTurnstile(form));
-      fetch(form.action, { method: 'POST', body: donnees, headers: { Accept: 'application/json' }, keepalive: true }).catch(function () {});
+      /* Refusées (contrôle en attente, réseau coupé) : elles repartent une fois, à l'étape suivante. */
+      var refaire = function () {
+        if (form.dataset.contactRefait) return;
+        form.dataset.contactRefait = '1';
+        form.dataset.contactEnvoye = '';
+      };
+      fetch(form.action, { method: 'POST', body: donnees, headers: { Accept: 'application/json' }, keepalive: true })
+        .then(function (r) { if (!r.ok) refaire(); }).catch(refaire);
       /* Le jeton Turnstile vient d'être présenté : l'envoi final en demande un neuf, sinon il serait refusé. */
       renouvelerTurnstile(form);
     }

@@ -170,6 +170,12 @@ const PLAFOND_EXTERNES_HEURE = 10;
 /** Le compte Brevo gratuit envoie 300 emails par jour : les deux tiers restent aux alertes de l'agence. */
 const PLAFOND_EXTERNES_JOUR = 100;
 
+/** Un email de plus vers l'extérieur ? Compteur commun à toutes les portes, confirmations Brevo comprises. */
+async function placeExterne(env) {
+  return (await compterPartout(env, 'emails-externes', 3600)) <= PLAFOND_EXTERNES_HEURE
+    && (await compterPartout(env, 'emails-externes-jour', 86400)) <= PLAFOND_EXTERNES_JOUR;
+}
+
 function contenuDouteux(texte) {
   if (/[\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/.test(texte)) return true;
   for (const lien of texte.matchAll(/https?:\/\/([^\/\s"'<>?#]+)/gi)) {
@@ -208,8 +214,7 @@ export async function envoyerEmail(env, { sujet, html, destinataire, repondreA, 
       console.error('Email visiteur bloqué, contenu douteux');
       return null;
     }
-    if ((await compterPartout(env, 'emails-externes', 3600)) > PLAFOND_EXTERNES_HEURE
-      || (await compterPartout(env, 'emails-externes-jour', 86400)) > PLAFOND_EXTERNES_JOUR) {
+    if (!(await placeExterne(env))) {
       console.error('Email visiteur bloqué, plafond atteint');
       return null;
     }
@@ -426,6 +431,7 @@ export async function demanderConfirmation(env, { email, attributs = {}, listes 
     .map((liste) => parseInt(liste, 10))
     .filter((identifiant) => Number.isInteger(identifiant) && identifiant > 0);
   if (!includeListIds.length) throw new Error('Aucune liste du site pour le double opt-in');
+  if (!(await placeExterne(env))) throw new Error('Plafond des emails visiteurs atteint');
 
   const envoyer = (retenus) =>
     fetch(`${API}/contacts/doubleOptinConfirmation`, {

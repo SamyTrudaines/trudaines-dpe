@@ -108,8 +108,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS etapes_reco ON etapes(reco_id)`,
   `CREATE TABLE IF NOT EXISTS emails (id INTEGER PRIMARY KEY AUTOINCREMENT, genre TEXT NOT NULL, destinataire TEXT NOT NULL,
     sujet TEXT NOT NULL, etat TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', cree_le TEXT NOT NULL)`,
-  // Preuve « humain » : inscription passée par le contrôle anti-robot. « email » : lien ouvert depuis la boîte.
-  `CREATE TABLE IF NOT EXISTS verifications (user_id TEXT PRIMARY KEY, preuve TEXT NOT NULL, le TEXT NOT NULL)`,
+  // « humain » : compte ouvert avec une preuve d'humain. « adresse » : lien ouvert depuis la boîte du titulaire.
+  `CREATE TABLE IF NOT EXISTS preuves (user_id TEXT NOT NULL, genre TEXT NOT NULL, le TEXT NOT NULL, PRIMARY KEY (user_id, genre))`,
 ];
 
 const pretes = new WeakSet();
@@ -199,34 +199,38 @@ export async function utilisateurCourant(request, env, db) {
   return ligne;
 }
 
-/* ---------------------------------------------------------------- Adresse vérifiée */
+/* ---------------------------------------------------------------- Preuves d'un compte */
 
 /** Les comptes d'avant cette date gardent leurs emails : ils ont été ouverts un par un, par des personnes connues. */
 const REGLE_DU = '2026-12-29T14:00:00.000Z';
 
+const preuve = (db, userId, genre) => db.prepare('SELECT le FROM preuves WHERE user_id = ? AND genre = ?').bind(userId, genre).first();
+export const noterPreuve = (db, userId, genre) =>
+  db.prepare('INSERT OR IGNORE INTO preuves (user_id, genre, le) VALUES (?, ?, ?)').bind(userId, genre, maintenant()).run();
+
 /**
- * Le compte peut-il recevoir un email sans autre preuve ? Un robot inscrit avec l'adresse d'un inconnu ferait
- * sinon partir chez lui un email à chaque recommandation, ou à chaque demande de lien.
+ * Que sait-on de ce compte ? `humain` : ce n'est pas un robot. `joignable` : l'adresse est bien la sienne, elle
+ * peut recevoir un email sans autre preuve. Quelqu'un inscrit avec l'adresse d'un inconnu ferait sinon partir
+ * chez lui un email à chaque recommandation, ou à chaque demande de lien.
  */
-export async function joignable(db, user) {
-  if (String(user.cree_le) < REGLE_DU) return true;
-  return Boolean(await db.prepare('SELECT preuve FROM verifications WHERE user_id = ?').bind(user.id).first());
+export async function confiance(db, user) {
+  if (String(user.cree_le) < REGLE_DU || (await preuve(db, user.id, 'adresse'))) return { humain: true, joignable: true };
+  return { humain: Boolean(await preuve(db, user.id, 'humain')), joignable: false };
 }
 
-export const noterHumain = (db, userId) =>
-  db.prepare("INSERT OR IGNORE INTO verifications (user_id, preuve, le) VALUES (?, 'humain', ?)").bind(userId, maintenant()).run();
-
 /**
- * Lien ouvert depuis la boîte : l'adresse est bien la sienne. La première fois, toute session ouverte avant ce
- * lien est fermée : quelqu'un a pu créer le compte avec l'adresse d'un autre pour lire ses contacts plus tard.
+ * Une recommandation arrive, sans session, sur un compte dont l'adresse n'est pas prouvée : les sessions déjà
+ * ouvertes sont fermées avant de l'y ranger. Sinon, qui aurait ouvert ce compte à la place du titulaire la lirait.
  */
+export async function fermerSiNonProuve(db, user) {
+  if (!(await preuve(db, user.id, 'adresse'))) await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+}
+
+/** Lien ouvert depuis la boîte : l'adresse est prouvée. La première fois, toute session ouverte avant ce lien est fermée. */
 export async function confirmerAdresse(db, userId) {
-  const connue = await db.prepare("SELECT preuve FROM verifications WHERE user_id = ? AND preuve = 'email'").bind(userId).first();
-  if (connue) return;
-  await db.batch([
-    db.prepare("INSERT INTO verifications (user_id, preuve, le) VALUES (?, 'email', ?) ON CONFLICT(user_id) DO UPDATE SET preuve = 'email', le = excluded.le").bind(userId, maintenant()),
-    db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
-  ]);
+  if (await preuve(db, userId, 'adresse')) return;
+  await noterPreuve(db, userId, 'adresse');
+  await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId).run();
 }
 
 /* ---------------------------------------------------------------- Emails */
@@ -271,7 +275,7 @@ const PLAFOND_EXTERNES_JOUR = 100;
  * depuis sa propre adresse, Gmail les classe comme des messages « envoyés » et ne fait pas sonner
  * le téléphone. Si Brevo refuse cet expéditeur, l'envoi repart avec l'expéditeur habituel.
  *
- * Vers l'extérieur, rien ne part sans `autorise` (preuve d'humain ou adresse vérifiée) ou `agence` (geste de
+ * Vers l'extérieur, rien ne part sans `autorise` (preuve d'humain à cet instant, ou adresse prouvée) ou `agence` (geste de
  * Samy depuis son espace) : un appel qui l'oublie n'envoie rien.
  */
 export async function courrier(env, db, { genre, a, sujet, repondreA, autorise = false, agence = false, ...contenu }) {
@@ -284,7 +288,7 @@ export async function courrier(env, db, { genre, a, sujet, repondreA, autorise =
       .bind(genre, destinataire, sujetPropre, etat, borner(detail, 300), maintenant()).run().catch(() => null);
 
   if (!env.BREVO_API_KEY) { await noter('non envoyé', 'Clé Brevo absente de cet environnement'); return false; }
-  if (!interne && !agence && autorise !== true) { await noter('non envoyé', 'Adresse non vérifiée'); return false; }
+  if (!interne && !agence && autorise !== true) { await noter('non envoyé', 'Adresse non prouvée'); return false; }
   if (!agence) {
     const plein = (await compterPartout(env, 'winwin-emails', 3600)) > PLAFOND_HEURE
       || (!interne && ((await compterPartout(env, 'winwin-externes', 3600)) > PLAFOND_EXTERNES_HEURE

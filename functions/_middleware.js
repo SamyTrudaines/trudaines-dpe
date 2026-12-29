@@ -148,6 +148,13 @@ async function controler(context, chemin) {
   return refus(`La vérification anti-robot n'a pas abouti. Merci de réessayer dans quelques secondes, ${NOUS_APPELER}`, 403);
 }
 
+/** Adresse lue comme Cloudflare la lit pour choisir une fonction : sans distinguer les capitales. */
+function cheminLu(chemin) {
+  let lu = chemin;
+  try { lu = decodeURIComponent(chemin); } catch { /* adresse mal codée : gardée telle quelle */ }
+  return lu.toLowerCase().replace(/\/{2,}/g, '/').replace(/(.)\/+$/, '$1');
+}
+
 export async function onRequest(context) {
   const { method, url } = context.request;
   const chemin = new URL(url).pathname;
@@ -160,10 +167,10 @@ export async function onRequest(context) {
     if (chemin === '/') return context.env.ASSETS.fetch(new Request(new URL('/winwin/', url), context.request));
     return Response.redirect(`https://www.trudaines.com${chemin}`, 302);
   }
-  // Tout ce qui n'est pas une lecture passe par la garde, quelle que soit la fonction appelée.
-  if (chemin.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+  // Tout ce qui n'est pas une lecture passe par la garde, quelle que soit l'adresse. Le connecteur /mcp ne fait que lire.
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && cheminLu(chemin) !== '/mcp') {
     context.data = context.data || {};
-    const reponseGarde = await controler(context, chemin.replace(/\/+$/, ''));
+    const reponseGarde = await controler(context, cheminLu(chemin));
     if (reponseGarde) return reponseGarde;
   }
   const reponse = await context.next();

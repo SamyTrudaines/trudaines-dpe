@@ -46,7 +46,7 @@ export async function onRequestPost({ request, env, data }) {
     const fichier = await fetch(urlGuide).catch(() => null);
     const piecesJointes = fichier && fichier.ok ? [{ url: urlGuide, name: `${guide}.pdf` }] : [];
 
-    await envoyerEmail(env, {
+    const parti = await envoyerEmail(env, {
       destinataire: email,
       sujet: titreGuide,
       html: gabaritClient('Votre guide est en pièce jointe', [
@@ -99,7 +99,7 @@ export async function onRequestPost({ request, env, data }) {
         ['Page d’origine', valeur('contexte')],
         ['Email', email],
         ['Téléphone', valeur('telephone')],
-        ['PDF joint', piecesJointes.length ? 'Oui' : 'Non, fichier introuvable'],
+        ['PDF joint', !parti ? 'Non, email au visiteur non parti : plafond atteint' : piecesJointes.length ? 'Oui' : 'Non, fichier introuvable'],
         ...(doubleOptIn
           ? [[
               'Mises à jour du livre blanc',
@@ -128,6 +128,9 @@ export async function onRequestPost({ request, env, data }) {
       }, humain);
     }
 
+    if (!parti) {
+      return reponse(request, { ok: false, message: `L’email n’a pas pu partir. Le guide est ici : ${urlGuide}` }, 503);
+    }
     return reponse(request, {
       ok: true,
       message: 'Guide envoyé',

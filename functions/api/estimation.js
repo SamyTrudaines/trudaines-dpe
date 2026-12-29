@@ -3,6 +3,7 @@ import {
   liste, gabaritNotification, gabaritClient, telephoneInternational, expediteurNotifications, ligneControle, saluer,
 } from '../_lib/brevo.js';
 import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/demandes.js';
+import { nomDeRue } from '../_lib/rues.js';
 
 /*
  * Coordonnées exigées pour la demande complète (choix de Samy du 9 décembre 2026) : un email
@@ -225,7 +226,7 @@ export async function onRequestPost({ request, env, data }) {
      */
     const base = env.SITE_URL || new URL(request.url).origin;
     // Identifiant de la rue posé par le formulaire quand l'adresse tombe sur une voie mesurée.
-    const rue = /^[a-z0-9]+(-[a-z0-9]+)*-\d{2}$/.test(valeur('rue')) ? valeur('rue') : '';
+    const rue = (await nomDeRue(request, env, valeur('rue'))) ? valeur('rue') : '';
     const pagePrix = rue ? `${base}/prix-immobilier/${rue}` : `${base}/prix-immobilier`;
 
     const paragraphes = vendeur
