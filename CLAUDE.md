@@ -21,6 +21,14 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   Tout est calé à gauche sur le bord du conteneur, une phrase par ligne dans les chapôs, textes lisibles pour 50 à 70 ans.
   Titres courts et explicites, jamais de phrase-titre énigmatique.
 - Samy surveille sa consommation : travailler sobrement, peu de captures d'écran.
+- Outils web (choix de Samy, 29 décembre 2026) :
+  - Chercher une information, lire ou vérifier une page publique : recherche web et lecture de page intégrées.
+  - Page publique où il faut cliquer, remplir, faire défiler ou voir le rendu : navigateur intégré de l'application Claude
+    (profil séparé de son Chrome).
+  - Site où Samy est déjà connecté (SeLoger, La Boîte Immo, Brevo, Cloudflare, Search Console...) : Claude in Chrome, dans son Chrome.
+  - TinyFish : uniquement pour le scraping, extraire en nombre des données de plusieurs pages (annonces, tableaux). Jamais pour
+    naviguer, chercher ou lire une page. Si aucun navigateur n'est disponible dans la session, le dire à Samy, sans se rabattre
+    sur TinyFish.
 - La barre d'en-tête reste visible à tout niveau de défilement : ne jamais la masquer.
 - Tout parcours clé (estimer, appeler, voir un bien, demander une visite) tient en deux clics au plus.
 - Stabilité d'indexation, déterminante pour Samy : une adresse publiée ne change jamais sans redirection 301 ; pas de
