@@ -1817,8 +1817,10 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
   line-height: 1.55;
   color: var(--color-encre);
 }
+/* Accueil : les trois repères tombent sur les mêmes colonnes que les trois situations juste au-dessus. */
 @media (min-width: 768px) {
-  .reperes-deux { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 56rem; }
+  .reperes-alignes { column-gap: 2.5rem; }
+  .reperes-alignes > li { padding-inline: 0; border-left: 0; }
 }
 
 /*

@@ -103,7 +103,7 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
             </span>
             {/* Les deux phrases sont celles de Samy (29 décembre 2026). Aucun arrondissement ici : un proche qui recommande l'agence croirait qu'elle ne vend pas ailleurs. */}
             <span class="mt-2 block text-balance text-[color:var(--color-encre)]">Vente d'appartements familiaux ou de caractère en exclusivité.</span>
-            <span class="block text-balance text-[color:var(--color-encre)]">Avis de valeur écrit présenté sous 24 heures après la découverte du bien.</span>
+            <span class="block text-balance text-[color:var(--color-encre)]">Avis de valeur écrit présenté sous 24&nbsp;heures après la découverte du bien.</span>
           </p>
           {agregatAvis.total > 0 && (
             <a href="/avis" class="preuve-avis" data-evt="accueil_avis">
@@ -173,17 +173,18 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
 
   <section class="pb-2 md:pb-4">
     <div class="conteneur">
-      <ul class="reperes reperes-deux" aria-label="Estimation : conditions et délais">
+      <ul class="reperes reperes-alignes" aria-label="Estimation : conditions, délai et téléphone">
         <li>
           <span class="reperes-chiffre">0 €</span>
           <span class="reperes-texte">Avis de valeur offert si vous vendez dans les trois mois.</span>
         </li>
         <li>
           <span class="reperes-chiffre">24 h</span>
-          <span class="reperes-texte">
-            Avis de valeur écrit présenté sous 24 heures après la découverte du bien. Appelez le{' '}
-            <a href={`tel:${site.telephoneLien}`} data-evt="clic_telephone" class="lien-souligne whitespace-nowrap">{site.telephone}</a>
-          </span>
+          <span class="reperes-texte">Avis de valeur écrit présenté sous 24&nbsp;heures après la découverte du bien.</span>
+        </li>
+        <li>
+          <a href={`tel:${site.telephoneLien}`} data-evt="clic_telephone" class="reperes-chiffre whitespace-nowrap no-underline">{site.telephone}</a>
+          <span class="reperes-texte">Appelez Samy Santamarina, votre seul interlocuteur.</span>
         </li>
       </ul>
     </div>
