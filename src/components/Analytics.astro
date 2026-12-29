@@ -8,6 +8,6 @@ const id = site.ga4;
   /js/analytics.js pose window.trudainesEvent même sans identifiant GA4, et
   n'arme la mesure d'audience que si data-ga4 est renseigné. Différé : il ne
   retarde jamais le premier affichage, et s'exécute avant les autres scripts.
+  C'est lui qui fait venir le script de Google, une fois la page affichée.
 */}
 <script src="/js/analytics.js" data-ga4={id} defer is:inline></script>
-{id && <script async src={`https://www.googletagmanager.com/gtag/js?id=${id}`} is:inline></script>}

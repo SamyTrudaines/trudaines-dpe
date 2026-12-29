@@ -1,0 +1,15 @@
+{
+  "prefetch": [
+    {
+      "source": "document",
+      "where": {
+        "and": [
+          { "href_matches": "/*" },
+          { "not": { "href_matches": ["/api/*", "/l/*", "/winwin/*", "/feeds/*", "/fiches/*", "/guides/*", "/podcasts/*", "/*.pdf", "/*.xml", "/*.txt"] } },
+          { "not": { "selector_matches": "[download], [target='_blank'], [rel~='nofollow']" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}

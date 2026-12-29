@@ -10,11 +10,23 @@
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Resource-Policy: same-site
   X-Permitted-Cross-Domain-Policies: none
+  # Page suivante demandée dès que la souris s'arrête sur un lien : au clic, elle est déjà là.
+  Speculation-Rules: "/anticipation.json"
   # La politique de sécurité du contenu des pages est posée par Astro dans un
   # meta http-equiv, avec l'empreinte de chaque script produit à la
   # construction : voir la clé security.csp de astro.config.mjs. La répéter ici
   # sans ces empreintes bloquerait les scripts du site, les deux politiques
   # s'appliquant par intersection.
+
+# Règles d'anticipation : le navigateur les refuse sous un autre type. Seul le texte de la page est
+# demandé d'avance (prefetch) : aucun script ne s'exécute, aucune visite n'est comptée avant le clic.
+/anticipation.json
+  Content-Type: application/speculationrules+json
+  Cache-Control: public, max-age=3600
+
+# L'application WinWin est une page unique : rien à anticiper.
+/winwin/*
+  ! Speculation-Rules
 
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable

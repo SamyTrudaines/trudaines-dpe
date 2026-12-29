@@ -44,17 +44,17 @@ const mots = [
     <div class="mx-auto max-w-6xl bg-white px-6 py-14 sm:px-10 md:px-14 md:py-20">
     <div class="max-w-3xl">
       <p class="surtitre marque-filet">Notre vision</p>
-      <h2 id="manifeste" class="titre-1 mt-8">
+      <h2 id="manifeste" class="titre-2 mt-6">
         Trudaines repense l'immobilier en conjuguant l'expertise, le réseau et la donnée
       </h2>
-      <p class="chapo mt-10">
+      <p class="chapo mt-6">
         Une maison numérique, sans agence en pied d'immeuble ni portefeuille à faire tourner. Nos clients
         placent l'humain et l'éthique au cœur de leur projet : nous aussi, et nous le prouvons avec des
         documents, pas avec des promesses.
       </p>
     </div>
 
-    <div class="mt-20 grid gap-x-14 gap-y-14 md:grid-cols-3">
+    <div class="mt-12 grid gap-x-14 gap-y-14 md:grid-cols-3">
       {mots.map((m, n) => (
         <div>
           <p class="chiffre" aria-hidden="true">{String(n + 1).padStart(2, '0')}</p>

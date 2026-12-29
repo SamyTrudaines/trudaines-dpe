@@ -79,6 +79,31 @@
     }
   } catch (e) {}
 
+  /*
+   * Google (180 Ko) arrive une fois la page affichée : il passait avant la photographie et doublait son
+   * temps d'affichage (mesure du 29 décembre 2026). Rien ne se perd, les événements attendent dans
+   * dataLayer. Un premier geste du visiteur le fait venir aussitôt, et cinq secondes au plus tard.
+   */
+  var charge = false;
+  function charger() {
+    if (charge) return;
+    charge = true;
+    var script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    document.head.appendChild(script);
+  }
+  function auCalme() {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(charger, { timeout: 1500 });
+    else setTimeout(charger, 500);
+  }
+  if (document.readyState === 'complete') auCalme();
+  else window.addEventListener('load', auCalme);
+  setTimeout(charger, 5000);
+  ['pointerdown', 'keydown', 'scroll'].forEach(function (geste) {
+    window.addEventListener(geste, charger, { once: true, passive: true });
+  });
+
   gtag('js', new Date());
   var ia = moteurIa();
   gtag('config', id, ia ? { anonymize_ip: true, moteur_ia: ia } : { anonymize_ip: true });

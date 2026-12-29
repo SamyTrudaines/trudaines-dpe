@@ -56,7 +56,7 @@ const TAILLES_DIAPO = '(min-width: 1024px) 720px, 100vw';
             <p class="vitrine-prix">{prixAffiche(d.prix)}</p>
             <div class="vitrine-actions">
               <a href={fiche} class="bouton" data-evt="vitrine_fiche">Découvrir le bien</a>
-              <a href={`${fiche}#demande-visite`} class="lien-souligne text-sm" data-evt="vitrine_visite">Demander une visite</a>
+              <a href={`${fiche}#demande-visite`} class="lien-souligne" data-evt="vitrine_visite">Demander une visite</a>
             </div>
           </div>
         </div>
@@ -77,7 +77,8 @@ const TAILLES_DIAPO = '(min-width: 1024px) 720px, 100vw';
         <span class="vitrine-filet" aria-hidden="true"><span data-filet style={`--part: ${1 / total}`}></span></span>
       </div>
 
-      <ul class="vitrine-vignettes" style={`--colonnes: ${Math.min(total, 4)}`}>
+      {/* Une seule ligne, quel que soit le nombre de biens : au-delà de la largeur, elle défile vers la droite. */}
+      <ul class="vitrine-vignettes" style={`--biens: ${total}`} data-vignettes>
         {biens.map((b, i) => {
           const d = b.data;
           const photo = d.photos[0];
@@ -87,7 +88,8 @@ const TAILLES_DIAPO = '(min-width: 1024px) 720px, 100vw';
                 {photo && (
                   <img src={photo.src.replace('.webp', '-800.webp')} alt="" aria-hidden="true" width="800" height="533" loading="lazy" decoding="async" />
                 )}
-                <span class="vitrine-vignette-lieu">{lieuBien(d.arrondissement, d.ville)}, {d.quartier}</span>
+                <span class="vitrine-vignette-lieu">{lieuBien(d.arrondissement, d.ville)}</span>
+                <span class="vitrine-vignette-quartier">{d.quartier}</span>
                 <span class="vitrine-vignette-prix">{prixAffiche(d.prix)}</span>
                 <span class="vitrine-vignette-surface">{nombre(d.surface)} m²</span>
               </button>
@@ -110,6 +112,7 @@ const TAILLES_DIAPO = '(min-width: 1024px) 720px, 100vw';
     const courant = vitrine.querySelector('[data-courant]');
     const filet = vitrine.querySelector<HTMLElement>('[data-filet]');
     const vignettes = Array.from(vitrine.querySelectorAll<HTMLButtonElement>('[data-vignette]'));
+    const bande = vitrine.querySelector<HTMLElement>('[data-vignettes]');
     const reduit = window.matchMedia('(prefers-reduced-motion: reduce)');
     let index = 0;
     let attente = 0;
@@ -118,6 +121,12 @@ const TAILLES_DIAPO = '(min-width: 1024px) 720px, 100vw';
       if (courant) courant.textContent = String(index + 1).padStart(2, '0');
       filet?.style.setProperty('--part', String((index + 1) / total));
       vignettes.forEach((v, n) => (n === index ? v.setAttribute('aria-current', 'true') : v.removeAttribute('aria-current')));
+      // La bande suit le bien affiché quand elle dépasse la largeur ; la page, elle, ne bouge jamais.
+      const active = vignettes[index]?.getBoundingClientRect();
+      const cadre = bande?.getBoundingClientRect();
+      if (bande && active && cadre && (active.left < cadre.left - 1 || active.right > cadre.right + 1)) {
+        bande.scrollBy({ left: active.left - cadre.left - (cadre.width - active.width) / 2, behavior: reduit.matches ? 'auto' : 'smooth' });
+      }
     };
 
     // La cible est retenue tout de suite : deux clics rapprochés avancent bien de deux biens.

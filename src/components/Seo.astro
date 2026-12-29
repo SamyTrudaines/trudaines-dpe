@@ -7,9 +7,12 @@ interface Props {
   image?: string;
   type?: 'website' | 'article';
   noindex?: boolean;
+  /** Titre et texte de l'aperçu d'un lien envoyé par WhatsApp, email ou LinkedIn. Par défaut, ceux de Google. */
+  titrePartage?: string;
+  descriptionPartage?: string;
 }
 
-const { titre: titreDonne, description: descriptionDonnee, image = '/images/og-trudaines-accueil.jpg', type = 'website', noindex = false } = Astro.props;
+const { titrePartage, descriptionPartage, titre: titreDonne, description: descriptionDonnee, image = '/images/og-trudaines-accueil.jpg', type = 'website', noindex = false } = Astro.props;
 
 /*
  * Longueurs affichées par Google (audit Ahrefs du 3 décembre 2026) : le titre garde son mot-clé en tête
@@ -73,16 +76,16 @@ const imageAbsolue = new URL(imagePartage, site.url).href;
 <meta property="og:type" content={type} />
 <meta property="og:site_name" content={site.nomLong} />
 <meta property="og:locale" content="fr_FR" />
-<meta property="og:title" content={titre} />
-<meta property="og:description" content={description} />
+<meta property="og:title" content={titrePartage ?? titre} />
+<meta property="og:description" content={descriptionPartage ?? description} />
 <meta property="og:url" content={canonique} />
 <meta property="og:image" content={imageAbsolue} />
 {image === IMAGE_DEFAUT && <meta property="og:image:width" content="1200" />}
 {image === IMAGE_DEFAUT && <meta property="og:image:height" content="630" />}
 <meta property="og:image:alt" content={image === IMAGE_DEFAUT ? 'Trudaines Immobilier, square d\'Anvers et Sacré-Cœur, Paris' : titre} />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content={titre} />
-<meta name="twitter:description" content={description} />
+<meta name="twitter:title" content={titrePartage ?? titre} />
+<meta name="twitter:description" content={descriptionPartage ?? description} />
 <meta name="twitter:image" content={imageAbsolue} />
 <meta name="geo.region" content="FR-75" />
 <meta name="geo.placename" content="Paris" />

@@ -31,7 +31,7 @@ export async function lignesEnBref({ dans, bureau, prix, lienPrix }: OptionsAgen
   return [
     { terme: "L'agence", texte: "Trudaines Immobilier, agence immobilière indépendante et premium, fondée en septembre 2024 par Samy Santamarina, interlocuteur unique de l'estimation à la signature." },
     { terme: 'Le bureau', texte: `${site.adresse.rue}, ${site.adresse.codePostal} Paris, ${bureau}. ${site.horairesTexte}` },
-    { terme: 'Services', texte: `Vente d'appartements familiaux et de caractère, de préférence en mandat exclusif, et avis de valeur écrit remis sous 24 heures après la visite, ${dans} et dans tout Paris.`, lien: { href: '/mandat-exclusif', libelle: 'Le mandat exclusif' } },
+    { terme: 'Services', texte: `Vente d'appartements familiaux ou de caractère en exclusivité, ${dans} et dans tout Paris. Avis de valeur écrit présenté sous 24 heures après la découverte du bien.`, lien: { href: '/mandat-exclusif', libelle: 'Le mandat exclusif' } },
     { terme: 'Prix au m²', texte: prix, lien: { href: lienPrix, libelle: 'Le détail par rue' } },
     { terme: 'Honoraires', texte: phraseHonoraires, lien: { href: '/honoraires', libelle: 'Le barème' } },
     ...(avis.total > 0

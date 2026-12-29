@@ -20,6 +20,18 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   titres Libre Baskerville italique, Montserrat). Fond blanc, pas de cartes à ombre ni de boutons arrondis.
   Tout est calé à gauche sur le bord du conteneur, une phrase par ligne dans les chapôs, textes lisibles pour 50 à 70 ans.
   Titres courts et explicites, jamais de phrase-titre énigmatique.
+- Tailles de texte (Samy, 29 décembre 2026 : l'accueil en comptait dix-neuf) : six marches, déclarées dans `:root` de
+  `global.css` (`--taille-1`, `--taille-2`, `--taille-3`, `--taille-chapo`, 1rem pour le texte, `--taille-legende`), et 0.75rem
+  pour les seuls cartouches posés sur une photo. Ne jamais écrire une autre taille sur l'accueil.
+- Accueil (Samy, 29 décembre 2026) : aucun arrondissement affiché d'emblée, un proche qui recommande l'agence croirait qu'elle
+  ne vend pas ailleurs ; les pages par arrondissement restent dans le volet replié de « Notre territoire ». Deux phrases à garder
+  telles quelles : « Vente d'appartements familiaux ou de caractère en exclusivité. » et « Avis de valeur écrit présenté sous
+  24 heures après la découverte du bien. » Jamais « de préférence en mandat exclusif ». L'aperçu d'un lien partagé suit la même
+  règle (`titrePartage`) ; le titre lu par Google garde Paris 9e, 18e et Montmartre.
+- Vignettes de la vitrine : toujours une seule ligne, prix à la même hauteur, défilement vers la droite au-delà de la largeur.
+- Vitesse : rien d'extérieur ne passe avant l'affichage d'une page. Google part une fois la page affichée (`public/js/analytics.js`),
+  le contrôle anti-robot à l'approche d'un formulaire (`public/js/turnstile.js`), et la page suivante est demandée quand la souris
+  s'arrête sur un lien (`public/anticipation.json`, en-tête `Speculation-Rules` de `public/_headers`).
 - Samy surveille sa consommation : travailler sobrement, peu de captures d'écran.
 - Rien d'irréversible sans son accord explicite, après une explication en mots simples (Samy, 29 décembre 2026) : ni version du
   site, ni contact, ni donnée supprimés. Proposer d'abord la voie qui s'annule d'un clic. Aucun outil de suppression dans le dépôt.
