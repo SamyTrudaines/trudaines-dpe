@@ -133,7 +133,9 @@ const primeGrand = recits.filter((r) => r.studio && r.grand && r.grand.mediane >
 const decoteGrand = recits.filter((r) => r.studio && r.grand && r.grand.mediane < r.studio.mediane * 0.97);
 const detailGrand = (l: typeof recits) => l
   .map((r) => `${r.nom}, ${prix(r.grand!.mediane)} le m² pour un quatre pièces et plus contre ${prix(r.studio!.mediane)} pour un studio (${nombre(r.grand!.ventes)} et ${nombre(r.studio!.ventes)} ventes)`)
-  .join(' ; ');
+  .join(' ; ')
+  /* Un prix ne se coupe jamais en fin de ligne. */
+  .replace(/(\d) (?=\d|€)/g, '$1\u00a0');
 /* Titre de recherche : le prix médian, arrondi à la dizaine, quand la donnée existe. */
 const titrePage = secteur.titrePrix && chiffres
   ? `Estimation immobilière ${secteur.nom.replace(/e$/, '')} : ${prix(Math.round(chiffres.mediane / 10) * 10)}/m² | Trudaines`
