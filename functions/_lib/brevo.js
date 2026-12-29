@@ -304,7 +304,7 @@ function essais(attributs) {
  * numéro tel que saisi reste dans la notification interne.
  */
 export function telephoneInternational(valeur) {
-  const brut = String(valeur || '').replace(/[\s.()-]/g, '');
+  const brut = String(valeur || '').replace(/[\s.()-]/g, '').replace(/^(\+|00)330(?=[1-9]\d{8}$)/, '$133');
   if (/^\+\d{8,15}$/.test(brut)) return brut;
   if (/^00\d{8,15}$/.test(brut)) return `+${brut.slice(2)}`;
   if (/^0[1-9]\d{8}$/.test(brut)) return `+33${brut.slice(1)}`;

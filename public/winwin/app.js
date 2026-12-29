@@ -190,7 +190,7 @@
 
   /* ------------------------------------------------------------ Messages prêts à envoyer */
 
-  const international = (numero) => (numero || '').replace(/[^\d+]/g, '').replace(/^00/, '').replace(/^\+/, '').replace(/^0/, '33');
+  const international = (numero) => (numero || '').replace(/[^\d+]/g, '').replace(/^00/, '').replace(/^\+/, '').replace(/^330/, '33').replace(/^0/, '33');
   const bonjourA = (prenom) => `Bonjour${prenom && prenom.trim() ? ` ${prenom.trim()}` : ''}`;
 
   /**
@@ -198,13 +198,13 @@
    * `choix` : [libellé, texte(tu, prénom), tutoiement par défaut]. `tu('ton', 'votre')` rend le bon mot.
    */
   function messagePret({ choix, prenom = () => '', numero, question }) {
-    let actif = 0, tutoie = choix[0][2];
+    let actif = 0, tutoie = choix[0][2], retouche = false;
     const zone = h('textarea', { rows: '3', 'aria-label': 'Votre message', class: 'lettre' });
     const whatsapp = h('a', { class: 'btn plein', target: '_blank', rel: 'noopener' }, 'Envoyer par WhatsApp');
     const sms = h('a', { class: 'btn clair' }, 'SMS'), email = h('a', { class: 'btn clair' }, 'Email');
     const copier = h('button', { class: 'btn clair', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(zone.value); toast('Message copié.'); } catch { zone.select(); } } }, 'Copier');
     const lier = () => {
-      const corps = encodeURIComponent(zone.value), n = international(numero);
+      const corps = encodeURIComponent(zone.value), n = international(typeof numero === 'function' ? numero() : numero);
       whatsapp.href = `https://wa.me/${n}?text=${corps}`;
       sms.href = `sms:${n ? `+${n}` : ''}?&body=${corps}`;
       email.href = `mailto:?subject=${encodeURIComponent('Trudaines WinWin')}&body=${corps}`;
@@ -215,14 +215,17 @@
     const relations = h('div', { class: 'idees', role: 'group', 'aria-label': question || 'Votre lien avec cette personne' });
     const ton = h('div', { class: 'ton', role: 'group', 'aria-label': 'Tutoyer ou vouvoyer' });
     const ecrire = () => {
+      retouche = false;
       zone.value = choix[actif][1]((familier, poli) => (tutoie ? familier : poli), prenom());
       if (choix.length > 1) relations.replaceChildren(...choix.map(([nom, , familier], i) => pastille(nom, i === actif, () => { actif = i; tutoie = familier; ecrire(); })));
       ton.replaceChildren(pastille('Tu', tutoie, () => { tutoie = true; ecrire(); }), pastille('Vous', !tutoie, () => { tutoie = false; ecrire(); }));
       lier();
     };
-    zone.addEventListener('input', (e) => { e.stopPropagation(); lier(); });
+    zone.addEventListener('input', (e) => { e.stopPropagation(); retouche = true; lier(); });
     const bloc = h('div', { class: 'message' }, choix.length > 1 && relations, h('div', { class: 'message-corps' }, ton, zone), whatsapp, h('div', { class: 'partage' }, sms, !numero && email, copier));
     bloc.ecrire = ecrire;
+    /* Prénom ou numéro corrigé après coup : les liens suivent, un texte déjà retouché reste tel quel. */
+    bloc.suivre = () => (retouche ? lier() : ecrire());
     ecrire();
     requestAnimationFrame(lier);
     return bloc;
@@ -632,23 +635,26 @@
     }
 
     if (etape === 2) {
+      let lettre = null;
       /* Android : le carnet d'adresses du téléphone remplit le prénom et le numéro. */
       const carnet = navigator.contacts && navigator.contacts.select ? h('button', { type: 'button', class: 'btn clair plein', onclick: async () => {
         const [choisi] = await navigator.contacts.select(['name', 'tel']).catch(() => []);
         if (!choisi) return;
         const [prenom = '', ...reste] = ((choisi.name || [])[0] || '').trim().split(/\s+/);
         c.prenom.entree.value = prenom; c.nom.entree.value = reste.join(' '); c.telephone.entree.value = (choisi.tel || [])[0] || '';
+        if (lettre) lettre.suivre();
       } }, icone('inviter'), 'Choisir dans mes contacts') : null;
       /* Le message de demande se prépare à l'ouverture, avec le prénom et le numéro déjà saisis. */
       const demande = h('details', { class: 'demande', ontoggle: () => {
         if (!demande.open) return;
-        const numero = c.telephone.entree.value;
-        demande.replaceChildren(demande.firstChild, messagePret({ choix: [['', demanderAccord(c.type), true]], prenom: () => c.prenom.entree.value, numero: numeroPlausible(numero) ? numero : '' }));
+        const numero = () => (numeroPlausible(c.telephone.entree.value) ? c.telephone.entree.value : '');
+        lettre = messagePret({ choix: [['', demanderAccord(c.type), true]], prenom: () => c.prenom.entree.value, numero });
+        demande.replaceChildren(demande.firstChild, lettre);
       } }, h('summary', null, icone('message'), h('span', null, h('strong', null, 'Pas encore demandé ?'), 'Message prêt')));
       return cadre({
         action: h('button', { class: 'btn plein', type: 'submit' }, 'Continuer'),
         contenu: [h('h2', null, 'Comment s\'appelle votre proche ?'), carnet,
-          h('div', null, h('div', { class: 'deux cote' }, c.prenom, c.nom), c.telephone),
+          h('div', { oninput: () => lettre && lettre.suivre() }, h('div', { class: 'deux cote' }, c.prenom, c.nom), c.telephone),
           h('label', { class: 'case', for: 'accord' }, c.accord, h('span', null, `Cette personne est d'accord pour être appelée par ${agent().prenom}.`)), message, demande],
         surEnvoi: () => {
           if (!c.prenom.entree.value.trim()) return message.dire('Il manque son prénom.');
