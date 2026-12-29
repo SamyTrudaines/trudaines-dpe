@@ -190,10 +190,12 @@
 
   /*
    * Turnstile valide le visiteur en arrière-plan, en une ou deux secondes. Un envoi plus rapide
-   * partirait sans jeton et serait refusé : on attend le jeton six secondes au plus.
+   * partirait sans jeton et serait refusé : on attend le jeton six secondes au plus. Les inscriptions
+   * par email (data-verification) exigent ce jeton : elles l'attendent même si le contrôle charge encore.
    */
   function attendreTurnstile(form, suite) {
-    if (!form.querySelector('.zone-turnstile')) return suite();
+    var exige = form.hasAttribute('data-verification') && document.querySelector('script[data-cle]');
+    if (!exige && !form.querySelector('.zone-turnstile')) return suite();
     var debut = Date.now();
     (function verifier() {
       var jeton = form.querySelector('[name="cf-turnstile-response"]');

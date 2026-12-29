@@ -560,9 +560,13 @@ export const SIGNATURE = `<table cellpadding="0" cellspacing="0" border="0" styl
  *
  * Titre et paragraphes sont échappés sans exception. Un paragraphe est du texte,
  * jamais du balisage : c'est ce qui empêche qu'une valeur de formulaire glisse un
- * lien dans un message expédié par notre domaine.
+ * lien dans un message expédié par notre domaine. `action` ({ texte, url }) ajoute un bouton, vers
+ * une adresse de www.trudaines.com seulement.
  */
-export function gabaritClient(titre, paragraphes) {
+export function gabaritClient(titre, paragraphes, action) {
+  const bouton = action && /^https:\/\/www\.trudaines\.com\/[^\s"<>]+$/.test(String(action.url || ''))
+    ? `<p style="margin:8px 0 24px"><a href="${echapper(action.url)}" style="display:inline-block;background:#1d1d1b;color:#ffffff;padding:14px 24px;text-decoration:none;font-size:15px;font-weight:600">${echapper(action.texte)}</a></p>`
+    : '';
   const corps = paragraphes
     .filter(Boolean)
     .map(
@@ -575,6 +579,7 @@ export function gabaritClient(titre, paragraphes) {
   <div style="max-width:600px;margin:0 auto;padding:40px 24px">
     <p style="margin:0 0 32px"><img src="${LOGO_EMAIL}" width="200" alt="Trudaines Immobilier" style="display:block;border:0;width:200px;height:auto"></p>
     <h1 style="margin:0 0 24px;font-family:Georgia,serif;font-size:24px;font-weight:400;color:#1d1d1b">${echapper(titre)}</h1>
+    ${bouton}
     ${corps}
     ${SIGNATURE}
     <p style="margin:32px 0 0;padding-top:24px;border-top:1px solid #e3e3e0;font-size:11px;line-height:1.7;color:#5f6268">

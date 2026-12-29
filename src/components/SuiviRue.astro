@@ -18,6 +18,7 @@ const { identifiant, rue, origine, periode } = Astro.props;
   method="POST"
   action="/api/suivi-rue"
   data-trudaines
+  data-verification
   data-evenement="suivi_rue"
   aria-labelledby={`${identifiant}-titre`}
 >
@@ -49,9 +50,9 @@ const { identifiant, rue, origine, periode } = Astro.props;
     <p class="mt-3 text-sm text-[#a4262c]" data-erreur hidden></p>
   </div>
   <div data-confirmation hidden>
-    <p class="titre-3" role="status">C'est noté.</p>
+    <p class="titre-3" role="status">Plus qu'un clic.</p>
     <p class="mt-3 text-sm text-[color:var(--color-ardoise)]">
-      Un email de confirmation vient de partir. Pour la valeur de votre appartement dès maintenant,
+      Un email vient de partir : confirmez votre inscription avec le bouton qu'il contient. Pour la valeur de votre appartement dès maintenant,
       l'estimation en ligne prend moins d'une minute.
     </p>
   </div>

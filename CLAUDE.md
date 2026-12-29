@@ -138,8 +138,11 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Suivi des requêtes visées : bloc « Requêtes visées » (colonnes AB à AF) de l'onglet `synthese` de la feuille
   Search Console, formules sur l'onglet `donnees`.
 
-- Suivi de rue : formulaire d'un champ (`SuiviRue`, `functions/api/suivi-rue.js`) sur /prix-immobilier/<slug>, email
-  seul, case « propriétaire » qui envoie le contact dans la liste vendeurs (sinon téléchargements) ; Samy prévenu par email.
+- Suivi de rue (`SuiviRue`, `functions/api/suivi-rue.js`, sur /prix-immobilier/<slug>) et lettre du pied de page
+  (`functions/api/lettre.js`) : email seul, inscription confirmée par un clic dans l'email reçu (`functions/_lib/inscription.js`,
+  page `functions/api/inscription.js`, table `inscriptions` de `WINWIN_DB`, empreintes seulement). Avant ce clic : aucun contact
+  dans Brevo, aucun email à Samy. Case « propriétaire » : liste vendeurs, sinon téléchargements. Un formulaire d'un seul champ
+  ne doit jamais inscrire sans confirmation (attaque des 28 et 29 décembre 2026 : 42 inconnus inscrits par un robot).
 - Avis Google : `site.avis.google` (nombre et note de la fiche, relevés à la main : 100 avis, 4,99 en décembre 2026) est le seul
   nombre d'avis affiché partout, /avis et guide PDF compris ; note affichée arrondie (5 sur 5), note exacte dans les données
   structurées (choix de Samy des 6 et 7 décembre 2026) ; « nos avis », jamais « les avis ». Carrousel : champ `vedette` des
@@ -151,7 +154,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   (`functions/_middleware.js`, compteur Cache API), aucun lien ni code dans aucun champ (refus 400 expliqué au visiteur ; seul le champ `linkedin` des candidatures accepte linkedin.com), aucun email à un visiteur s'il contient un lien étranger au site ou un
   alphabet non latin, 10 emails visiteurs par heure au plus (`envoyerEmail`, choix de Samy : le relever seulement si de vrais clients l'atteignent). Une notification agence refusée par Brevo
   (quota) ne fait plus échouer la demande : SMS et contact partent quand même. Turnstile actif (`PUBLIC_TURNSTILE_SITEKEY`, `TURNSTILE_SECRET`) : un envoi sans jeton
-  ou avec un jeton expiré ou déjà présenté passe, seul un jeton forgé est refusé ; le jeton est renouvelé après un envoi refusé
+  ou avec un jeton expiré ou déjà présenté passe, seul un jeton forgé est refusé  sauf sur `/api/lettre`, `/api/suivi-rue` et `/api/alerte`
+  (`JETON_EXIGE`), où il faut un jeton valable et neuf ; le jeton est renouvelé après un envoi refusé
   (`renouvelerTurnstile`, `public/js/formulaires.js`).
 - Regard de l'agence sur une rue : `src/data/regards-rues.ts`, affiché sur /prix-immobilier/<slug> sous « Ce que ces
   chiffres disent », sans aucun chiffre (les prix de la page viennent de rues.json).

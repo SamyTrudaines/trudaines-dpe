@@ -15,7 +15,7 @@ const choix = [...secteurs].sort((a, b) => a.arrondissement.localeCompare(b.arro
   id="alerte"
   class="border border-[color:var(--color-trait)] bg-white p-6 md:p-8"
   method="POST"
-  action="/api/alerte"
+  action="/api/alerte" data-verification
   data-trudaines
   data-evenement="alerte_creee"
   data-evenement-etape="alerte_etape1"

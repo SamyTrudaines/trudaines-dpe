@@ -53,12 +53,23 @@ const refus = (message, statut) =>
  * Perdre un vendeur coûte plus cher que laisser passer un robot, que les autres filtres
  * (champ piège, délai, signatures, limite par IP) arrêtent déjà. Seul un jeton présent et
  * jugé faux par Cloudflare fait refuser l'envoi.
+ *
+ * Exception : les inscriptions par simple email (JETON_EXIGE). Elles ne portent aucun vendeur pressé
+ * et n'ont qu'un champ, donc aucune signature de robot à lire. C'est par cette tolérance qu'un robot
+ * a inscrit 42 inconnus à la lettre les 28 et 29 décembre 2026. Là, le jeton est exigé, valable et neuf.
  */
+const JETON_EXIGE = new Set(['/api/lettre', '/api/suivi-rue', '/api/alerte']);
+
 async function turnstileValide(env, request) {
   if (!env.TURNSTILE_SECRET) return true;
   const donnees = await request.clone().formData().catch(() => null);
   const jeton = donnees ? String(donnees.get('cf-turnstile-response') || '') : '';
+  const exige = JETON_EXIGE.has(new URL(request.url).pathname.replace(/\/+$/, ''));
   if (!jeton) {
+    if (exige) {
+      console.warn(`Turnstile : envoi sans jeton refusé sur ${new URL(request.url).pathname}`);
+      return false;
+    }
     console.warn(`Turnstile : envoi sans jeton accepté sur ${new URL(request.url).pathname}`);
     return true;
   }
@@ -77,7 +88,7 @@ async function turnstileValide(env, request) {
    * coûtait des demandes réelles sans arrêter un seul robot.
    */
   const codes = Array.isArray(verdict['error-codes']) ? verdict['error-codes'] : [];
-  if (codes.length && codes.every((code) => code === 'timeout-or-duplicate' || code === 'internal-error')) {
+  if (!exige && codes.length && codes.every((code) => code === 'timeout-or-duplicate' || code === 'internal-error')) {
     console.warn(`Turnstile : jeton ${codes.join(', ')} accepté sur ${new URL(request.url).pathname}`);
     return true;
   }
@@ -150,7 +161,7 @@ export async function onRequest(context) {
       );
     }
     if (!(await turnstileValide(context.env, context.request))) {
-      return refus("La vérification anti-robot n'a pas abouti. Merci de recharger la page ou de nous appeler.", 403);
+      return refus("La vérification anti-robot n'a pas abouti. Merci de réessayer dans quelques secondes, ou de nous appeler au 06 20 46 59 12.", 403);
     }
   }
   const reponse = await context.next();
