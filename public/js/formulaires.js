@@ -8,6 +8,34 @@
     if (typeof window.trudainesEvent === 'function') window.trudainesEvent(nom, params || {});
   };
 
+  /*
+   * D'où vient la demande : les utm de l'adresse (liens /l/, QR), sinon le site d'où arrive le visiteur, sinon
+   * « direct ». Lu à l'envoi d'une estimation ou d'un rappel : ni cookie, ni stockage, ni appel réseau. Seuls des
+   * mots courts et sûrs partent : un lien (« www. » compris) ferait refuser la demande par la garde du site.
+   */
+  var UTM = ['utm_source', 'utm_medium', 'utm_campaign'];
+  var MOT_SUR = /^(?!.*www\.)[a-zà-öø-ÿ0-9._ -]{1,40}$/i;
+
+  function utmArrivee() {
+    var adresse = new URLSearchParams(window.location.search);
+    return UTM.map(function (nom) { return [nom, (adresse.get(nom) || '').trim()]; })
+      .filter(function (utm) { return MOT_SUR.test(utm[1]); });
+  }
+
+  function provenance() {
+    var utm = utmArrivee();
+    if (utm.length) return utm.map(function (u) { return u[1]; }).join(' ');
+    var site = '';
+    try { site = new URL(document.referrer).hostname; } catch (e) {}
+    if (site === window.location.hostname) return 'direct';
+    site = site.replace(/^www\./, '');
+    return MOT_SUR.test(site) ? site : 'direct';
+  }
+
+  function noterProvenance(form, donnees) {
+    if (/\/api\/(estimation|rappel)$/.test(form.action)) donnees.set('provenance', provenance());
+  }
+
   /* ------------------------------------------------------------------ étapes */
   function initEtapes(form) {
     var etapes = Array.prototype.slice.call(form.querySelectorAll('[data-etape]'));
@@ -84,6 +112,7 @@
     form.dataset.contactEnvoye = '1';
     var donnees = new FormData(form);
     donnees.set('etape', 'contact');
+    noterProvenance(form, donnees);
     var champHorodatage = form.querySelector('[name="horodatage"]');
     var debut = champHorodatage ? parseInt(champHorodatage.value, 10) : NaN;
     if (debut) donnees.set('duree', String(Date.now() - debut));
@@ -169,6 +198,7 @@
 
       function envoyer(encore) {
       var donnees = new FormData(form);
+      noterProvenance(form, donnees);
       /* Durée de saisie mesurée sur l'horloge de l'appareil : son avance ou son retard s'annulent. */
       var champHorodatage = form.querySelector('[name="horodatage"]');
       var debut = champHorodatage ? parseInt(champHorodatage.value, 10) : NaN;
@@ -398,6 +428,12 @@
       if (champHorodatage) champHorodatage.value = String(Date.now());
       initEtapes(form);
       initEnvoi(form);
+    });
+    /* Champ adresse de l'accueil (/estimation?adresse=) : les utm de l'arrivée suivent le visiteur. */
+    document.querySelectorAll('form[action^="/estimation"][method="get"]').forEach(function (form) {
+      form.addEventListener('formdata', function (e) {
+        utmArrivee().forEach(function (utm) { e.formData.set(utm[0], utm[1]); });
+      });
     });
     document.querySelectorAll('[data-autocomplete-adresse]').forEach(initAdresse);
     document.querySelectorAll('input[type="file"][data-max-octets]').forEach(initFichier);

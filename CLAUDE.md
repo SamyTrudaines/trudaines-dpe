@@ -211,6 +211,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 
 - Liens courts suivis : `/l/<canal>` dans `public/_redirects` (signature, google, linkedin, instagram, panneau, flyer,
   winwin...), redirection 302 avec paramètres utm vers la page cible ; GA4 `G-VP03SDNLJG` dans `site.ga4`.
+- Origine de chaque demande de vendeur : utm de l'adresse, sinon site d'où arrive le visiteur, sinon « direct », joints à l'envoi
+  (`provenance`, `public/js/formulaires.js`), sans cookie ni stockage. Filtrée par `provenanceSure` (`functions/_lib/demandes.js`), lue
+  sous « Origine » dans l'email à l'agence, comptée sur `/api/demandes/releve`, jamais dans un email au visiteur. Un nouveau support
+  imprimé ou message prend son propre lien `/l/`, en mots courts sans accent.
 
 - Pages introuvables : `functions/_middleware.js` renvoie toute page HTML en 404 vers l'accueil (301), choix de Samy ;
   les fichiers (images, flux, PDF) gardent leur 404. Les anciennes adresses connues ont leur cible précise dans

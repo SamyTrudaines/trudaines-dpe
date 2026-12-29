@@ -1118,6 +1118,59 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
         htmlReleve.includes('Odile') && htmlReleve.includes('8 semaines') && /<td>2<\/td><td>1<\/td><td>\d+ min<\/td><td>1 sur 2 \(50 %\)<\/td><td>1<\/td>/.test(htmlReleve),
       `${releveSans.status} · ${releveTiers.status} · ${releveAdmin.status}`
     );
+
+    /* Origine : base d'avant la colonne, complétée seule sans perdre ses lignes ; valeur piégée ignorée, demande gardée. */
+    const piegees = ['https://piege.test/x', 'www.piege.test', '<b>piege</b>', 'javascript:piege()', 'piege'.repeat(100)];
+    const envoyer = (fonction, donnees, base) => { appels.length = 0; sqlite.exec('DELETE FROM compteurs'); return fonction.onRequestPost({ data: HUMAIN, request: requete(donnees), env: { ...env, WINWIN_DB: base, DEMANDES_SECRET: 'secret-de-test' } }); };
+    const recuParAgence = () => courrielsEnvoyes().find((a) => a.corps.to[0].email === env.NOTIFICATION_EMAIL)?.corps.htmlContent || '';
+    const recuParVisiteur = () => courrielsEnvoyes().filter((a) => a.corps.to[0].email !== env.NOTIFICATION_EMAIL).map((a) => JSON.stringify(a.corps)).join();
+    const origineLue = () => />Origine<\/td><td[^>]*>([^<]*)</.exec(recuParAgence())?.[1];
+    sqlite.exec('ALTER TABLE demandes DROP COLUMN provenance');
+    const avantColonne = lignes().length;
+    const ancienneBase = { ...d1 };
+    const flyer = 'flyer qr boitage-montmartre';
+    const surAncienne = await envoyer(estimationJ, { ...contactEtape, telephone: '06 22 33 44 55', provenance: flyer }, ancienneBase);
+    const originePremiere = origineLue();
+    await envoyer(estimationJ, { ...complete, telephone: '06 22 33 44 55', provenance: 'direct' }, ancienneBase);
+    const visiteurSansOrigine = recuParVisiteur().includes('claire@example.com') && !/boitage|>Origine</.test(recuParVisiteur());
+    const parTelephone = (tel) => lignes().filter((l) => l.telephone === tel);
+    verifier(
+      'origine : base ancienne complétée sans perte, origine affichée à l’agence et gardée de l’étape contact à la demande complète, absente de l’email au visiteur',
+      surAncienne.status === 200 && originePremiere === flyer && origineLue() === 'direct' && visiteurSansOrigine && lignes().length === avantColonne + 1 &&
+        parTelephone('+33622334455')[0].etape === 'complete' && parTelephone('+33622334455')[0].provenance === flyer,
+      `${originePremiere} · ${parTelephone('+33622334455')[0]?.provenance}`
+    );
+    await envoyer(rappelJ, { prenom: 'Paul', telephone: '06 33 44 55 66', provenance: 'Google.com', horodatage: recent() }, ancienneBase);
+    verifier('origine d’un rappel : affichée et enregistrée', origineLue() === 'google.com' && parTelephone('+33633445566')[0]?.provenance === 'google.com', origineLue());
+
+    const bilanPieges = [];
+    for (const [i, provenance] of piegees.entries()) {
+      for (const [nom, fonction, donnees] of [['contact', estimationJ, contactEtape], ['complète', estimationJ, complete], ['rappel', rappelJ, { prenom: 'Paul', horodatage: recent() }]]) {
+        const tel = `06 4${i} 00 11 2${nom.length}`;
+        const r = await envoyer(fonction, { ...donnees, telephone: tel, provenance }, ancienneBase);
+        const ligne = parTelephone(`+33${tel.replace(/\D/g, '').slice(1)}`)[0];
+        bilanPieges.push(r.status === 200 && smsEnvoyes().length === 1 && ligne?.provenance === '' && !JSON.stringify(appels).includes('piege'));
+      }
+    }
+    verifier('origine piégée (lien, code, 500 caractères) : ignorée partout, demande reçue et notée', bilanPieges.length === 15 && bilanPieges.every(Boolean), `${bilanPieges.filter(Boolean).length} sur ${bilanPieges.length}`);
+
+    /* Colonne impossible à ajouter : la demande est notée quand même, avec son lien. */
+    sqlite.exec('ALTER TABLE demandes DROP COLUMN provenance');
+    const erreurAvantColonne = console.error;
+    console.error = () => {};
+    const figee = { ...d1, prepare: (sql) => { if (/ALTER TABLE/.test(sql)) throw new Error('colonne refusée'); return d1.prepare(sql); } };
+    const surFigee = await envoyer(rappelJ, { prenom: 'Paul', telephone: '06 55 66 77 88', provenance: flyer, horodatage: recent() }, figee);
+    console.error = erreurAvantColonne;
+    verifier('origine : colonne impossible à ajouter, demande notée avec son lien', surFigee.status === 200 && parTelephone('+33655667788').length === 1 && smsEnvoyes()[0]?.corps.content.includes('/api/demandes/') && origineLue() === flyer);
+
+    await envoyer(rappelJ, { prenom: 'Paul', telephone: '06 66 77 88 99', provenance: flyer, horodatage: recent() }, { ...d1 });
+    const relevePuisOrigine = await (await ouvrir('https://www.trudaines.com/api/demandes/releve', { headers: { Cookie: `ww=${jeton}` } })).text();
+    const tableauOrigine = relevePuisOrigine.split('<h2>Par origine</h2>')[1]?.split('<h2>')[0] || '';
+    verifier(
+      'relevé : demandes comptées par origine, « inconnue » pour les anciennes',
+      tableauOrigine.includes(`<td>${flyer}</td><td>1</td>`) && tableauOrigine.includes(`<td>inconnue</td><td>${lignes().length - 1}</td>`),
+      tableauOrigine.match(/<tbody>.*<\/tbody>/)?.[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    );
   }
   process.emitWarning = emettre;
 
@@ -1590,6 +1643,43 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   await traverser('/api/contact', await module('contact'), { corps: { ...envois.contact, message: 'voir https://exemple.test' }, jeton: 'valable' });
   const comptes = Object.fromEntries(await gardeLib.blocagesRecents(environnement));
   verifier('relevé : robots bloqués comptés par motif', comptes['Envoi sans preuve d’humain'] === 3 && comptes['Lien glissé dans un formulaire'] === 1 && !JSON.stringify(d1.sqlite.prepare('SELECT * FROM compteurs').all()).includes('@'), JSON.stringify(comptes));
+
+  /*
+   * Origine jointe par la page : le vrai script, sur des arrivées ordinaires et piégées. Ce qu'il envoie traverse
+   * toujours la garde, qui refuse les liens : une adresse d'arrivée abîmée ne fait perdre aucun vendeur.
+   */
+  const { runInNewContext } = await import('node:vm');
+  const scriptFormulaires = readFileSync(new URL('../public/js/formulaires.js', import.meta.url), 'utf8');
+  const origineDepuis = (recherche, referrer = '', action = 'https://www.trudaines.com/api/estimation') => {
+    const ecouteurs = {};
+    let envoye;
+    const form = { action, dataset: {}, checkValidity: () => true, hasAttribute: () => false, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: (nom, f) => { ecouteurs[nom] = f; } };
+    const window = { location: new URL(`https://www.trudaines.com/estimation${recherche}`) };
+    const document = { referrer, querySelector: () => null, querySelectorAll: (s) => (s === 'form[data-trudaines]' ? [form] : []), addEventListener: (nom, f) => f() };
+    runInNewContext(scriptFormulaires, { window, document, URL, URLSearchParams, FormData: class extends Map { constructor() { super(); } }, fetch: (url, { body }) => { envoye = body; return new Promise(() => {}); } });
+    ecouteurs.submit({ preventDefault() {} });
+    return envoye.get('provenance');
+  };
+  const arrivees = [
+    ['?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-montmartre', 'https://www.google.com/', 'flyer qr boitage-montmartre'],
+    ['', 'https://www.google.com/search?q=x', 'google.com'],
+    ['', 'https://www.trudaines.com/vendre', 'direct'],
+    ['', '', 'direct'],
+    ['?utm_source=https%3A%2F%2Fpiege.test%2F&utm_medium=qr', '', 'qr'],
+    ['?utm_source=www.piege.test', '', 'direct'],
+    ['?utm_source=%3Cscript%3Epiege', 'https://awww.com/', 'direct'],
+    [`?utm_source=${'a'.repeat(500)}`, '', 'direct'],
+    ['?utm_campaign=claire%40example.com', '', 'direct'],
+  ];
+  const lues = [];
+  for (const [recherche, referrer, attendue] of arrivees) {
+    const provenance = origineDepuis(recherche, referrer);
+    neuf(); envoisBrevo.length = 0;
+    const r = await traverser('/api/estimation', await module('estimation'), { corps: { ...envois.estimation, provenance }, jeton: 'valable' });
+    lues.push(provenance === attendue && r.status === 200 && versAgence()[0]?.corps.htmlContent.includes(`>${attendue}</td>`) ? 'ok' : `${recherche} : ${provenance}, ${r.status}`);
+  }
+  verifier('origine jointe par la page : utm, site d’arrivée ou « direct », et la garde laisse toujours passer', lues.every((l) => l === 'ok'), lues.filter((l) => l !== 'ok').join() || `${lues.length} arrivées`);
+  verifier('origine : jointe aux demandes de vendeurs seulement', origineDepuis('?utm_source=flyer', '', 'https://www.trudaines.com/api/contact') === undefined);
 
   const signe = await traverser('/api/demandes/abcdefghjkmn?s=AAAAAAAAAAAAAAAA', demandesApi.onRequest, { corps: { statut: 'appele' }, params: { chemin: ['abcdefghjkmn'] } });
   verifier('lien signé : la garde laisse passer, la signature décide', signe.status === 403 && /Lien non valide/.test(await signe.text()));
