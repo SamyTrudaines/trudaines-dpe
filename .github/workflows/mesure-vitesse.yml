@@ -15,4 +15,4 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock --ignore-scripts --prefix "$RUNNER_TEMP/pilote" playwright-core@1.63.0 && ln -s "$RUNNER_TEMP/pilote/node_modules" node_modules
-      - run: CHROMIUM_PATH="$(command -v google-chrome)" node scripts/mesure-vitesse.mjs
+      - run: CHROMIUM_PATH="$(command -v google-chrome)" APERCU=https://claude-trudaines-site-build.trudaines-dpe.pages.dev node scripts/mesure-vitesse.mjs
