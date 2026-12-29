@@ -16,10 +16,11 @@ const FINANCEMENTS = ['Crédit', 'Comptant'];
 
 const milliers = (valeur) => String(valeur).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const valeur = (champ) => borner(String(donnees.get(champ) || '').trim(), 200);
     const chiffres = (champ) => valeur(champ).replace(/\D/g, '').replace(/^0+/, '');
@@ -42,9 +43,38 @@ export async function onRequestPost({ request, env }) {
     const pieces = chiffres('pieces');
     const entree = /^\d{4}-\d{2}-\d{2}$/.test(valeur('entree')) ? valeur('entree') : '';
 
+    let partie = true;
+    try {
+      await demanderConfirmation(env, {
+        email,
+        humain,
+        modele: acquereurs.modeleConfirmation,
+        redirection: acquereurs.redirection,
+        listes: [acquereurs.liste],
+        attributs: {
+          PRENOM: prenom,
+          NOM: nom,
+          SMS: telephoneInternational(valeur('telephone')),
+          TYPE: 'acquéreur',
+          ARRONDISSEMENTS: arrondissements.join(','),
+          BUDGET_MAX: budget,
+          SURFACE_MIN: surface,
+          PIECES_MIN: pieces,
+          FINANCEMENT: financement,
+          DATE_ENTREE: entree,
+          ORIGINE: 'Acquéreurs prioritaires',
+          OPT_IN: true,
+          DATE_OPTIN: new Date().toISOString().slice(0, 10),
+        },
+      });
+    } catch (erreur) {
+      console.error('api/acquereur-prioritaire : confirmation non partie', erreur);
+      partie = false;
+    }
+
     await envoyerEmail(env, {
       sujet: `Acquéreur prioritaire · ${[prenom, nom].filter(Boolean).join(' ')} · ${milliers(budget)} €`,
-      html: gabaritNotification('Acquéreur prioritaire, confirmation envoyée', [
+      html: gabaritNotification('Acquéreur prioritaire', [
         ['Prénom', prenom],
         ['Nom', nom],
         ['Email', email],
@@ -56,32 +86,14 @@ export async function onRequestPost({ request, env }) {
         ['Financement', financement],
         ['Date d’entrée souhaitée', entree],
         ['Précisions', borner(String(donnees.get('precisions') || '').trim(), 1500)],
-        ['Statut', 'En attente du clic de confirmation : aucun bien ne lui sera envoyé avant.'],
+        ['Statut', partie ? 'En attente du clic de confirmation : aucun bien ne lui sera envoyé avant.' : 'Email de confirmation non parti : à rappeler.'],
       ]),
       repondreA: email,
     });
 
-    await demanderConfirmation(env, {
-      email,
-      modele: acquereurs.modeleConfirmation,
-      redirection: acquereurs.redirection,
-      listes: [acquereurs.liste],
-      attributs: {
-        PRENOM: prenom,
-        NOM: nom,
-        SMS: telephoneInternational(valeur('telephone')),
-        TYPE: 'acquéreur',
-        ARRONDISSEMENTS: arrondissements.join(','),
-        BUDGET_MAX: budget,
-        SURFACE_MIN: surface,
-        PIECES_MIN: pieces,
-        FINANCEMENT: financement,
-        DATE_ENTREE: entree,
-        ORIGINE: 'Acquéreurs prioritaires',
-        OPT_IN: true,
-        DATE_OPTIN: new Date().toISOString().slice(0, 10),
-      },
-    });
+    if (!partie) {
+      return reponse(request, { ok: false, message: 'Vos critères sont bien arrivés, mais l’email de confirmation n’est pas parti. Je vous rappelle, ou appelez-moi au 06 20 46 59 12.' }, 503);
+    }
 
     return reponse(request, {
       ok: true,

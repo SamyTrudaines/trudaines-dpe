@@ -21,6 +21,16 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   Tout est calé à gauche sur le bord du conteneur, une phrase par ligne dans les chapôs, textes lisibles pour 50 à 70 ans.
   Titres courts et explicites, jamais de phrase-titre énigmatique.
 - Samy surveille sa consommation : travailler sobrement, peu de captures d'écran.
+- Rien d'irréversible sans son accord explicite, après une explication en mots simples (Samy, 29 décembre 2026) : ni version du
+  site, ni contact, ni donnée supprimés. Proposer d'abord la voie qui s'annule d'un clic. Aucun outil de suppression dans le dépôt.
+- Outils web (choix de Samy, 29 décembre 2026) :
+  - Chercher une information, lire ou vérifier une page publique : recherche web et lecture de page intégrées.
+  - Page publique où il faut cliquer, remplir, faire défiler ou voir le rendu : navigateur intégré de l'application Claude
+    (profil séparé de son Chrome).
+  - Site où Samy est déjà connecté (SeLoger, La Boîte Immo, Brevo, Cloudflare, Search Console...) : Claude in Chrome, dans son Chrome.
+  - TinyFish : uniquement pour le scraping, extraire en nombre des données de plusieurs pages (annonces, tableaux). Jamais pour
+    naviguer, chercher ou lire une page. Si aucun navigateur n'est disponible dans la session, le dire à Samy, sans se rabattre
+    sur TinyFish.
 - La barre d'en-tête reste visible à tout niveau de défilement : ne jamais la masquer.
 - Tout parcours clé (estimer, appeler, voir un bien, demander une visite) tient en deux clics au plus.
 - Stabilité d'indexation, déterminante pour Samy : une adresse publiée ne change jamais sans redirection 301 ; pas de
@@ -153,10 +163,22 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Défenses des formulaires (attaques des nuits du 12 et 13 novembre 2026) : 6 envois par IP et par quart d'heure
   (`functions/_middleware.js`, compteur Cache API), aucun lien ni code dans aucun champ (refus 400 expliqué au visiteur ; seul le champ `linkedin` des candidatures accepte linkedin.com), aucun email à un visiteur s'il contient un lien étranger au site ou un
   alphabet non latin, 10 emails visiteurs par heure au plus (`envoyerEmail`, choix de Samy : le relever seulement si de vrais clients l'atteignent). Une notification agence refusée par Brevo
-  (quota) ne fait plus échouer la demande : SMS et contact partent quand même. Turnstile actif (`PUBLIC_TURNSTILE_SITEKEY`, `TURNSTILE_SECRET`) : un envoi sans jeton
-  ou avec un jeton expiré ou déjà présenté passe, seul un jeton forgé est refusé  sauf sur `/api/lettre`, `/api/suivi-rue` et `/api/alerte`
-  (`JETON_EXIGE`), où il faut un jeton valable et neuf ; le jeton est renouvelé après un envoi refusé
-  (`renouvelerTurnstile`, `public/js/formulaires.js`).
+  (quota) ne fait plus échouer la demande : SMS et contact partent quand même.
+- Portes fermées par défaut (demande de Samy du 29 décembre 2026, « plus aucune faille ») : tout envoi vers `/api/` exige une
+  preuve d'humain, c'est-à-dire un jeton Turnstile valable et neuf (`functions/_middleware.js`, `functions/_lib/garde.js`).
+  Deux exceptions seulement, listées dans le filtre : les liens signés, et les portes des vendeurs et acquéreurs (`estimation`,
+  `rappel`, `contact`, `visite`, WinWin), où une demande sans preuve arrive à l'agence signalée « contrôle anti-robot non
+  passé », dans deux réserves séparées pour tout le site : vendeurs 5 par heure et 15 par jour, autres 3 et 10. Règle absolue : sans `humain: true`, `envoyerEmail`, `courrier` et
+  `embaser` n'envoient rien à l'extérieur et n'inscrivent dans aucune liste. Aucun champ libre dans un email au visiteur :
+  `saluer()` pour le prénom (deux mots au plus), `referenceValide()`, `nomDeRue()` (notre liste de rues, `functions/_lib/rues.js`),
+  liste fermée des guides (`TITRES` de `guide.js`). Un email non parti ne s'annonce jamais « envoyé ». Toute fonction ajoutée
+  dans `functions/api` doit entrer dans la batterie « La garde du site » de `scripts/test-formulaires.mjs`, qui joue le robot :
+  sinon le test échoue. Ne jamais assouplir une porte sans l'accord de Samy.
+- Sentinelle (`scripts/sentinelle.mjs`, chaque matin) : portes fermées aux robots, contrôle affiché chez un visiteur ; en échec,
+  GitHub prévient Samy.
+  Robots bloqués, par motif, sur le relevé `/api/demandes/releve`. Pare-feu Cloudflare et réglages : `DEPLOIEMENT.md`, « Sécurité ».
+- Le dépôt est public : ne jamais écrire dans un commit, une pull request ou un fichier une faiblesse encore ouverte.
+  La dire à Samy dans la conversation.
 - Regard de l'agence sur une rue : `src/data/regards-rues.ts`, affiché sur /prix-immobilier/<slug> sous « Ce que ces
   chiffres disent », sans aucun chiffre (les prix de la page viennent de rues.json).
 - Avis de valeur : écrit, remis sous 24 heures après la visite (choix de Samy du 26 novembre 2026, jamais « 48 h ») ; offert si le propriétaire vend
@@ -210,6 +232,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   brune, aucun aplat noir et aucun vert, titres en Bodoni Moda. Chaque personne présentée est une fenêtre (`fenetre`, `facade` dans
   `public/winwin/app.js`) dont les volets s'ouvrent avec l'affaire. Les messages prêts (`messagePret`) disent toujours que
   l'agence remercie l'apporteur, et partent de la main de la personne, jamais seuls.
+  Sécurité : inscription, recommandation express et lien de connexion passent par la même garde que les formulaires. Deux preuves
+  par compte (table `preuves`) : « humain », et « adresse » quand le titulaire a ouvert un lien reçu dans sa boîte. Sans la seconde,
+  rien ne part vers cette adresse, sauf réponse immédiate à une preuve d'humain ; le premier lien ouvert ferme les sessions d'avant.
+  Session d'un an pour un prescripteur, de trente jours pour l'agence. Liens de connexion comptés par membre.
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
 
 ## Vérifications avant chaque envoi

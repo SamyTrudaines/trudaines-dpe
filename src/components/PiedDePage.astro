@@ -101,7 +101,7 @@ const annee = new Date().getFullYear();
   </div>
 
   <div class="pied-trait">
-    <form class="conteneur pied-lettre" method="POST" action="/api/lettre" data-trudaines data-verification data-evenement="inscription_lettre" aria-labelledby="lettre-titre">
+    <form class="conteneur pied-lettre" method="POST" action="/api/lettre" data-trudaines data-evenement="inscription_lettre" aria-labelledby="lettre-titre">
       <input type="hidden" name="horodatage" value="" />
       <input type="hidden" name="origine" value={Astro.url.pathname} />
       <div class="absolute h-0 w-0 overflow-hidden" aria-hidden="true">

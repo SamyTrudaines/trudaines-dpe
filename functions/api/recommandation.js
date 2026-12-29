@@ -1,7 +1,8 @@
 import {
-  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, borner, telephoneInternational,
+  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
+  liste, gabaritNotification, gabaritClient, borner, telephoneInternational, saluer,
 } from '../_lib/brevo.js';
+import { texteSms } from '../_lib/demandes.js';
 
 /**
  * Recommandation Trudaines WinWin : quelqu'un présente à l'agence un proche
@@ -23,10 +24,11 @@ const PART_WINWIN = 0.15;
 
 const PROJETS = ['Vente', 'Achat', 'Gestion locative'];
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const manquants = champsManquants(donnees, ['prenom', 'nom', 'email', 'telephone']);
     if (manquants.length || !emailValide(donnees.get('email'))) {
@@ -38,7 +40,7 @@ export async function onRequestPost({ request, env }) {
     const projet = PROJETS.includes(valeur('projet')) ? valeur('projet') : 'Vente';
     const part = `${Math.round(PART_WINWIN * 100)} %`;
 
-    await envoyerEmail(env, {
+    const notifiee = await envoyerEmail(env, {
       sujet: `Recommandation WinWin · ${projet} · de la part de ${valeur('prenom')} ${valeur('nom')}`,
       html: gabaritNotification('Une recommandation WinWin vient du site', [
         ['Projet du proche', projet],
@@ -50,6 +52,8 @@ export async function onRequestPost({ request, env }) {
       ]),
       repondreA: email,
     });
+    // Quota d'emails épuisé : la demande arrive par SMS plutôt que de se perdre.
+    if (!notifiee) await envoyerSmsAgence(env, texteSms(`Recommandation : ${valeur('prenom')} ${valeur('nom')} ${valeur('telephone')}, ${projet}. L'email n'est pas parti.`), humain);
 
     await embaser(env, {
       email,
@@ -61,7 +65,7 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'vendeurs'),
-    });
+    }, humain);
 
     const prime =
       projet === 'Gestion locative'
@@ -71,7 +75,8 @@ export async function onRequestPost({ request, env }) {
     await envoyerEmail(env, {
       destinataire: email,
       sujet: 'Merci pour votre recommandation',
-      html: gabaritClient(`Bonjour ${valeur('prenom')},`, [
+      humain,
+      html: gabaritClient(saluer(valeur('prenom')), [
         'Votre recommandation est bien arrivée. Je vous appelle sous 24 heures ouvrées pour convenir des présentations : rien ne part vers votre proche sans votre accord.',
         `${prime} Un accord écrit, signé avant la mise en relation, le fixe noir sur blanc.`,
       ]),

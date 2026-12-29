@@ -357,6 +357,56 @@
         h('p', { class: 'doux' }, `Vous recevez ${gainInvitation()} à chaque affaire conclue grâce à cette personne. Elle garde sa prime entière.`)));
   }
 
+  /* ------------------------------------------------------------ Contrôle anti-robot */
+
+  /* Turnstile de Cloudflare, le même que sur le site : invisible sauf doute. Chargé seulement devant un formulaire public. */
+  let chargement = null;
+  function chargerControle() {
+    if (!etat.config.turnstile) return Promise.resolve(null);
+    if (!chargement) {
+      chargement = new Promise((fini) => {
+        const script = h('script', { src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit' });
+        script.addEventListener('load', () => fini(window.turnstile || null));
+        script.addEventListener('error', () => fini(null));
+        document.head.append(script);
+      });
+    }
+    return chargement;
+  }
+
+  /**
+   * Zone à poser dans le formulaire. `jeton(message)` attend la preuve huit secondes, ou deux minutes quand Cloudflare
+   * affiche une case à cocher, ce que dit alors `message`. `neuf()` en redemande une.
+   */
+  function controleHumain() {
+    const zone = h('div', { class: 'controle' });
+    let valeur = '', widget = null, aCocher = false;
+    let attente = [];
+    const poser = (v) => { valeur = v; attente.forEach((suite) => suite(v)); attente = []; };
+    chargerControle().then((t) => {
+      if (!t || !zone.isConnected) return poser('');
+      widget = t.render(zone, {
+        sitekey: etat.config.turnstile, appearance: 'interaction-only', size: 'flexible',
+        callback: poser, 'expired-callback': () => { valeur = ''; }, 'error-callback': () => { poser(''); return true; },
+        'before-interactive-callback': () => { aCocher = true; }, 'after-interactive-callback': () => { aCocher = false; },
+      });
+      return null;
+    });
+    zone.jeton = (message) => (valeur || !etat.config.turnstile ? Promise.resolve(valeur)
+      : new Promise((suite) => {
+        attente.push((v) => { message.hidden = true; suite(v); });
+        const debut = Date.now();
+        let prevenu = false;
+        (function patienter() {
+          if (valeur) return;
+          if (aCocher && !prevenu) { prevenu = true; message.dire('Dernière étape : cochez « Vérifiez que vous êtes humain », juste au-dessus. L\'envoi part aussitôt.'); }
+          if (Date.now() - debut > (aCocher ? 120000 : 8000)) suite(valeur); else setTimeout(patienter, 250);
+        })();
+      }));
+    zone.neuf = () => { valeur = ''; if (widget !== null) window.turnstile.reset(widget); };
+    return zone;
+  }
+
   /* ------------------------------------------------------------ Inscription et connexion */
 
   function champ(libelle, attributs, facultatif) {
@@ -401,15 +451,16 @@
     if (etat.user) return aller('/espace');
     const moi = champsIdentite();
     const message = zoneErreur();
+    const controle = controleHumain();
     const envoyer = h('button', { class: 'btn plein', type: 'submit' }, 'Créer mon espace');
     ecranSeul({
       retour: '#/connexion', progres: [1, 1], action: envoyer,
-      contenu: [h('div', { class: 'pile' }, h('h2', null, 'Créer mon espace'), h('p', { class: 'doux' }, 'Aucun mot de passe : vous restez connecté sur cet appareil.')), moi.bloc, message],
+      contenu: [h('div', { class: 'pile' }, h('h2', null, 'Créer mon espace'), h('p', { class: 'doux' }, 'Aucun mot de passe : vous restez connecté sur cet appareil.')), moi.bloc, controle, message],
       surEnvoi: async () => {
         message.hidden = true; envoyer.disabled = true;
-        const r = await api('inscription', moi.valeurs());
+        const r = await api('inscription', { ...moi.valeurs(), turnstile: await controle.jeton(message) });
         envoyer.disabled = false;
-        if (!r.ok) return message.dire(r.message);
+        if (!r.ok) { controle.neuf(); return message.dire(r.message); }
         if (r.lien) return afficher('/inscription', h('div', { class: 'page etroit bloc pile' }, h('h2', null, 'Un email vous attend'),
           h('p', null, `Un lien de connexion vient de partir vers ${moi.email.entree.value}. Il ouvre votre espace.`)));
         etat.user = r.user;
@@ -423,16 +474,17 @@
     if (etat.user) return aller('/espace');
     const email = champ('Votre email', { id: 'email', type: 'email', autocomplete: 'email', inputmode: 'email', required: true });
     const message = zoneErreur();
+    const controle = controleHumain();
     const envoyer = h('button', { class: 'btn plein', type: 'submit' }, 'Recevoir mon lien');
     const bloc = h('form', { class: 'pile-l', novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       message.hidden = true; envoyer.disabled = true;
-      const r = await api('connexion', { email: email.entree.value });
+      const r = await api('connexion', { email: email.entree.value, turnstile: await controle.jeton(message) });
       envoyer.disabled = false;
-      if (!r.ok) return message.dire(r.message);
+      if (!r.ok) { controle.neuf(); return message.dire(r.message); }
       return bloc.replaceChildren(h('div', { class: 'succes pile' }, h('p', null, `Si un espace existe pour ${email.entree.value}, un lien vient de partir. Il s'ouvre sur cet appareil et reste valable 45 minutes.`),
         h('p', { class: 'petit' }, `Rien reçu ? Il est peut-être dans les indésirables. Sinon, Samy répond au ${TELEPHONE}.`)));
-    } }, email, message, envoyer);
+    } }, email, controle, message, envoyer);
     afficher('/connexion', h('div', { class: 'page etroit bloc pile-l' },
       h('div', { class: 'pile' }, h('h2', null, 'Espace apporteur'), h('p', { class: 'doux' }, 'Pas de mot de passe à retenir : un lien arrive par email et ouvre votre suivi.')),
       bloc,
@@ -651,14 +703,15 @@
       });
     }
 
+    const controle = c.moi && etape === total ? controleHumain() : null;
     const envoyer = h('button', { class: 'btn plein', type: 'submit' }, etape === total ? `Présenter ${c.prenom.entree.value.trim()} à Samy` : 'Continuer');
     const expedier = async (chemin, corps) => {
       if (c.envoi) return;
       c.envoi = true; message.hidden = true; envoyer.disabled = true;
-      const r = await api(chemin, corps);
+      const r = await api(chemin, controle ? { ...corps, turnstile: await controle.jeton(message) } : corps);
       c.envoi = false; envoyer.disabled = false;
       if (r.statut === 401) { sessionPerdue(); return; }
-      if (!r.ok) { message.dire(r.message); return; }
+      if (!r.ok) { if (controle) controle.neuf(); message.dire(r.message); return; }
       if (r.user) etat.user = r.user;
       etat.flux = null; etat.espace = null;
       etat.merci = { prenom: c.prenom.entree.value.trim(), telephone: c.telephone.entree.value, prime: r.prime, lien: Boolean(r.lien) };
@@ -676,7 +729,7 @@
 
     return cadre({
       action: envoyer,
-      contenu: [h('div', { class: 'pile' }, h('h2', null, 'Et vous, qui êtes-vous ?'), h('p', { class: 'doux' }, 'Pour que Samy vous cite, vous tienne au courant et vous verse la prime.')), c.moi.bloc, message],
+      contenu: [h('div', { class: 'pile' }, h('h2', null, 'Et vous, qui êtes-vous ?'), h('p', { class: 'doux' }, 'Pour que Samy vous cite, vous tienne au courant et vous verse la prime.')), c.moi.bloc, controle, message],
       surEnvoi: () => expedier('express', { ...c.valeurs(), ...c.moi.valeurs() }),
     });
   }

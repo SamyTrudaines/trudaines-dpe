@@ -184,13 +184,14 @@ export async function auditPublic() {
       body: formulaireVide(),
     })
   ).statut;
-  nouveau.pieges = (
+  nouveau.sansPreuve = (
     await sonder(`https://${CIBLE_PAGES}/api/guide`, {
       method: 'POST',
       headers: { Origin: `https://${CIBLE_PAGES}`, Accept: 'application/json' },
       body: formulaireVide(),
     })
   ).statut;
+  nouveau.fonctions = (await sonder(`https://${CIBLE_PAGES}/api/winwin/moi`)).statut;
 
   const ancienneOrigine = http[`https://${HOTE_SITE}/`].page.statut === 200 ? `https://${HOTE_SITE}` : `https://${DOMAINE}`;
   const inventaire = await inventaireAncienSite(ancienneOrigine);

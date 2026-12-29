@@ -59,7 +59,7 @@
         }
         /* Une étape franchie, un événement : estimation_etape1, estimation_etape2... mesurent où le tunnel perd ses visiteurs. */
         if (form.dataset.evenementEtape) evt(form.dataset.evenementEtape.replace(/\d+$/, '') + (courante + 1), {});
-        if (etapes[courante].hasAttribute('data-envoi-contact')) envoyerContact(form);
+        if (etapes[courante].hasAttribute('data-envoi-contact') || form.dataset.contactEnvoye === '') envoyerContact(form);
         afficher(voisine(courante, 1));
       }
       if (precedent) {
@@ -75,6 +75,9 @@
    * Coordonnées données à leur étape (data-envoi-contact) : la demande part aussitôt vers l'agence,
    * qui est prévenue par SMS même si le visiteur s'arrête avant la fin. Une seule fois par formulaire ;
    * la demande complète repart à l'envoi final, avec le détail du bien.
+   *
+   * L'envoi attend le jeton anti-robot quelques secondes, pendant que le visiteur continue. S'il quitte la
+   * page entre-temps, il part tel quel : un contact non vérifié vaut mieux qu'un contact perdu.
    */
   function envoyerContact(form) {
     if (form.dataset.contactEnvoye) return;
@@ -85,9 +88,25 @@
     var debut = champHorodatage ? parseInt(champHorodatage.value, 10) : NaN;
     if (debut) donnees.set('duree', String(Date.now() - debut));
     evt('estimation_contact', {});
-    fetch(form.action, { method: 'POST', body: donnees, headers: { Accept: 'application/json' }, keepalive: true }).catch(function () {});
-    /* Le jeton Turnstile vient d'être présenté : l'envoi final en demande un neuf, sinon il serait refusé. */
-    renouvelerTurnstile(form);
+    var parti = false;
+    function partir() {
+      if (parti) return;
+      parti = true;
+      donnees.set('cf-turnstile-response', jetonTurnstile(form));
+      /* Refusées (contrôle en attente, réseau coupé) : elles repartent une fois, à l'étape suivante. */
+      var refaire = function () {
+        if (form.dataset.contactRefait) return;
+        form.dataset.contactRefait = '1';
+        form.dataset.contactEnvoye = '';
+      };
+      fetch(form.action, { method: 'POST', body: donnees, headers: { Accept: 'application/json' }, keepalive: true })
+        .then(function (r) { if (!r.ok) refaire(); }).catch(refaire);
+      /* Le jeton Turnstile vient d'être présenté : l'envoi final en demande un neuf, sinon il serait refusé. */
+      renouvelerTurnstile(form);
+    }
+    window.addEventListener('pagehide', partir);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') partir(); });
+    attendreTurnstile(form, partir);
   }
 
   /* ----------------------------------------------------- autocomplete adresse */
@@ -134,7 +153,21 @@
         bouton.disabled = true;
         bouton.textContent = 'Envoi en cours...';
       }
-      attendreTurnstile(form, function () {
+      function patienter(encore) {
+        attendreTurnstile(form, function () {
+          afficherErreur(form, '');
+          if (bouton) bouton.textContent = 'Envoi en cours...';
+          envoyer(encore);
+        }, function () {
+          afficherErreur(form, 'Dernière étape : cochez « Vérifiez que vous êtes humain », juste dessous. Votre demande part aussitôt.');
+          if (bouton) bouton.textContent = 'Cochez la case ci-dessous';
+          var zone = form.querySelector('.zone-turnstile');
+          if (zone && zone.scrollIntoView) zone.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        });
+      }
+      patienter(true);
+
+      function envoyer(encore) {
       var donnees = new FormData(form);
       /* Durée de saisie mesurée sur l'horloge de l'appareil : son avance ou son retard s'annulent. */
       var champHorodatage = form.querySelector('[name="horodatage"]');
@@ -142,11 +175,18 @@
       if (debut) donnees.set('duree', String(Date.now() - debut));
       fetch(form.action, { method: 'POST', body: donnees, headers: { Accept: 'application/json' } })
         .then(function (r) {
+          /* Jeton périmé pendant une longue saisie : un second essai part seul, avec un jeton neuf. */
+          if (r.status === 403 && encore && !window.trudainesTurnstileBloque) {
+            renouvelerTurnstile(form);
+            patienter(false);
+            return null;
+          }
           return r.json().catch(function () {
             return { ok: r.ok };
           });
         })
         .then(function (reponse) {
+          if (reponse === null) return;
           if (reponse && reponse.ok) {
             if (form.dataset.evenement) evt(form.dataset.evenement, { formulaire: form.dataset.evenement });
             /* data-evt : un ou plusieurs noms d'événements, séparés par une espace, qui disent
@@ -160,7 +200,12 @@
               /* Double opt-in lancé par le serveur : le visiteur doit savoir qu'un second email l'attend. */
               var doi = confirmation.querySelector('[data-confirmation-doi]');
               if (doi) doi.hidden = !reponse.doi;
+              /* « Un email vient de partir » : seulement si le serveur l'a vraiment envoyé. */
+              var mention = confirmation.querySelector('[data-mention-email]');
+              if (mention && !reponse.email) mention.hidden = true;
               corps.hidden = true;
+              var controle = form.querySelector('.zone-turnstile');
+              if (controle) controle.hidden = true;
               confirmation.hidden = false;
               confirmation.setAttribute('tabindex', '-1');
               confirmation.focus();
@@ -184,22 +229,32 @@
             bouton.textContent = libelle;
           }
         });
-      });
+      }
     });
   }
 
   /*
-   * Turnstile valide le visiteur en arrière-plan, en une ou deux secondes. Un envoi plus rapide
-   * partirait sans jeton et serait refusé : on attend le jeton six secondes au plus. Les inscriptions
-   * par email (data-verification) exigent ce jeton : elles l'attendent même si le contrôle charge encore.
+   * Turnstile valide le visiteur en arrière-plan, en une ou deux secondes. Sans jeton, l'envoi est refusé ou
+   * arrive à l'agence comme « non vérifié » : on attend le jeton, même si le contrôle charge encore.
    */
-  function attendreTurnstile(form, suite) {
-    var exige = form.hasAttribute('data-verification') && document.querySelector('script[data-cle]');
-    if (!exige && !form.querySelector('.zone-turnstile')) return suite();
+  var ATTENTE_JETON = 8000;
+  var ATTENTE_CASE = 120000;
+
+  function jetonTurnstile(form) {
+    var champ = form.querySelector('[name="cf-turnstile-response"]');
+    return (champ && champ.value) || '';
+  }
+
+  /* `prevenir` : à l'envoi final, une case à cocher affichée se dit au visiteur, et l'envoi l'attend deux minutes. */
+  function attendreTurnstile(form, suite, prevenir) {
+    if (!document.querySelector('script[data-cle]')) return suite();
     var debut = Date.now();
+    var prevenu = false;
     (function verifier() {
-      var jeton = form.querySelector('[name="cf-turnstile-response"]');
-      if ((jeton && jeton.value) || Date.now() - debut > 6000) return suite();
+      if (jetonTurnstile(form) || window.trudainesTurnstileBloque) return suite();
+      var aCocher = Boolean(prevenir) && form.hasAttribute('data-case-humain');
+      if (aCocher && !prevenu) { prevenu = true; prevenir(); }
+      if (Date.now() - debut > (aCocher ? ATTENTE_CASE : ATTENTE_JETON)) return suite();
       setTimeout(verifier, 250);
     })();
   }
@@ -212,6 +267,9 @@
     var zone = form.querySelector('.zone-turnstile');
     if (!zone || !window.turnstile) return;
     var id = zone.getAttribute('data-widget');
+    /* L'ancien jeton est effacé tout de suite : l'envoi suivant attend le neuf. */
+    var champ = form.querySelector('[name="cf-turnstile-response"]');
+    if (champ) champ.value = '';
     try {
       window.turnstile.reset(id || zone);
     } catch (e) {}
@@ -221,7 +279,7 @@
     var zone = form.querySelector('[data-erreur]');
     if (!zone) return;
     zone.textContent = message;
-    zone.hidden = false;
+    zone.hidden = !message;
   }
 
   /* ------------------------------------------------------------ pièce jointe */

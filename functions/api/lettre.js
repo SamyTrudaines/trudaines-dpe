@@ -8,10 +8,11 @@ import { autoriserEnvoi, envoyerConfirmation } from '../_lib/inscription.js';
  * personne reçoit un email et confirme (functions/api/inscription.js). C'est là que le contact entre
  * dans Brevo, liste des vendeurs pour un propriétaire, sinon téléchargements, et que Samy est prévenu.
  */
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const valeur = (champ) => borner(String(donnees.get(champ) || '').trim(), 200);
     const email = valeur('email');
@@ -27,6 +28,7 @@ export async function onRequestPost({ request, env }) {
     if (feu === 'oui') {
       await envoyerConfirmation(env, demande, (url) => envoyerEmail(env, {
         destinataire: email,
+        humain,
         sujet: 'Confirmez votre inscription à la lettre de Trudaines',
         html: gabaritClient('Un clic pour confirmer', [
           'Vous recevrez la lettre de Trudaines, une fois par mois au plus : les ventes signées dans nos quartiers, et ce qu’elles disent du marché.',

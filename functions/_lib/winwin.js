@@ -3,7 +3,8 @@
  * anciens clients, gardiens, commerçants). Données dans la base D1 liée sous le nom WINWIN_DB,
  * emails et SMS par Brevo, avec la clé déjà utilisée par les formulaires du site.
  */
-import { echapper, borner, compter, SIGNATURE } from './brevo.js';
+import { echapper, borner, SIGNATURE } from './brevo.js';
+import { compterPartout, DOMAINE_NU, nomPropre } from './garde.js';
 
 const API_BREVO = 'https://api.brevo.com/v3';
 
@@ -107,17 +108,19 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS etapes_reco ON etapes(reco_id)`,
   `CREATE TABLE IF NOT EXISTS emails (id INTEGER PRIMARY KEY AUTOINCREMENT, genre TEXT NOT NULL, destinataire TEXT NOT NULL,
     sujet TEXT NOT NULL, etat TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', cree_le TEXT NOT NULL)`,
+  // « humain » : compte ouvert avec une preuve d'humain. « adresse » : lien ouvert depuis la boîte du titulaire.
+  `CREATE TABLE IF NOT EXISTS preuves (user_id TEXT NOT NULL, genre TEXT NOT NULL, le TEXT NOT NULL, PRIMARY KEY (user_id, genre))`,
 ];
 
-let schemaPret = false;
+const pretes = new WeakSet();
 
 /** La base se crée seule au premier appel : aucune commande à lancer après la liaison D1. */
 export async function base(env) {
   const db = env.WINWIN_DB;
   if (!db) return null;
-  if (!schemaPret) {
+  if (!pretes.has(db)) {
     await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
-    schemaPret = true;
+    pretes.add(db);
   }
   return db;
 }
@@ -149,6 +152,14 @@ export function texte(valeur, longueur = 120) {
   return LIEN_OU_CODE.test(propre) ? null : propre;
 }
 
+/** Nom d'une personne présentée : « M. et Mme Petit (gardien) » passe, un nom de site non. Il part dans des emails. */
+export function texteNom(valeur) {
+  const propre = texte(valeur, 60);
+  return propre === null || DOMAINE_NU.test(propre) ? null : propre;
+}
+
+export { nomPropre };
+
 export const nombre = (valeur, maximum) => {
   const n = Number(String(valeur ?? '').replace(/[\s  €]/g, '').replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n <= maximum ? n : null;
@@ -164,6 +175,11 @@ export function estAdmin(env, email) {
 
 /* ---------------------------------------------------------------- Session */
 
+/** L'agence voit tous les prescripteurs et tous leurs contacts : sa session dure un mois, celle d'un prescripteur un an. */
+export const SESSION_JOURS = 365;
+export const SESSION_AGENCE_JOURS = 30;
+const JOUR = 86400000;
+
 /** Jeton de session WinWin, posé par l'application (cookie ww, chemin /). Aussi lu par /api/demandes/releve. */
 export function lireCookie(request) {
   const trouve = /(?:^|;\s*)ww=([a-f0-9]{64})/.exec(request.headers.get('Cookie') || '');
@@ -174,11 +190,47 @@ export async function utilisateurCourant(request, env, db) {
   const jeton = lireCookie(request);
   if (!jeton) return null;
   const ligne = await db.prepare(
-    'SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.jeton = ? AND s.expire_le > ?'
+    'SELECT u.*, s.expire_le AS session_expire FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.jeton = ? AND s.expire_le > ?'
   ).bind(await empreinte(jeton), Date.now()).first();
   if (!ligne) return null;
   ligne.role = estAdmin(env, ligne.email) ? 'admin' : 'prescripteur';
+  // Session d'agence ouverte pour un an avant le 29 décembre 2026 : elle ne vaut plus, un nouveau lien la remplace.
+  if (ligne.role === 'admin' && ligne.session_expire > Date.now() + (SESSION_AGENCE_JOURS + 1) * JOUR) return null;
   return ligne;
+}
+
+/* ---------------------------------------------------------------- Preuves d'un compte */
+
+/** Les comptes d'avant cette date gardent leurs emails : ils ont été ouverts un par un, par des personnes connues. */
+const REGLE_DU = '2026-12-29T14:00:00.000Z';
+
+const preuve = (db, userId, genre) => db.prepare('SELECT le FROM preuves WHERE user_id = ? AND genre = ?').bind(userId, genre).first();
+export const noterPreuve = (db, userId, genre) =>
+  db.prepare('INSERT OR IGNORE INTO preuves (user_id, genre, le) VALUES (?, ?, ?)').bind(userId, genre, maintenant()).run();
+
+/**
+ * Que sait-on de ce compte ? `humain` : ce n'est pas un robot. `joignable` : l'adresse est bien la sienne, elle
+ * peut recevoir un email sans autre preuve. Quelqu'un inscrit avec l'adresse d'un inconnu ferait sinon partir
+ * chez lui un email à chaque recommandation, ou à chaque demande de lien.
+ */
+export async function confiance(db, user) {
+  if (String(user.cree_le) < REGLE_DU || (await preuve(db, user.id, 'adresse'))) return { humain: true, joignable: true };
+  return { humain: Boolean(await preuve(db, user.id, 'humain')), joignable: false };
+}
+
+/**
+ * Une recommandation arrive, sans session, sur un compte dont l'adresse n'est pas prouvée : les sessions déjà
+ * ouvertes sont fermées avant de l'y ranger. Sinon, qui aurait ouvert ce compte à la place du titulaire la lirait.
+ */
+export async function fermerSiNonProuve(db, user) {
+  if (!(await confiance(db, user)).joignable) await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+}
+
+/** Lien ouvert depuis la boîte : l'adresse est prouvée. La première fois, toute session ouverte avant ce lien est fermée. */
+export async function confirmerAdresse(db, userId) {
+  if (await preuve(db, userId, 'adresse')) return;
+  await noterPreuve(db, userId, 'adresse');
+  await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId).run();
 }
 
 /* ---------------------------------------------------------------- Emails */
@@ -210,7 +262,10 @@ function gabarit({ titre, paragraphes = [], bouton, lignes = [], signature = tru
 }
 
 const AGENCE = (env) => env.NOTIFICATION_EMAIL || 'samy.santamarina@trudaines.com';
-const PLAFOND_HEURE = 80;
+/** Emails nés d'une saisie publique. Ceux que Samy déclenche depuis l'espace agence ne sont pas comptés. */
+const PLAFOND_HEURE = 40;
+const PLAFOND_EXTERNES_HEURE = 20;
+const PLAFOND_EXTERNES_JOUR = 100;
 
 /**
  * Envoi d'un email et inscription au journal du back-office. Ne lève jamais d'erreur : une panne
@@ -219,8 +274,11 @@ const PLAFOND_HEURE = 80;
  * Les alertes destinées à l'agence partent d'une adresse distincte de la boîte de Samy. Envoyées
  * depuis sa propre adresse, Gmail les classe comme des messages « envoyés » et ne fait pas sonner
  * le téléphone. Si Brevo refuse cet expéditeur, l'envoi repart avec l'expéditeur habituel.
+ *
+ * Vers l'extérieur, rien ne part sans `autorise` (preuve d'humain à cet instant, ou adresse prouvée) ou `agence` (geste de
+ * Samy depuis son espace) : un appel qui l'oublie n'envoie rien.
  */
-export async function courrier(env, db, { genre, a, sujet, repondreA, ...contenu }) {
+export async function courrier(env, db, { genre, a, sujet, repondreA, autorise = false, agence = false, ...contenu }) {
   const destinataire = a || AGENCE(env);
   // Un email adressé à un administrateur suit la même règle qu'une alerte : jamais expédié depuis sa propre adresse.
   const interne = !a || estAdmin(env, a);
@@ -230,7 +288,13 @@ export async function courrier(env, db, { genre, a, sujet, repondreA, ...contenu
       .bind(genre, destinataire, sujetPropre, etat, borner(detail, 300), maintenant()).run().catch(() => null);
 
   if (!env.BREVO_API_KEY) { await noter('non envoyé', 'Clé Brevo absente de cet environnement'); return false; }
-  if ((await compter('winwin-emails', 3600)) > PLAFOND_HEURE) { await noter('non envoyé', 'Plafond horaire atteint'); return false; }
+  if (!interne && !agence && autorise !== true) { await noter('non envoyé', 'Adresse non prouvée'); return false; }
+  if (!agence) {
+    const plein = (await compterPartout(env, 'winwin-emails', 3600)) > PLAFOND_HEURE
+      || (!interne && ((await compterPartout(env, 'winwin-externes', 3600)) > PLAFOND_EXTERNES_HEURE
+        || (await compterPartout(env, 'emails-externes-jour', 86400)) > PLAFOND_EXTERNES_JOUR));
+    if (plein) { await noter('non envoyé', 'Plafond atteint'); return false; }
+  }
 
   const habituel = { email: env.BREVO_SENDER_EMAIL || 'samy.santamarina@trudaines.com', name: interne ? 'Trudaines WinWin' : 'Samy Santamarina, Trudaines' };
   const expediteurs = interne ? [{ email: env.WINWIN_EXPEDITEUR || 'winwin@trudaines.com', name: 'Trudaines WinWin' }, habituel] : [habituel];

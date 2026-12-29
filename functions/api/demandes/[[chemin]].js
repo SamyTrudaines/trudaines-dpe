@@ -10,6 +10,7 @@
  * Pages en noindex, hors plan du site (robots.txt écarte déjà /api/).
  */
 import { echapper, borner } from '../../_lib/brevo.js';
+import { blocagesRecents } from '../../_lib/garde.js';
 import { page } from '../../_lib/page.js';
 import {
   journal, STATUTS, libelleStatut, signatureValide, lienDemande, identifiantValide,
@@ -154,6 +155,8 @@ async function releve(request, env) {
   const liens = new Map(await Promise.all(demandes.map(async (d) => [d.id, await lienDemande(env, d.id)])));
   const iso = new Date(maintenant).toISOString();
 
+  const blocages = await blocagesRecents(env);
+
   const attente = demandes.filter((d) => !d.appele_le);
   const lignesAttente = attente.map((d) => `<tr>
     <td><a href="${echapper(liens.get(d.id) || '#')}">${echapper(d.prenom || 'Sans prénom')}</a><br><span class="discret">${echapper(genreLisible(d))}</span></td>
@@ -181,6 +184,9 @@ ${attente.length ? `<div class="large"><table><thead><tr><th>Prénom</th><th>Té
 <h2>Par semaine</h2>
 <div class="large"><table><thead><tr><th>Semaine</th><th>Demandes</th><th>Rappelées</th><th>Délai médian</th><th>En moins d’une heure</th><th>Rendez-vous</th></tr></thead>
 <tbody>${parSemaine}</tbody><tfoot>${total}</tfoot></table></div>
+<h2>Robots bloqués</h2>
+<p>Envois arrêtés à l’entrée du site, sur sept jours.</p>
+${blocages.length ? `<div class="large"><table><thead><tr><th>Motif</th><th>Envois</th></tr></thead><tbody>${blocages.map(([motif, n]) => `<tr><td>${echapper(motif)}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>` : '<p>Aucun.</p>'}
 <h2>Toutes les demandes</h2>
 ${toutes ? `<div class="large"><table><thead><tr><th>Reçue</th><th>Prénom</th><th>Demande</th><th>Lieu</th><th>Statut</th><th>Délai</th></tr></thead><tbody>${toutes}</tbody></table></div>` : '<p>Aucune demande sur la période.</p>'}`);
 }

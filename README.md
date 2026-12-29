@@ -1,8 +1,8 @@
 # Site trudaines.com
 
 Site du cabinet Trudaines Immobilier (MIGA SASU). Pages statiques, contenus en
-fichiers texte, back office sur `/admin`, formulaires traités par Cloudflare et
-Brevo. Aucun abonnement supplémentaire n'est nécessaire.
+fichiers texte, formulaires traités par Cloudflare et Brevo. Aucun abonnement
+supplémentaire n'est nécessaire.
 
 Ce dépôt contient aussi le script `fetch_dpe_daily.py` et son automatisation
 GitHub, utilisés pour la récupération quotidienne des DPE. Ils sont indépendants
@@ -12,9 +12,8 @@ du site.
 
 ## Ce qu'il faut savoir en deux minutes
 
-- Le site se met à jour tout seul après chaque modification : vous enregistrez
-  dans `/admin`, le site se reconstruit et la page est en ligne une à deux
-  minutes plus tard.
+- Le contenu se modifie en le demandant à Claude : il prépare la page, vous
+  écrivez « fusionne », et elle est en ligne deux à trois minutes plus tard.
 - Les demandes reçues arrivent **par email** sur samy.santamarina@trudaines.com
   et **dans Brevo**, dans la liste correspondant au type de demande.
 - Les mentions **À ACTUALISER** signalent les chiffres de marché à remplacer par
@@ -25,44 +24,16 @@ du site.
 
 ## Comment faire les gestes du quotidien
 
-Tout se passe sur **https://www.trudaines.com/admin**, connexion avec votre
-compte GitHub.
+Tout se demande à Claude, dans une conversation reliée à ce dépôt : publier un
+article, ajouter un bien, le marquer vendu, corriger une page. Rien n'est en
+ligne avant votre « fusionne ».
 
-### Publier un article
-
-1. Ouvrez `/admin`, colonne de gauche, cliquez sur **Panorama**.
-2. Bouton **New Article** en haut à droite.
-3. Remplissez le titre, la date, le chapô, puis le texte.
-4. Ajoutez une image si vous en avez une, et décrivez-la en une phrase dans le
-   champ prévu, c'est ce que lisent Google et les personnes malvoyantes.
-5. Laissez **Brouillon** décoché pour publier tout de suite.
-6. Cliquez sur **Publish**.
-
-### Ajouter un bien
-
-1. `/admin`, rubrique **Biens**, bouton **New Bien**.
-2. Renseignez le titre, la référence, le quartier, le prix, la surface Carrez,
-   le nombre de pièces, l'étage, le DPE.
-3. Ajoutez les photographies, la première sert de visuel principal.
-4. Écrivez l'accroche, puis le texte détaillé.
-5. **Publish**. La fiche apparaît sur `/acheter`, sur la page du quartier, et son
-   dossier PDF est généré automatiquement.
-
-Pour une vente confidentielle, cochez **Vente confidentielle** : le bien reste
-accessible par son adresse directe mais n'apparaît dans aucune liste publique.
-
-### Marquer un bien vendu
-
-1. `/admin`, rubrique **Biens**, ouvrez le bien concerné.
-2. Champ **Statut** : choisissez `sous-offre` pendant la négociation, puis
-   `vendu` après la signature.
-3. **Publish**. La mention apparaît sur la photo et le bien sort des mises en
-   avant.
-
-### Modifier une page
-
-- Les pages **Mentions légales** et **Politique de confidentialité** se modifient
-  dans `/admin`, rubrique **Pages éditoriales**.
+- Un article : un fichier dans `src/content/articles`.
+- Un bien : un fichier dans `src/content/biens`, les photographies dans
+  `public/images/biens`. Champ `statut` : `sous-offre` pendant la négociation,
+  `vendu` après la signature. Une vente confidentielle porte `offMarket`.
+- Les pages **Mentions légales** et **Politique de confidentialité** :
+  `src/content/pages`.
 - Les **prix par quartier** se modifient dans la rubrique **Quartiers**, champs
   *Prix moyen au m²* et *Fourchette observée*.
 - Les **honoraires** se modifient dans le fichier `src/data/site.ts`.
@@ -121,7 +92,7 @@ src/pages/       une page du site par fichier
 src/components/  blocs réutilisés (formulaires, cartes, fil d'Ariane)
 src/data/        coordonnées, honoraires, secteurs et questions fréquentes
 functions/api/   traitement des formulaires côté Cloudflare
-public/          images, polices, _redirects, _headers, back office /admin
+public/          images, polices, _redirects, _headers, application WinWin
 scripts/         génération des PDF, import de l'ancien site, recette
 ```
 
@@ -177,7 +148,7 @@ exacte comprise.
 ### Déploiement
 
 Tout est décrit dans **DEPLOIEMENT.md** : création du projet Cloudflare Pages,
-variables d'environnement, listes Brevo, connexion du back office et bascule du
+variables d'environnement, listes Brevo et bascule du
 DNS chez Gandi.
 
 ---
@@ -185,7 +156,7 @@ DNS chez Gandi.
 ## Points à traiter avant la mise en ligne
 
 1. **Nouveaux avis.** Les trente et un avis relevés en septembre 2026 sont en
-   ligne, page `/avis`. Pour en ajouter un : `/admin`, rubrique **Avis clients**,
+   ligne, page `/avis`. Pour en ajouter un : une fiche dans `src/content/avis`,
    en recopiant le texte sans le retoucher, la plateforme, l'ancienneté affichée
    et la mention de visite. La note moyenne et le total se recalculent seuls, sur
    les fiches publiées et sur elles seules : ce que le site annonce est toujours
@@ -202,7 +173,7 @@ DNS chez Gandi.
    page `/samy-santamarina` est volontairement absent tant que le vôtre n'existe
    pas : une photo de banque d'images n'y a pas sa place. Vos photographies se
    déposent dans `public/images/` au format webp.
-4. **Presse.** Ajouter les retombées dans `/admin`, rubrique **Presse**.
+4. **Presse.** Ajouter les retombées dans `src/content/presse`.
 5. **Remettre un bien en vente.** Les dix sept fiches reprises sont en
    `archive: true` : ce sont des références, sans prix ni formulaire de visite.
    Pour rediffuser l'une d'elles comme annonce, repasser `archive` et `offMarket`

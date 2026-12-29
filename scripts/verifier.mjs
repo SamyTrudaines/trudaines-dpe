@@ -41,7 +41,6 @@ const titres = new Map();
 const descriptions = new Map();
 
 for (const page of pages) {
-  if (page.includes(`${'admin'}`)) continue;
   const url = '/' + relative(dist, page).replace(/index\.html$/, '').replace(/\.html$/, '');
   const html = readFileSync(page, 'utf8');
 

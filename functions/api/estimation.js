@@ -1,8 +1,9 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
-  liste, gabaritNotification, gabaritClient, telephoneInternational, expediteurNotifications,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, expediteurNotifications, ligneControle, saluer,
 } from '../_lib/brevo.js';
 import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/demandes.js';
+import { nomDeRue } from '../_lib/rues.js';
 
 /*
  * Coordonnées exigées pour la demande complète (choix de Samy du 9 décembre 2026) : un email
@@ -58,7 +59,7 @@ function priorite(proprietaire, horizon) {
  * estimation complète qui n'arrive jamais. Ni confirmation au visiteur, ni inscription Brevo à ce
  * stade : elles partent avec la demande complète.
  */
-async function contactRecu(request, env, donnees) {
+async function contactRecu(request, env, donnees, humain) {
   const valeur = (champ) => String(donnees.get(champ) || '').trim();
   // Email facultatif (choix de Samy du 26 novembre 2026) : le téléphone suffit pour rappeler.
   const manquants = champsManquants(donnees, ['adresse', 'prenom', 'telephone']);
@@ -78,6 +79,7 @@ async function contactRecu(request, env, donnees) {
     ['Page d’origine', valeur('origine')],
     ['Accord pour être recontacté', valeur('accordRappel') === 'oui' ? 'Oui' : 'Non'],
     ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
+    ligneControle(humain),
   ];
   // Journal et lien « appelé » : sans base liée, la demande part comme avant, sans lien.
   const id = await noterDemande(env, {
@@ -91,15 +93,16 @@ async function contactRecu(request, env, donnees) {
     repondreA: valeur('email') || undefined,
     expediteur: expediteurNotifications(env),
   }).catch(() => null);
-  await envoyerSmsAgence(env, texteSms(`Estimation commencée : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}`, lien));
+  await envoyerSmsAgence(env, texteSms(`${humain ? '' : 'Non verifie. '}Estimation commencée : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}`, lien), humain);
   return reponse(request, { ok: true, message: 'Coordonnées reçues' });
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
-    if (String(donnees.get('etape') || '') === 'contact') return await contactRecu(request, env, donnees);
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (String(donnees.get('etape') || '') === 'contact') return await contactRecu(request, env, donnees, humain);
 
     // Étage et ascenseur n'existent que pour un appartement : le formulaire les retire pour une maison.
     const type = String(donnees.get('type') || 'Appartement').trim();
@@ -161,6 +164,7 @@ export async function onRequestPost({ request, env }) {
       ['Message', valeur('message')],
       ['Accord pour être recontacté', valeur('accordRappel') === 'oui' ? 'Oui' : 'Non'],
       ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
+      ligneControle(humain),
     ];
 
     const { libelle, vendeur } = priorite(valeur('proprietaire'), valeur('horizon'));
@@ -186,7 +190,7 @@ export async function onRequestPost({ request, env }) {
      * un appel. Le libellé en tête du SMS dit déjà la priorité. Depuis le 18 décembre 2026, le SMS
      * tient en 160 signes avec le lien « appelé » : le détail du bien est dans l'email et sur la page du lien.
      */
-    await envoyerSmsAgence(env, texteSms(`${libelle} : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}, ${valeur('surface')} m2, ${valeur('pieces')} p.${vendeur ? '' : ' A qualifier.'}`, lien));
+    await envoyerSmsAgence(env, texteSms(`${humain ? '' : 'Non verifie. '}${libelle} : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}, ${valeur('surface')} m2, ${valeur('pieces')} p.${vendeur ? '' : ' A qualifier.'}`, lien), humain);
 
     await embaser(env, {
       email: email || undefined,
@@ -204,7 +208,7 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'vendeurs'),
-    });
+    }, humain);
 
     /*
      * La fourchette vue à l'écran, redonnée dans l'email du vendeur : seulement si elle a la
@@ -222,7 +226,7 @@ export async function onRequestPost({ request, env }) {
      */
     const base = env.SITE_URL || new URL(request.url).origin;
     // Identifiant de la rue posé par le formulaire quand l'adresse tombe sur une voie mesurée.
-    const rue = /^[a-z0-9]+(-[a-z0-9]+)*-\d{2}$/.test(valeur('rue')) ? valeur('rue') : '';
+    const rue = (await nomDeRue(request, env, valeur('rue'))) ? valeur('rue') : '';
     const pagePrix = rue ? `${base}/prix-immobilier/${rue}` : `${base}/prix-immobilier`;
 
     const paragraphes = vendeur
@@ -242,15 +246,17 @@ export async function onRequestPost({ request, env }) {
         'Si vous souhaitez un avis de valeur écrit, établi après visite, sans projet de vente, il est facturé 300 € TTC, intégralement déduits de nos honoraires si vous nous confiez ensuite la vente. Si un projet de vente se dessine, l’estimation devient gratuite : répondez simplement à cet email ou appelez-moi au 06 20 46 59 12.',
       ];
 
+    let confirmation = null;
     if (email) {
-      await envoyerEmail(env, {
+      confirmation = await envoyerEmail(env, {
         destinataire: email,
         sujet: 'Votre demande d’estimation est bien reçue',
-        html: gabaritClient(`Bonjour ${prenom},`, paragraphes),
+        html: gabaritClient(saluer(prenom), paragraphes),
+        humain,
       }).catch(() => null);
     }
 
-    return reponse(request, { ok: true, message: 'Demande enregistrée', email: Boolean(email) });
+    return reponse(request, { ok: true, message: 'Demande enregistrée', complements: { email: Boolean(confirmation) } });
   } catch (erreur) {
     console.error('api/estimation', erreur);
     return reponse(

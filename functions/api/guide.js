@@ -1,13 +1,25 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, identifiantValide,
+  liste, gabaritNotification, gabaritClient,
   configurationDoubleOptIn, demanderConfirmation, telephoneInternational,
 } from '../_lib/brevo.js';
 
-export async function onRequestPost({ request, env }) {
+/**
+ * Guides servis par le site. La liste est fermée : le titre part dans l'objet d'un email signé par
+ * notre domaine, vers une adresse choisie par l'appelant. Un nom de fichier libre (« votre-compte-est-
+ * suspendu ») y deviendrait un appât. Un nouveau guide s'ajoute ici ; `npm run test-formulaires` compare
+ * cette liste aux guides publiés dans src/content/guides.
+ */
+export const TITRES = {
+  'bien-vendre-paris-2026': 'Bien vendre à Paris en 2026',
+  'guide-prix-2026-9e-nord': 'Guide des prix 2026 du 9e nord',
+};
+
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const manquants = champsManquants(donnees, ['email', 'telephone', 'guide']);
     if (manquants.length || !emailValide(donnees.get('email'))) {
@@ -17,25 +29,11 @@ export async function onRequestPost({ request, env }) {
     const valeur = (champ) => String(donnees.get(champ) || '').trim();
     const email = valeur('email');
     const guide = valeur('guide').toLowerCase();
-    if (!identifiantValide(guide)) {
+    // Le champ titreGuide du formulaire n'est jamais lu : seul le titre de la liste sert.
+    if (!Object.hasOwn(TITRES, guide)) {
       return reponse(request, { ok: false, message: 'Guide inconnu.' }, 400);
     }
-    /*
-     * Le titre affiché est reconstruit depuis le slug, déjà passé par la liste
-     * blanche. Le champ titreGuide transmis par le formulaire n'est pas utilisé :
-     * il est libre, donc il servirait d'appât dans un email signé par notre
-     * domaine et adressé à une victime choisie par l'appelant.
-     */
-    const TITRES = {
-      'bien-vendre-paris-2026': 'Bien vendre à Paris en 2026',
-      'guide-prix-2026-9e-nord': 'Guide des prix 2026 du 9e nord',
-    };
-    const titreGuide =
-      TITRES[guide] ||
-      guide
-        .split('-')
-        .join(' ')
-        .replace(/^./, (lettre) => lettre.toUpperCase());
+    const titreGuide = TITRES[guide];
     /*
      * Le PDF est joint depuis le déploiement qui sert la page : cette adresse
      * répond toujours, prévisualisation comprise, quand SITE_URL peut désigner
@@ -48,7 +46,7 @@ export async function onRequestPost({ request, env }) {
     const fichier = await fetch(urlGuide).catch(() => null);
     const piecesJointes = fichier && fichier.ok ? [{ url: urlGuide, name: `${guide}.pdf` }] : [];
 
-    await envoyerEmail(env, {
+    const parti = await envoyerEmail(env, {
       destinataire: email,
       sujet: titreGuide,
       html: gabaritClient('Votre guide est en pièce jointe', [
@@ -58,6 +56,7 @@ export async function onRequestPost({ request, env }) {
           : `Le document est consultable à cette adresse : ${urlGuide}`,
       ]),
       piecesJointes,
+      humain,
     });
 
     /*
@@ -84,6 +83,7 @@ export async function onRequestPost({ request, env }) {
           // OPT_IN et sa date ne s'inscrivent qu'avec le contact, c'est à dire au clic de confirmation.
           attributs: { ...attributsContact, ...optIn(donnees) },
           listes,
+          humain,
         });
         confirmation = 'envoyée';
       } catch (erreur) {
@@ -99,7 +99,7 @@ export async function onRequestPost({ request, env }) {
         ['Page d’origine', valeur('contexte')],
         ['Email', email],
         ['Téléphone', valeur('telephone')],
-        ['PDF joint', piecesJointes.length ? 'Oui' : 'Non, fichier introuvable'],
+        ['PDF joint', !parti ? 'Non, email au visiteur non parti : plafond atteint' : piecesJointes.length ? 'Oui' : 'Non, fichier introuvable'],
         ...(doubleOptIn
           ? [[
               'Mises à jour du livre blanc',
@@ -125,9 +125,12 @@ export async function onRequestPost({ request, env }) {
         email,
         attributs: { ...attributsContact, ...(abonnement ? optIn(donnees) : {}) },
         listes: doubleOptIn ? [] : listes,
-      });
+      }, humain);
     }
 
+    if (!parti) {
+      return reponse(request, { ok: false, message: `L’email n’a pas pu partir. Le guide est ici : ${urlGuide}` }, 503);
+    }
     return reponse(request, {
       ok: true,
       message: 'Guide envoyé',

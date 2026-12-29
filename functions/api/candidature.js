@@ -1,6 +1,6 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, telephoneInternational,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, saluer,
 } from '../_lib/brevo.js';
 
 const TAILLE_MAX = 4 * 1024 * 1024;
@@ -54,10 +54,11 @@ function base64(tampon) {
   return btoa(binaire);
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const manquants = champsManquants(donnees, ['prenom', 'nom', 'email', 'telephone', 'profil', 'secteurSouhaite', 'message']);
     if (manquants.length || !emailValide(donnees.get('email'))) {
@@ -119,7 +120,7 @@ export async function onRequestPost({ request, env }) {
 
     const linkedin = lienLinkedin(donnees.get('linkedin'));
 
-    await envoyerEmail(env, {
+    const notifiee = await envoyerEmail(env, {
       sujet: `Candidature · ${valeur('prenom')} ${valeur('nom')} · ${valeur('profil')}`,
       html: gabaritNotification('Nouvelle candidature', [
         ['Nom', `${valeur('prenom')} ${valeur('nom')}`],
@@ -135,6 +136,8 @@ export async function onRequestPost({ request, env }) {
       repondreA: email,
       piecesJointes,
     });
+    // Le CV n'existe que dans cet email : s'il n'est pas parti, le candidat doit le savoir.
+    if (!notifiee) return reponse(request, { ok: false, message: 'L’envoi a échoué. Écrivez-nous à samy.santamarina@trudaines.com, avec votre CV.' }, 503);
 
     await embaser(env, {
       email,
@@ -148,12 +151,13 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'candidats'),
-    });
+    }, humain);
 
     await envoyerEmail(env, {
       destinataire: email,
       sujet: 'Votre candidature chez Trudaines',
-      html: gabaritClient(`Bonjour ${valeur('prenom')},`, [
+      humain,
+      html: gabaritClient(saluer(valeur('prenom')), [
         'Votre candidature est bien arrivée. Je la lis personnellement et je vous réponds sous une semaine, y compris si la réponse est négative.',
       ]),
     }).catch(() => null);

@@ -1,12 +1,14 @@
 import {
-  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, telephoneInternational,
+  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, ligneControle, saluer,
 } from '../_lib/brevo.js';
+import { texteSms } from '../_lib/demandes.js';
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const manquants = champsManquants(donnees, ['prenom', 'nom', 'email', 'telephone', 'sujet', 'message']);
     if (manquants.length || !emailValide(donnees.get('email'))) {
@@ -24,7 +26,7 @@ export async function onRequestPost({ request, env }) {
           ? 'candidats'
           : 'vendeurs';
 
-    await envoyerEmail(env, {
+    const notifiee = await envoyerEmail(env, {
       sujet: `Contact · ${sujet} · ${valeur('prenom')} ${valeur('nom')}`,
       html: gabaritNotification('Nouveau message depuis le site', [
         ['Sujet', sujet],
@@ -32,9 +34,12 @@ export async function onRequestPost({ request, env }) {
         ['Email', email],
         ['Téléphone', valeur('telephone')],
         ['Message', valeur('message')],
+        ligneControle(humain),
       ]),
       repondreA: email,
     });
+    // Quota d'emails épuisé : la demande arrive par SMS plutôt que de se perdre.
+    if (!notifiee) await envoyerSmsAgence(env, texteSms(`Message du site : ${valeur('prenom')} ${valeur('nom')} ${valeur('telephone')}, ${sujet}. L'email n'est pas parti.`), humain);
 
     await embaser(env, {
       email,
@@ -47,12 +52,13 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, listeCible),
-    });
+    }, humain);
 
     await envoyerEmail(env, {
       destinataire: email,
       sujet: 'Votre message est bien arrivé',
-      html: gabaritClient(`Bonjour ${valeur('prenom')},`, [
+      humain,
+      html: gabaritClient(saluer(valeur('prenom')), [
         'Votre message vient de m’arriver. Je vous réponds sous 24 heures ouvrées.',
         'Si le sujet est urgent, appelez-moi au 06 20 46 59 12.',
       ]),

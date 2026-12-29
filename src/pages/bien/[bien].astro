@@ -12,7 +12,7 @@ import Avis from '../../components/Avis.astro';
 import BlocWinWin from '../../components/BlocWinWin.astro';
 import { avisCommentés, agrégatAvis } from '../../lib/avis';
 import { secteurs } from '../../data/secteurs';
-import { prix, prixAffiche, nombre, prixM2, libelleStatut, lieuBien, referencePrixEnergie, faitsBien } from '../../lib/format';
+import { prix, prixAffiche, nombre, prixM2, libelleStatut, lieuBien, quartierSitue, referencePrixEnergie, faitsBien } from '../../lib/format';
 import { site } from '../../data/site';
 import { titreSeo, descriptionSeo } from '../../lib/seo';
 import { lienWhatsapp } from '../../lib/whatsapp';
@@ -219,7 +219,7 @@ const agregatAvisFiche = await agrégatAvis();
               <>
                 <div class="fiche-visite-resume">
                   <p class="fiche-visite-prix">{prixAffiche(d.prix)}</p>
-                  <p class="fiche-visite-bien">{faitsBien(d)} · {d.quartier}</p>
+                  <p class="fiche-visite-bien">{faitsBien(d)}{d.ville === 'Paris' ? ' · ' : <br />}{quartierSitue(d.quartier, d.ville)}</p>
                 </div>
                 <FormulaireVisite reference={d.reference} titreBien={d.titre} />
                 <div class="fiche-contact">

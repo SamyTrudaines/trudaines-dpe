@@ -53,7 +53,7 @@ export async function executer({ mode = 'audit', confirmation = '', secrets = {}
   noter('Accès', manquants.length ? 'attente' : 'ok', manquants.length ? `jetons absents : ${manquants.join(', ')}` : 'les trois jetons sont présents');
 
   if (mode === 'recette') {
-    rapport.recette = await recette({ envoiReel: true });
+    rapport.recette = await recette();
     for (const c of rapport.recette.controles) noter('Recette', c.ok ? 'ok' : 'echec', `${c.nom} (${c.detail})`);
     rapport.reussite = rapport.recette.ok;
     return rapport;
@@ -107,7 +107,8 @@ export async function executer({ mode = 'audit', confirmation = '', secrets = {}
       : "version servie en production inconnue : la production n'a pas été reconstruite depuis l'ajout du marqueur de version"
   );
   noter('Nouveau site', nouveau.gardeOrigine === 403 ? 'ok' : 'alerte', `garde des formulaires : statut ${nouveau.gardeOrigine} face à un site tiers, 403 attendu`);
-  noter('Nouveau site', nouveau.pieges === 200 ? 'ok' : 'alerte', `fonctions actives : piège à robots en ${nouveau.pieges}`);
+  noter('Nouveau site', nouveau.sansPreuve === 403 ? 'ok' : 'alerte', `envoi de robot : statut ${nouveau.sansPreuve}, 403 attendu`);
+  noter('Nouveau site', nouveau.fonctions === 200 ? 'ok' : 'alerte', `fonctions actives : statut ${nouveau.fonctions}`);
   const robots = Object.entries(nouveau.robots || {});
   const refuses = robots.filter(([, r]) => r.statut !== 200 || r.mitige);
   noter(
@@ -211,7 +212,7 @@ export async function executer({ mode = 'audit', confirmation = '', secrets = {}
     rapport.reussite = true;
     return rapport;
   }
-  rapport.recette = await recette({ envoiReel: true });
+  rapport.recette = await recette();
   for (const c of rapport.recette.controles) noter('Recette', c.ok ? 'ok' : 'echec', `${c.nom} (${c.detail})`);
   rapport.reussite = rapport.recette.ok;
   return rapport;

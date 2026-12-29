@@ -54,7 +54,6 @@ const SIGNAUX = 'Content-Signal: search=yes, ai-input=yes, ai-train=yes';
 
 const COMMUN = `${SIGNAUX}
 Allow: /
-Disallow: /admin
 Disallow: /merci
 Disallow: /api/
 Disallow: /mcp`;

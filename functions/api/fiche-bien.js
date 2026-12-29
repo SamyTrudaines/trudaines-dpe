@@ -1,16 +1,17 @@
 import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn,
-  liste, gabaritNotification, gabaritClient, identifiantValide, telephoneInternational,
+  liste, gabaritNotification, gabaritClient, referenceValide, telephoneInternational,
 } from '../_lib/brevo.js';
 
 /**
  * Envoie le dossier PDF du bien. Le PDF est généré à la construction du site
  * par scripts/generate-pdfs.mjs et servi depuis /fiches/<reference>.pdf.
  */
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const manquants = champsManquants(donnees, ['email', 'telephone', 'reference']);
     if (manquants.length || !emailValide(donnees.get('email'))) {
@@ -23,7 +24,7 @@ export async function onRequestPost({ request, env }) {
     // La référence désigne un fichier servi par le site. Hors liste blanche, on
     // refuse : cela ferme la traversée de chemin et empêche qu'un texte choisi
     // par l'appelant se retrouve dans un email expédié par notre domaine.
-    if (!identifiantValide(reference)) {
+    if (!referenceValide(reference)) {
       return reponse(request, { ok: false, message: 'Référence de bien inconnue.' }, 400);
     }
     // Même logique que pour les guides : le PDF est joint depuis le
@@ -35,7 +36,7 @@ export async function onRequestPost({ request, env }) {
     const fiche = await fetch(urlFiche).catch(() => null);
     const piecesJointes = fiche && fiche.ok ? [{ url: urlFiche, name: `trudaines-${reference.toLowerCase()}.pdf` }] : [];
 
-    await envoyerEmail(env, {
+    const parti = await envoyerEmail(env, {
       destinataire: email,
       // Objet construit sur la seule référence validée, pas sur le libellé libre.
       sujet: `Dossier complet · réf. ${reference.toUpperCase()}`,
@@ -46,6 +47,7 @@ export async function onRequestPost({ request, env }) {
           : `Le document est également consultable à cette adresse : ${urlFiche}`,
       ]),
       piecesJointes,
+      humain,
     });
 
     await envoyerEmail(env, {
@@ -55,7 +57,7 @@ export async function onRequestPost({ request, env }) {
         ['Référence', reference],
         ['Email', email],
         ['Téléphone', valeur('telephone')],
-        ['PDF joint', piecesJointes.length ? 'Oui' : 'Non, fichier introuvable'],
+        ['PDF joint', !parti ? 'Non, email au visiteur non parti : plafond atteint' : piecesJointes.length ? 'Oui' : 'Non, fichier introuvable'],
       ]),
       repondreA: email,
     });
@@ -69,8 +71,11 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'acheteurs'),
-    });
+    }, humain);
 
+    if (!parti) {
+      return reponse(request, { ok: false, message: `L’email n’a pas pu partir. Le dossier est ici : ${urlFiche}` }, 503);
+    }
     return reponse(request, { ok: true, message: 'Dossier envoyé' });
   } catch (erreur) {
     console.error('api/fiche-bien', erreur);
