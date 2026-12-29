@@ -118,9 +118,11 @@ c'est pour une fiche vide. PAP est exclu, réservé aux particuliers.
 
 ## Ce qui n'est pas réglable depuis le code, à faire dans les tableaux de bord
 
-- Cloudflare, Security puis Bots, contrôle des robots IA : les trois catégories
-  Search, Agent et Training en « Allow ». Depuis juillet 2025, un domaine neuf
-  bloque les robots IA par défaut, avant même de lire robots.txt.
+- Cloudflare, contrôle des robots IA : sans objet tant que les serveurs de noms
+  restent chez Gandi. S'ils passent un jour chez Cloudflare, régler les trois
+  catégories Search, Agent et Training en « Allow » le jour même : un domaine neuf
+  y bloque les robots IA par défaut, avant même de lire robots.txt
+  (DEPLOIEMENT.md, section 5).
 - Search Console, Paramètres : vérifier que le site est inclus dans les
   fonctionnalités d'IA générative, condition d'affichage dans AI Overviews et
   AI Mode. Rapport « IA générative » dans Performances quand il est ouvert.

@@ -27,8 +27,8 @@ reprise. La page qui dit « le congé pour vendre doit être notifié six mois a
 l'échéance du bail, et il ouvre au locataire un droit de préemption » est reprise
 mot pour mot, avec le lien.
 
-**Le bon rythme est une question par semaine.** Les dix situations sont écrites, datées et dotées d'une foire aux questions visible
-(octobre 2026). Restent à écrire : vendre maintenant ou attendre, délai de vente réel à Paris, plus-value.
+**Le bon rythme est une question par semaine.** Les treize situations sont écrites, datées et dotées d'une foire aux questions visible
+(décembre 2026). Reste à chiffrer : le délai de vente réel à Paris.
 
 ---
 
@@ -43,12 +43,12 @@ Fort volume, intention faible, indispensable pour exister.
 | Prix immobilier rue des Martyrs Paris 9e | oui, page de voie |
 | Le 18e est il moins cher que le 9e ? | oui, analyse de la frontière |
 | Où trouver les prix de vente réels des appartements à Paris ? | oui, données DVF publiées |
-| Les prix de l'immobilier baissent ils à Paris en ce moment ? | partielle, à réactualiser à chaque parution |
+| Les prix de l'immobilier baissent ils à Paris en ce moment ? | oui, /panorama/marche-immobilier-paris-fin-octobre-2026, à réactualiser à chaque parution |
 
 ## L'estimation par quartier, la requête à mandats
 
 Volume moyen, intention forte : qui demande une estimation a un bien. Une page par quartier,
-chiffres DVF calculés, réponse courte en tête (octobre 2026).
+quinze en tout, chiffres DVF calculés, réponse courte en tête (décembre 2026).
 
 | Question | Réponse sur le site |
 | --- | --- |
@@ -89,9 +89,9 @@ Volume moyen, intention forte. C'est là que se joue le premier rendez vous.
 
 | Question | Réponse sur le site |
 | --- | --- |
-| Faut il vendre maintenant ou attendre à Paris ? | partielle, article Panorama du 18 octobre 2026 |
-| Faut il vendre avant d'acheter ou l'inverse ? | partielle, un article existe |
-| Combien de temps faut il pour vendre un appartement à Paris ? | partielle |
+| Faut il vendre maintenant ou attendre à Paris ? | oui, /panorama/marche-immobilier-paris-fin-octobre-2026, à réactualiser à chaque parution |
+| Faut il vendre avant d'acheter ou l'inverse ? | oui, /panorama/vendre-pour-racheter |
+| Combien de temps faut il pour vendre un appartement à Paris ? | oui, /vendre/delai-de-vente-paris ; délai médian encore à chiffrer |
 | Quels travaux faire avant de vendre, et lesquels éviter ? | oui, guide de vente |
 
 ## Les situations, là où tout se joue
@@ -116,7 +116,7 @@ Intention forte, et sujet sur lequel un vendeur n'ose pas toujours appeler.
 | Question | Réponse sur le site |
 | --- | --- |
 | Combien coûte une agence immobilière pour vendre à Paris ? | oui, barème affiché |
-| Quelle plus value paie t on en revendant un appartement à Paris ? | partielle |
+| Quelle plus value paie t on en revendant un appartement à Paris ? | oui, /vendre/frais-du-vendeur : taux, abattements, résidence principale |
 | Quels frais restent à la charge du vendeur ? | oui, /vendre/frais-du-vendeur |
 | Les honoraires d'agence se négocient ils ? | oui, page choisir son agence |
 
@@ -146,16 +146,16 @@ Le moment de la décision. Peu de volume, valeur maximale.
 
 ## Ce qui manque, dans l'ordre où l'écrire
 
-Les dix situations de vente sont écrites, datées et dotées d'une foire aux questions
-visible sur la page et déclarée aux moteurs (octobre 2026). Trois questions restent
-sans réponse directe, à écrire avec des chiffres sourcés et datés, jamais d'opinion :
+Les treize situations de vente sont écrites, datées et dotées d'une foire aux questions
+visible sur la page et déclarée aux moteurs (décembre 2026). Toutes les questions
+suivies ont une réponse sur le site. Deux restent à tenir à jour, avec des chiffres
+sourcés et datés, jamais d'opinion :
 
-1. **Faut il vendre maintenant ou attendre à Paris ?** À bâtir sur les chiffres des
-   notaires du Grand Paris et sur les ventes DVF, avec la date de parution.
-2. **Combien de temps faut il pour vendre un appartement à Paris ?** Délai médian
-   observé sur les mandats de l'agence, par arrondissement, et délai de marché publié.
-3. **Quelle plus value paie t on en revendant un appartement à Paris ?** Régime
-   d'imposition, abattements par durée de détention, cas de la résidence principale.
+1. **Combien de temps faut il pour vendre un appartement à Paris ?** La page existe ;
+   il lui manque un délai médian observé sur les mandats de l'agence, et un délai de
+   marché publié.
+2. **Faut il vendre maintenant ou attendre à Paris ?** Réponse à redater à chaque
+   parution des notaires du Grand Paris et des ventes DVF.
 
 ## Le bloc à coller dans l'outil
 

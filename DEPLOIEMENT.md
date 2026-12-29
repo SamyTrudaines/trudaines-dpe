@@ -1,8 +1,11 @@
 # Mise en ligne de trudaines.com
 
-Trois étapes : créer le projet Cloudflare, brancher Brevo, basculer le DNS chez
-Gandi. Comptez une heure la première fois, en gardant le site actuel en ligne
-jusqu'à la dernière étape.
+**Le site est en ligne depuis le 3 octobre 2026.** Une modification se publie en
+fusionnant une pull request sur `main` : Cloudflare Pages reconstruit le site seul.
+Les sections 1 à 4 ne servent qu'à le réinstaller (nouveau compte, nouveau projet) :
+créer le projet Cloudflare, brancher Brevo, vérifier, basculer le DNS chez Gandi.
+Comptez une heure, en gardant le site actuel en ligne jusqu'à la dernière étape.
+Les sections 5 et suivantes servent au quotidien.
 
 ---
 
@@ -25,7 +28,9 @@ jusqu'à la dernière étape.
 ## 2. Renseigner les variables
 
 Dans le projet Pages, **Settings**, puis **Variables and Secrets**. Ajoutez-les
-pour l'environnement **Production** et pour **Preview**.
+pour l'environnement **Production** et pour **Preview**. `.env.example` reprend la
+même liste de noms. Seuls les noms sont écrits dans ce dépôt, qui est public :
+jamais une clé ni un secret.
 
 | Variable | Valeur | Type |
 | --- | --- | --- |
@@ -40,18 +45,32 @@ pour l'environnement **Production** et pour **Preview**.
 | `BREVO_DOI_MODELE` | Identifiant numérique du modèle de confirmation (double opt-in) | Texte |
 | `BREVO_DOI_REDIRECTION` | `https://www.trudaines.com/merci-abonnement` | Texte |
 | `SITE_URL` | `https://www.trudaines.com` | Texte |
-| `PUBLIC_GA4_ID` | `G-XXXXXXXXXX` | Texte |
+| `TURNSTILE_SECRET` | Clé secrète du contrôle anti-robot Turnstile | Secret |
+| `PUBLIC_TURNSTILE_SITEKEY` | Clé publique du même contrôle, jamais l'une sans l'autre | Texte |
+| `NOTIFICATION_EXPEDITEUR` | Expéditeur des emails de demandes à l'agence, à valider dans Brevo, facultatif | Texte |
+| `NOTIFICATION_SMS` | Numéro qui reçoit les SMS de demandes, facultatif | Texte |
+| `BREVO_SMS_EXPEDITEUR` | Nom d'expéditeur des SMS, 11 caractères au plus, facultatif | Texte |
+| `DEMANDES_SECRET` | Secret qui signe les liens du journal des demandes, facultatif | Secret |
+| `WINWIN_ADMINS` | Adresses des administrateurs de WinWin, séparées par des virgules, facultatif | Texte |
+| `WINWIN_EXPEDITEUR` | Expéditeur des alertes WinWin à l'agence, à valider dans Brevo, facultatif | Texte |
+| `PUBLIC_GA4_ID` | Identifiant GA4 qui remplacerait celui du site, facultatif | Texte |
 | `PUBLIC_BING_VALIDATION` | Code donné par Bing Webmaster Tools (balise `msvalidate.01`), facultatif | Texte |
 
-Sans `PUBLIC_GA4_ID`, le site fonctionne mais n'envoie aucune mesure d'audience :
-l'emplacement de la balise est prêt, il suffira de renseigner l'identifiant. Le
-bandeau des cookies reste alors absent des pages : aucun traceur n'étant posé,
-il n'y a aucun consentement à demander. Il apparaît dès que l'identifiant est
-renseigné.
+Une variable facultative absente laisse la valeur par défaut écrite dans le code.
+
+À ces variables s'ajoute une liaison, **Settings**, **Bindings**, **D1 database** :
+le nom `WINWIN_DB` vers la base `trudaines-winwin` (juridiction Union européenne),
+en production et en aperçu. Elle porte WinWin, le journal des demandes, les
+inscriptions à confirmer et les compteurs. Les tables se créent seules.
+
+`PUBLIC_GA4_ID` est facultative : l'identifiant GA4 du site est écrit dans
+`src/data/site.ts`, clé `ga4`. La variable ne sert qu'à le remplacer. Sans aucun
+identifiant, ni mesure d'audience, ni bandeau des cookies : aucun traceur n'étant
+posé, il n'y a aucun consentement à demander.
 
 Pour ouvrir la prise de rendez-vous en ligne, renseignez `reservationEstimation`
 dans `src/data/site.ts` avec l'adresse https de la page de réservation de
-l'agenda du cabinet. Le bouton « Choisir un créneau » s'affiche alors à côté des
+l'agenda de l'agence. Le bouton « Choisir un créneau » s'affiche alors à côté des
 formulaires d'estimation (pages quartier, rue, estimation et contact). Laissé
 vide, rien ne s'affiche. Cette réservation ne concerne que la visite
 d'estimation : les visites de biens restent une demande par formulaire.
@@ -76,12 +95,8 @@ liste, sans confirmation.
 
 ### Préparer Brevo
 
-État du compte relevé le 19 septembre 2026 : l'expéditeur « Trudaines »
-(samy.santamarina@trudaines.com) est vérifié et actif ; les quatre listes du
-site restent à créer, les listes existantes étant celles d'opérations
-passées ; les attributs PRENOM et NOM existent déjà, les autres restent à
-créer.
-
+La mise en ligne outillée (section 4) crée d'elle-même les quatre listes et les
+attributs qui manquent. À la main, sur un compte neuf :
 
 1. Dans Brevo, **Contacts** puis **Listes** : créez quatre listes,
    *Vendeurs*, *Acheteurs*, *Candidats*, *Téléchargements*. Notez leur
@@ -94,7 +109,9 @@ créer.
    `PIECES_MIN`, `BUDGET_MAX`, `SURFACE_MIN`, `SUJET`, `GUIDE`, `PROFIL`,
    `SECTEUR_SOUHAITE`, puis, pour l'alerte acquéreur qualifiée (octobre 2026),
    `DELAI_ACHAT`, `FINANCEMENT` et `VENTE_PREALABLE`. Un attribut manquant ne
-   bloque rien : le contact entre avec les attributs déjà créés.
+   bloque rien : le contact entre avec les attributs déjà créés. La liste, les
+   attributs et le modèle des acquéreurs prioritaires se créent par
+   `scripts/acquereurs/brevo-preparer.mjs` (workflow **Acquéreurs, préparation Brevo**).
 
 3. **Senders, Domains, Dedicated IPs** : vérifiez le domaine `trudaines.com`
    (enregistrements DKIM et Brevo code fournis par Brevo, à ajouter chez Gandi).
@@ -123,8 +140,9 @@ Sur l'adresse `.pages.dev`, vérifiez dans l'ordre :
     100 sur les quatre scores, avec un LCP de 1,4 à 1,5 seconde et un CLS de 0.
     Les outils d'audit ne sont pas installés par défaut pour ne pas alourdir le
     déploiement, ils s'ajoutent le temps de la recette :
-    `npm i -D lighthouse chrome-launcher playwright-core`, puis se retirent
-    avec `npm uninstall lighthouse chrome-launcher playwright-core`.
+    `npm i -D lighthouse chrome-launcher`, puis se retirent avec
+    `npm uninstall lighthouse chrome-launcher`. Garder `playwright-core`, dont
+    `npm run verifier-mobile` se sert.
 
 ---
 
@@ -155,7 +173,10 @@ Trois secrets du dépôt GitHub, **Settings**, **Secrets and variables**,
 Modifier) et `GANDI_PAT` (configuration technique du domaine). Dans Brevo,
 **Sécurité**, **IP autorisées** : désactiver le blocage, sans quoi Brevo
 refuse les serveurs de Cloudflare, dont l'adresse change en permanence.
-Donner aux jetons une expiration courte et les révoquer après la mise en ligne.
+Donner aux jetons Cloudflare et Gandi une expiration courte et les révoquer après
+la mise en ligne. `BREVO_API_KEY` reste : c'est aussi la clé des formulaires. Un
+dernier secret, `SERVICEPOSTAL_API_KEY`, ne sert qu'à l'envoi postal des courriers
+aux légataires (`scripts/legataires-envoi.mjs`).
 
 ### Déroulé
 
@@ -163,7 +184,7 @@ Donner aux jetons une expiration courte et les révoquer après la mise en ligne
 2. `mode: appliquer` avec `confirmation: METTRE EN LIGNE trudaines.com` :
    Brevo, variables et reconstruction Cloudflare, déclaration du domaine,
    DNS Gandi, redirection de la racine, puis recette de production avec un
-   envoi réel de formulaire vers la boîte du cabinet.
+   envoi réel de formulaire vers la boîte de l'agence.
 3. `mode: recette` : contrôle de production à la demande.
 4. `mode: retablir` : remet `www` et la racine dans leur état d'avant bascule,
    à partir de la ligne `SAUVEGARDE_RETABLISSEMENT` du journal d'application,
@@ -199,17 +220,12 @@ chemins. La canonicalisation du domaine se règle alors dans Cloudflare :
 
 ## 6. Redirections de l'ancien site
 
-1. Sur une machine disposant d'un accès au site actuel :
-   `node scripts/importer-ancien-site.mjs`
-2. Le script crée les brouillons de contenus et un fichier
-   `migration-rapport.txt` contenant les lignes de redirection.
-3. Collez ces lignes dans `public/_redirects`, à la fin, sous la mention
-   **À COMPLÉTER**.
-4. `npm run build` puis `npm run verifier` : la recette signale toute redirection
-   pointant vers une page inexistante.
-5. Après la mise en ligne, vérifiez une dizaine d'anciennes adresses en les
-   ouvrant directement dans le navigateur : elles doivent aboutir en 301 sur la
-   nouvelle page, sans passer par une page d'erreur.
+Elles sont en place dans `public/_redirects`, avec leur explication : anciennes
+annonces, ancien blog, anciennes pages fixes, liens courts `/l/`. Pour en ajouter
+une, une ligne sous la mention **À COMPLÉTER**, en 301 ; une adresse déjà prise par
+un motif (`/vente/*`, `/nos-actualites/:slug`...) se place avant lui, les règles
+étant lues dans l'ordre. `npm run build` puis `npm run verifier` signalent toute
+redirection qui mène à une page inexistante.
 
 ---
 
@@ -225,11 +241,11 @@ chemins. La canonicalisation du domaine se règle alors dans Cloudflare :
   insérée au déploiement suivant ; la politique de sécurité du contenu
   l'autorise déjà. Elle compte toutes les visites, bandeau accepté ou non.
 - **Analytics** : vérifiez la remontée des événements `estimation_etape1`,
-  `estimation_envoyee`, `visite_demandee`, `fiche_telechargee`,
+  `estimation_contact`, `estimation_envoyee`, `rappel_envoye`, `visite_demandee`, `fiche_telechargee`,
   `guide_telecharge`, `alerte_creee`, `cv_envoye`, `clic_telephone`,
   `clic_whatsapp`.
-- Conservez l'ancien hébergement une quinzaine de jours, le temps que les
-  redirections soient prises en compte.
+- Avant de résilier l'ancien back office, lui demander les photographies
+  d'origine sans filigrane : voir la dernière section de `README.md`.
 
 ---
 
@@ -271,11 +287,9 @@ Le pare-feu (WAF) de Cloudflare protège un domaine dont les serveurs de noms so
 
 ## Images servies par un tiers
 
-**Les photographies des fiches reprises sortent d'un serveur qui ne nous
-appartient pas.** Les dix-sept fiches importées pointent vers le serveur
-d'images de l'ancien back office. Tant que c'est le cas, ce serveur décide de ce
-que voient nos visiteurs. La politique de sécurité du contenu l'autorise
-nommément, le temps du rapatriement : une fois les images dans
-`public/images/biens/`, retirer les deux domaines `trudaines.staticlbi.com` et
-`trudaines.la-boite-immo.com` de la directive `img-src`, dans
-`astro.config.mjs`.
+Aucune. Les photographies des biens repris de l'ancien site sont dans
+`public/images/biens/` et aucune page n'appelle plus le serveur d'images de
+l'ancien back office. Une fois ce back office résilié, retirer les domaines
+`trudaines.staticlbi.com` et `trudaines.la-boite-immo.com` de la directive
+`img-src`, dans `astro.config.mjs`. Avant de résilier : dernière section de
+`README.md`.

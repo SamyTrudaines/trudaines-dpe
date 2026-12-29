@@ -280,5 +280,3 @@ export const agencesLocales: AgenceLocale[] = [
     ],
   },
 ];
-
-export const agenceLocale = (slug: string) => agencesLocales.find((a) => a.slug === slug);

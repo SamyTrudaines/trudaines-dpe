@@ -1,9 +1,9 @@
 # Être cité par les moteurs génératifs
 
-Ce fichier est la procédure du cabinet pour apparaître dans les réponses de
+Ce fichier est la procédure de l'agence pour apparaître dans les réponses de
 ChatGPT, Perplexity, Gemini et Claude quand un vendeur ou un acquéreur pose une
-question sur le 9e, le 10e ou le 18e. Il est court volontairement : la charge
-mentale doit tenir en vingt minutes par mois.
+question sur le 7e, le 9e, le 10e, le 16e, le 17e ou le 18e. Il est court
+volontairement : la charge mentale doit tenir en vingt minutes par mois.
 
 ## Ce qui est déjà en place, et qu'il n'y a plus à faire
 
@@ -13,17 +13,17 @@ mentale doit tenir en vingt minutes par mois.
   quartiers, biens à vendre et articles, construit à chaque déploiement.
 - `/prix-immobilier.json` publie le jeu de données avec sa méthode, sa source et
   sa formule de citation.
-- 312 pages de voie, chacune avec des chiffres qui n'existent nulle part ailleurs.
+- 758 pages de voie, chacune avec des chiffres qui n'existent nulle part ailleurs.
 - Données structurées : `RealEstateAgent`, `Person` avec la carte professionnelle
-  et les retombées presse, `FAQPage` sur les pages à forte intention, `Dataset`
-  sur chaque voie.
+  et les retombées presse, `FAQPage` sur les pages qui affichent une foire aux
+  questions, `Dataset` sur chaque voie.
 
 Rien de tout cela n'est à refaire. Ce qui suit est le seul travail récurrent.
 
 ## L'outil de mesure
 
 Un moteur génératif ne remplit pas de journal de visites : la seule façon de
-savoir si le cabinet est cité est d'interroger les moteurs avec les mêmes
+savoir si l'agence est citée est d'interroger les moteurs avec les mêmes
 questions, régulièrement, et de relever les réponses.
 
 Quatre outils tiennent dans le budget, d'après les comparatifs français publiés.
@@ -39,7 +39,7 @@ refusées par la politique de sortie de l'environnement de construction.
 
 Pour une agence parisienne, un outil français a un avantage concret : il suit
 Mistral et les aperçus IA de Google, que les outils anglophones couvrent mal ou
-pas. Les clients du cabinet posent leurs questions en français, depuis la France.
+pas. Les clients de l'agence posent leurs questions en français, depuis la France.
 
 Trois questions à poser avant de payer, elles suffisent à départager :
 combien de questions suivies dans la formule d'entrée, quels moteurs exactement,
@@ -52,7 +52,7 @@ hebdomadaire par email, et ne plus y toucher.
 
 La solution à zéro euro existe aussi : poser soi même les dix premières
 questions à ChatGPT et à Perplexity, le premier lundi de chaque mois, et noter
-dans un tableur si le cabinet est cité. Quinze minutes. Moins confortable, tout
+dans un tableur si l'agence est citée. Quinze minutes. Moins confortable, tout
 aussi efficace pour décider.
 
 ## Les questions à suivre
@@ -67,21 +67,21 @@ qui doivent vendre.
 
 ## La routine, vingt minutes par mois
 
-1. Ouvrir le rapport de l'outil. Relever les questions où le cabinet n'est pas
-   cité et celles où il l'est.
+1. Ouvrir le rapport de l'outil. Relever les questions où l'agence n'est pas
+   citée et celles où elle l'est.
 2. Pour chaque question sans citation, se demander une seule chose : la réponse
    existe t elle sur le site, en une phrase, avec un chiffre et une source ?
    Si non, c'est le contenu qui manque, pas la technique.
 3. Ajouter la réponse manquante là où elle a sa place, et l'ajouter aussi dans
-   la section « Questions fréquentes » de `src/pages/llms.txt.ts`.
+   la section « Questions fréquentes, réponses courtes » de `src/lib/llms.ts`.
 4. Republier. Compter quinze jours à six semaines avant que les moteurs en
    tiennent compte.
 
 ## Les trois règles qui font la différence
 
 **Un fait, un chiffre, une source, une date.** Les moteurs citent ce qu'ils
-peuvent attribuer. « Le marché est dynamique » n'est jamais cité. « 8 824 € le
-m2 dans le 18e sur 5 397 ventes de janvier 2024 à décembre 2025, source DGFiP »
+peuvent attribuer. « Le marché est dynamique » n'est jamais cité. « 8 857 € le
+m2 dans le 18e sur 6 857 ventes de janvier 2024 à juin 2026, source DGFiP »
 l'est.
 
 **Dire ce que l'on ne sait pas.** Les sections « ce que cette base ne dit pas »
@@ -95,7 +95,7 @@ sa licence se reprend, se cite et se lie. Un article d'humeur ne se reprend pas.
 
 - Glisser le nom d'un concurrent dans le texte, caché ou non. C'est du cloaking
   pour les moteurs, de la contrefaçon de marque pour le concurrent.
-- Multiplier les pages qui disent la même chose. Trois cents pages de voie ne
-  valent que parce que les chiffres y sont différents.
+- Multiplier les pages qui disent la même chose. Les 758 pages de voie ne valent
+  que parce que les chiffres y sont différents.
 - Acheter des mentions. Les moteurs recoupent, les citations d'annuaires payants
   pèsent peu, et ce que l'on paie une fois se paie tous les mois.

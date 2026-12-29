@@ -13,6 +13,9 @@ public/fiches/*.pdf
 public/guides/*.pdf
 !public/guides/bien-vendre-paris-2026.pdf
 
+# Cache de Python, écrit au premier lancement des scripts de prix
+__pycache__/
+
 # Cache des fichiers de valeurs foncières téléchargés par scripts/prix-dvf.py
 .cache/
 rapport-mise-en-ligne/

@@ -9,9 +9,8 @@ import CarteBien from './CarteBien.astro';
  */
 interface Props {
   references: CollectionEntry<'biens'>[];
-  total: number;
 }
-const { references, total } = Astro.props;
+const { references } = Astro.props;
 ---
 <section class="section filet" aria-labelledby="references-accueil">
   <div class="conteneur">
