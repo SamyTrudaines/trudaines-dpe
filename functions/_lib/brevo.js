@@ -472,12 +472,13 @@ export async function demanderConfirmation(env, { email, attributs = {}, listes 
  * embasement en panne se répare depuis la boîte de réception, un visiteur
  * devant un message d'échec ne revient pas.
  *
- * Sans preuve d'humain, l'adresse n'a été confirmée par personne : le contact entre hors de toute liste,
- * et n'écrase jamais une fiche existante.
+ * Sans preuve d'humain, l'adresse n'a été confirmée par personne : le contact entre hors de toute liste, sans
+ * consentement, et n'écrase jamais une fiche existante.
  */
 export async function embaser(env, contact, humain) {
   try {
-    await enregistrerContact(env, humain === true ? contact : { ...contact, listes: [], miseAJour: false });
+    const { OPT_IN, DATE_OPTIN, ...sansConsentement } = contact.attributs || {};
+    await enregistrerContact(env, humain === true ? contact : { ...contact, attributs: sansConsentement, listes: [], miseAJour: false });
   } catch (erreur) {
     console.error('Embasement Brevo échoué, le contact reste dans l’email de notification', erreur);
   }

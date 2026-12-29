@@ -120,7 +120,7 @@ export async function onRequestPost({ request, env, data }) {
 
     const linkedin = lienLinkedin(donnees.get('linkedin'));
 
-    await envoyerEmail(env, {
+    const notifiee = await envoyerEmail(env, {
       sujet: `Candidature · ${valeur('prenom')} ${valeur('nom')} · ${valeur('profil')}`,
       html: gabaritNotification('Nouvelle candidature', [
         ['Nom', `${valeur('prenom')} ${valeur('nom')}`],
@@ -136,6 +136,8 @@ export async function onRequestPost({ request, env, data }) {
       repondreA: email,
       piecesJointes,
     });
+    // Le CV n'existe que dans cet email : s'il n'est pas parti, le candidat doit le savoir.
+    if (!notifiee) return reponse(request, { ok: false, message: 'L’envoi a échoué. Écrivez-nous à samy.santamarina@trudaines.com, avec votre CV.' }, 503);
 
     await embaser(env, {
       email,

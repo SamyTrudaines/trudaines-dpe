@@ -33,7 +33,7 @@ export async function onRequestPost({ request, env, data }) {
 
     const email = valeur('email');
 
-    await envoyerEmail(env, {
+    const notifiee = await envoyerEmail(env, {
       sujet: `Témoignage · ${note}/5 · ${valeur('prenom')}`,
       html: gabaritNotification('Un client a déposé un témoignage', [
         ['Note', `${note} sur 5`],
@@ -46,6 +46,7 @@ export async function onRequestPost({ request, env, data }) {
       ]),
       repondreA: email,
     });
+    if (!notifiee) return reponse(request, { ok: false, message: 'L’envoi a échoué. Merci de réessayer demain, ou de nous appeler au 06 20 46 59 12.' }, 503);
 
     await envoyerEmail(env, {
       destinataire: email,

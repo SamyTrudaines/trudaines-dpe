@@ -166,7 +166,7 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   preuve d'humain, c'est-à-dire un jeton Turnstile valable et neuf (`functions/_middleware.js`, `functions/_lib/garde.js`).
   Deux exceptions seulement, listées dans le filtre : les liens signés, et les portes des vendeurs et acquéreurs (`estimation`,
   `rappel`, `contact`, `visite`, WinWin), où une demande sans preuve arrive à l'agence signalée « contrôle anti-robot non
-  passé », 5 par heure et 15 par jour pour tout le site. Règle absolue : sans `humain: true`, `envoyerEmail`, `courrier` et
+  passé », dans deux réserves séparées pour tout le site : vendeurs 5 par heure et 15 par jour, autres 3 et 10. Règle absolue : sans `humain: true`, `envoyerEmail`, `courrier` et
   `embaser` n'envoient rien à l'extérieur et n'inscrivent dans aucune liste. Aucun champ libre dans un email au visiteur :
   `saluer()` pour le prénom (deux mots au plus), `referenceValide()`, `nomDeRue()` (notre liste de rues, `functions/_lib/rues.js`),
   liste fermée des guides (`TITRES` de `guide.js`). Un email non parti ne s'annonce jamais « envoyé ». Toute fonction ajoutée

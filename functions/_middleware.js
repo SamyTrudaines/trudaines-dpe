@@ -26,6 +26,7 @@ const supprimee = () =>
 /** Fiche de l'ancien site : /vente/<ville>/<type>/<numéro-titre>. */
 const ANCIENNE_FICHE = /^\/vente\/[^/]+\/[^/]+\/[^/]+\/?$/;
 
+import { suspect } from './_lib/brevo.js';
 import { compter, estHumain, noterBlocage, reseau, sansPreuveAdmis, verdictTurnstile } from './_lib/garde.js';
 
 const HOTE_WINWIN = 'winwin.trudaines.com';
@@ -64,7 +65,7 @@ const refus = (message, statut) =>
  * saisie et aucune liste ne la reçoit. Leur nombre est plafonné pour tout le site.
  */
 const SIGNEES = /^\/api\/(?:demandes\/[^/]+|inscription)$/;
-const TOLEREES = new Set(['/api/estimation', '/api/rappel', '/api/contact', '/api/visite']);
+const TOLEREES = new Map([['/api/estimation', 'vendeurs'], ['/api/rappel', 'vendeurs'], ['/api/contact', 'autres'], ['/api/visite', 'autres']]);
 
 const NOUS_APPELER = 'ou de nous appeler au 06 20 46 59 12.';
 
@@ -137,8 +138,11 @@ async function controler(context, chemin) {
   context.data.humain = estHumain(verdict);
   if (context.data.humain) return null;
 
-  const tolere = verdict !== 'faux' && TOLEREES.has(chemin);
-  if (tolere && (await sansPreuveAdmis(env))) {
+  // Un envoi vide ou signé d'un robot ne prend la place de personne dans la réserve.
+  const tolere = verdict !== 'faux' && TOLEREES.has(chemin) && !suspect(donnees);
+  const rappelable = String(donnees.get('prenom') || '').trim() && String(donnees.get('telephone') || '').replace(/\D/g, '').length >= 9;
+  if (tolere && !rappelable) return refus('Merci de compléter tous les champs obligatoires, dont votre téléphone.', 400);
+  if (tolere && (await sansPreuveAdmis(env, TOLEREES.get(chemin)))) {
     console.warn(`Demande sans preuve d'humain (${verdict}) transmise à l'agence seule : ${chemin}`);
     return null;
   }

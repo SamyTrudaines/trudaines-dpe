@@ -134,16 +134,17 @@ export const estHumain = (verdict) => verdict === 'humain' || verdict === 'inact
 
 /**
  * Une personne dont le navigateur bloque le contrôle peut quand même nous joindre, par les quelques portes
- * qui l'admettent (vendeur, acquéreur, prescripteur). Leur nombre est plafonné pour tout le site.
+ * qui l'admettent (vendeur, acquéreur, prescripteur). Leur nombre est plafonné pour tout le site, par heure et
+ * par jour. Les vendeurs (estimation, rappel) ont leur propre réserve : vider l'autre ne les touche pas.
  */
-const SANS_PREUVE_HEURE = 5;
-const SANS_PREUVE_JOUR = 15;
+const RESERVES = { vendeurs: [5, 15], autres: [3, 10] };
 
-export async function sansPreuveAdmis(env) {
+export async function sansPreuveAdmis(env, reserve = 'autres') {
+  const [heure, jour] = RESERVES[reserve];
   // Le compteur local d'abord : une rafale s'arrête sans écrire en base.
-  if ((await compter('sans-preuve', 3600)) > SANS_PREUVE_HEURE) return false;
-  if ((await compterPartout(env, 'sans-preuve', 3600)) > SANS_PREUVE_HEURE) return false;
-  return (await compterPartout(env, 'sans-preuve-jour', 86400)) <= SANS_PREUVE_JOUR;
+  if ((await compter(`sans-preuve-${reserve}`, 3600)) > heure) return false;
+  if ((await compterPartout(env, `sans-preuve-${reserve}`, 3600)) > heure) return false;
+  return (await compterPartout(env, `sans-preuve-${reserve}-jour`, 86400)) <= jour;
 }
 
 /* ---------------------------------------------------------------- Texte libre dans un email */

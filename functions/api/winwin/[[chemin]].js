@@ -19,11 +19,13 @@ import {
 } from '../../_lib/winwin.js';
 
 const LIEN_MINUTES = 45;
+/** Lien de l'email de bienvenue : une semaine, il confirme l'adresse et ouvre l'espace. */
+const BIENVENUE_MINUTES = 7 * 24 * 60;
 /**
  * Liens de connexion par membre, par heure et par jour. Compteurs séparés : qui demande des liens au nom d'un
  * membre, sans preuve d'humain, ne le prive pas des siens.
  */
-const LIENS = { humain: [5, 15], anonyme: [2, 4] };
+const LIENS = { agence: [10, Infinity], humain: [5, 15], anonyme: [2, 4] };
 /** Vingt recommandations par jour pour un compte confirmé depuis sa boîte, cinq avant cela. */
 const RECOS_PAR_JOUR = { confirme: 20, nouveau: 5 };
 
@@ -50,15 +52,19 @@ async function ouvrirSession(db, userId, jours = SESSION_JOURS) {
   return { 'Set-Cookie': cookie(jeton, jours * 86400) };
 }
 
+async function creerLien(request, db, user, minutes) {
+  const jeton = jetonAleatoire();
+  await db.prepare('INSERT INTO liens (jeton, user_id, expire_le) VALUES (?,?,?)').bind(await empreinte(jeton), user.id, Date.now() + minutes * 60000).run();
+  return `${adresseApp(request)}#/jeton/${jeton}`;
+}
+
 async function envoyerLien(request, env, db, user, humain) {
   const autorise = humain || (await confiance(db, user)).joignable;
   if (!autorise) return false;
-  const genre = humain ? 'humain' : 'anonyme';
+  const genre = !humain ? 'anonyme' : estAdmin(env, user.email) ? 'agence' : 'humain';
   if ((await compterPartout(env, `lien-${genre}:${user.id}`, 3600)) > LIENS[genre][0]
     || (await compterPartout(env, `lien-${genre}-jour:${user.id}`, 86400)) > LIENS[genre][1]) return false;
-  const jeton = jetonAleatoire();
-  await db.prepare('INSERT INTO liens (jeton, user_id, expire_le) VALUES (?,?,?)')
-    .bind(await empreinte(jeton), user.id, Date.now() + LIEN_MINUTES * 60000).run();
+  const lien = await creerLien(request, db, user, LIEN_MINUTES);
   return courrier(env, db, {
     genre: 'lien de connexion',
     a: user.email,
@@ -69,7 +75,7 @@ async function envoyerLien(request, env, db, user, humain) {
       `Voici votre lien pour ouvrir votre espace WinWin. Il est valable ${LIEN_MINUTES} minutes et ne sert qu'une fois.`,
       "Si vous n'avez rien demandé, ignorez simplement ce message.",
     ],
-    bouton: { texte: 'Ouvrir mon espace', url: `${adresseApp(request)}#/jeton/${jeton}` },
+    bouton: { texte: 'Ouvrir mon espace', url: lien },
   });
 }
 
@@ -196,8 +202,9 @@ async function accueillir(request, env, db, user, parrain, humain) {
       'Votre espace WinWin est ouvert. Dès qu\'un proche, un client ou un voisin vend, achète ou veut faire gérer un bien à Paris, présentez-le-moi en deux minutes : je l\'appelle de votre part sous 24 heures.',
       `Si l'affaire se conclut, ${Math.round(PART_PRESCRIPTEUR * 100)} % de nos honoraires hors taxes vous reviennent : le plus souvent entre ${euros(REPERES.bas)} et ${euros(REPERES.courant)}, jusqu'à ${euros(REPERES.haut)}. Pour un appartement vendu ${euros(REPERES.exemplePrix)}, cela représente ${euros(chiffrer({ type: 'vente', valeur: REPERES.exemplePrix }).prime)}.`,
       `Vous pouvez aussi inviter d'autres personnes avec votre lien personnel : vous recevez entre ${euros(INVITATION.minimum)} et ${euros(INVITATION.maximum)} pour chaque affaire conclue grâce à elles, selon le montant de leur recommandation. Votre lien : ${app}?p=${user.code}`,
+      'Le bouton ci-dessous ouvre votre espace et confirme votre adresse. Il sert une fois, pendant une semaine.',
     ],
-    bouton: { texte: 'Ouvrir mon espace', url: app },
+    bouton: { texte: 'Ouvrir mon espace', url: humain ? await creerLien(request, db, user, BIENVENUE_MINUTES) : app },
   });
   await courrier(env, db, {
     genre: 'nouvel inscrit',
@@ -206,15 +213,16 @@ async function accueillir(request, env, db, user, parrain, humain) {
     lignes: [['Nom', `${prenom} ${nom}`], ['Activité', metier], ['Téléphone', telephone], ['Email', email], ['Invité par', parrain ? `${parrain.prenom} ${parrain.nom}` : ''], ligneControle(humain)],
     repondreA: email,
   });
-  if (parrain) {
+  if (parrain && (await confiance(db, parrain)).joignable) {
+    const filleul = nomPropre(prenom, 25, 2) || 'Une personne';
     await courrier(env, db, {
       genre: 'filleul inscrit',
       a: parrain.email,
       autorise: humain,
-      sujet: `${prenom} vient de rejoindre Trudaines WinWin grâce à vous`,
+      sujet: `${filleul} vient de rejoindre Trudaines WinWin grâce à vous`,
       titre: saluer(parrain.prenom),
       paragraphes: [
-        `${prenom} ${nom} vient de créer son espace WinWin avec votre lien. Merci.`,
+        `${filleul} vient de créer son espace WinWin avec votre lien. Merci.`,
         `À chaque affaire conclue grâce à ses recommandations, vous recevez entre ${euros(INVITATION.minimum)} et ${euros(INVITATION.maximum)}, selon le montant de la recommandation. Sa propre prime reste entière.`,
       ],
       bouton: { texte: 'Voir mon cercle', url: app },
@@ -538,7 +546,7 @@ export async function onRequest(contexte) {
     if (methode === 'POST' && chemin === 'recos') {
       const compte = await confiance(db, user);
       // Compte ouvert sans aucune preuve : ses envois comptent parmi les demandes sans preuve du site.
-      if (!compte.humain && !(await sansPreuveAdmis(env))) return refus('Confirmez d\'abord votre adresse : demandez un lien de connexion, il arrive par email. Ou appelez-nous au 06 20 46 59 12.', 429);
+      if (!compte.humain && !(await sansPreuveAdmis(env))) return refus('Trop de demandes en ce moment. Réessayez dans une heure, ou appelez-nous au 06 20 46 59 12.', 429);
       return nouvelleReco(request, env, db, user, d, compte);
     }
     if (methode === 'POST' && chemin === 'profil') return majProfil(db, user, d);

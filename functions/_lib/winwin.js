@@ -223,7 +223,7 @@ export async function confiance(db, user) {
  * ouvertes sont fermées avant de l'y ranger. Sinon, qui aurait ouvert ce compte à la place du titulaire la lirait.
  */
 export async function fermerSiNonProuve(db, user) {
-  if (!(await preuve(db, user.id, 'adresse'))) await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+  if (!(await confiance(db, user)).joignable) await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
 }
 
 /** Lien ouvert depuis la boîte : l'adresse est prouvée. La première fois, toute session ouverte avant ce lien est fermée. */

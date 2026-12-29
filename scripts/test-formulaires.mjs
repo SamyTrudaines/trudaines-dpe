@@ -1355,7 +1355,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
       const passe = joignable && jeton !== 'forge';
       const contacts = envoisBrevo.filter((a) => a.url.endsWith('/contacts'));
       bilan.push(r.status === (passe ? 200 : 403) && versDehors().length === 0 && enListe().length === 0
-        && (passe ? versAgence().length === 1 && /Contrôle anti-robot/.test(versAgence()[0].corps.htmlContent) && contacts.every((c) => c.corps.updateEnabled === false) : envoisBrevo.length === 0));
+        && (passe ? versAgence().length === 1 && /Contrôle anti-robot/.test(versAgence()[0].corps.htmlContent) && contacts.every((c) => c.corps.updateEnabled === false && !('OPT_IN' in c.corps.attributes)) : envoisBrevo.length === 0));
     }
     verifier(`${nom} : sans jeton, jeton périmé, jeton forgé, ${joignable ? 'seule l’agence est prévenue' : 'tout est refusé'}`, bilan.every(Boolean), bilan.join());
 
@@ -1407,7 +1407,16 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     const r = await traverser(`/api/${nom}`, await module(nom), { corps: { ...envois[nom], email: `victime${i}@example.com` } });
     if (r.status === 200) acceptes++;
   }
-  verifier('rafale de 60 envois sans jeton : 5 transmis à l’agence, aucun email aux victimes', acceptes === 5 && versAgence().length === 5 && versDehors().length === 0 && smsPartis().length <= 5, `${acceptes} transmis, ${versDehors().length} victime`);
+  verifier('rafale de 60 envois sans jeton : 8 transmis à l’agence, aucun email aux victimes', acceptes === 8 && versAgence().length === 8 && versDehors().length === 0 && smsPartis().length <= 5, `${acceptes} transmis, ${versDehors().length} victime`);
+
+  /* La réserve des demandes sans preuve : ni vidée par des envois vides, ni partagée entre vendeurs et autres demandes. */
+  neuf(); envoisBrevo.length = 0;
+  const vides = [];
+  for (let i = 0; i < 16; i++) vides.push((await traverser('/api/contact', await module('contact'), { corps: { x: '1' } })).status);
+  for (let i = 0; i < 6; i++) await traverser('/api/contact', await module('contact'), { corps: { ...envois.contact, prenom: 'CharlestotNZ' } });
+  for (let i = 0; i < 6; i++) await traverser('/api/visite', await module('visite'), { corps: envois.visite });
+  const vendeur = await traverser('/api/rappel', await module('rappel'), { corps: envois.rappel });
+  verifier('réserve vidée côté visites : un vendeur au contrôle bloqué passe encore', vides.every((v) => v === 400) && versAgence().length === 4 && vendeur.status === 200, `${versAgence().length} transmis`);
 
   /* Même avec des jetons valables : dix emails visiteurs par heure, vingt SMS par heure. */
   neuf(); envoisBrevo.length = 0;
@@ -1454,14 +1463,16 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   verifier('confirmations Brevo comptées dans le plafond de dix emails par heure', confirmations === 10 && versDehors().length === 10, `${confirmations} pour 12 demandes`);
   verifier('plafond atteint : jamais « envoyé », et le lien du document', /^503 .*guides\/bien-vendre-paris-2026\.pdf/.test(plein.guide) && /^503 .*fiches\/t-2640\.pdf/.test(plein['fiche-bien']) && plein['acquereur-prioritaire'].startsWith('503') && /^(?:429|500)/.test(plein.lettre), JSON.stringify(plein));
 
-  /* Quota d'emails Brevo épuisé : les demandes sans SMS d'habitude en envoient un. */
+  /* Quota d'emails Brevo épuisé : les demandes sans SMS d'habitude en envoient un, un CV ou un avis perdus s'annoncent. */
   {
     const fetchPlein = globalThis.fetch;
     globalThis.fetch = async (url, options = {}) => (String(url).endsWith('/smtp/email') ? new Response('{"code":"not_enough_credits"}', { status: 402 }) : fetchPlein(url, options));
     neuf(); envoisBrevo.length = 0;
-    for (const nom of ['contact', 'visite', 'recommandation']) await traverser(`/api/${nom}`, await module(nom), { corps: envois[nom], jeton: 'valable' });
+    const statuts = {};
+    for (const nom of ['contact', 'visite', 'recommandation', 'candidature', 'temoignage']) statuts[nom] = (await traverser(`/api/${nom}`, await module(nom), { corps: envois[nom], jeton: 'valable' })).status;
     globalThis.fetch = fetchPlein;
     verifier('quota d’emails épuisé : contact, visite et recommandation arrivent par SMS', smsPartis().length === 3 && smsPartis().every((a) => /0601020304/.test(a.corps.content)), smsPartis()[0]?.corps.content);
+    verifier('quota d’emails épuisé : candidat et témoin l’apprennent', statuts.candidature === 503 && statuts.temoignage === 503, JSON.stringify(statuts));
   }
 
   /* ---------------------------------------------------------------- WinWin */
@@ -1513,7 +1524,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   const robot = session(await ww('inscription', { corps: { ...membre, email: 'robot@example.com' } }));
   let passees = 0;
   for (let i = 0; i < 20; i++) if ((await ww('recos', { corps: proche, ...avecSession(robot) })).status === 200) passees++;
-  verifier('WinWin : compte sans preuve, 20 recommandations tentées, la réserve de 5 par heure s’applique', passees === 4 && versDehors().length === 0 && smsPartis().length <= 4, `${passees} passées après l'inscription`);
+  verifier('WinWin : compte sans preuve, 20 recommandations tentées, la réserve de 3 par heure s’applique', passees === 2 && versDehors().length === 0 && smsPartis().length <= 4, `${passees} passées après l'inscription`);
 
   /* Une seule preuve d'humain, l'adresse d'une victime : un email de bienvenue, puis plus rien. */
   neuf(); envoisBrevo.length = 0;
@@ -1532,9 +1543,37 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   await ww('express', { corps: { ...membre, prenom: 'Anne', email: 'notaire@example.com', ...proche }, jeton: 'valable' });
   verifier('WinWin : qui a ouvert le compte d’un notaire ne lit pas ses contacts', (await ww('espace', { methode: 'GET', ...avecSession(pirate) })).status === 401);
 
+  /* Membre d'avant la règle : une recommandation à son nom, sans preuve, ne le déconnecte pas. */
+  neuf();
+  await ww('moi', { methode: 'GET' });
+  d1.sqlite.prepare("INSERT INTO users (id, email, prenom, nom, code, cree_le) VALUES ('ancien', 'ancien@example.com', 'Anne', 'Durand', 'ANCIEN1', '2026-12-10T09:00:00.000Z')").run();
+  const jetonAncien = 'c'.repeat(64);
+  d1.sqlite.prepare("INSERT INTO sessions (jeton, user_id, expire_le) VALUES (?, 'ancien', ?)").run([...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jetonAncien)))].map((o) => o.toString(16).padStart(2, '0')).join(''), Date.now() + 86400000);
+  await ww('express', { corps: { ...membre, ...proche, email: 'ancien@example.com' } });
+  verifier('WinWin : un membre connu reste connecté', (await ww('espace', { methode: 'GET', ...avecSession(jetonAncien) })).status === 200);
+
+  /* Parrain : prévenu si son adresse est prouvée, et jamais avec une phrase à la place d'un prénom. */
+  envoisBrevo.length = 0;
+  await ww('inscription', { corps: { ...membre, prenom: 'Votre compte est bloqué', nom: 'rappelez', email: 'f1@example.com', parrain: 'ANCIEN1' }, jeton: 'valable' });
+  const mot = versDehors().find((a) => a.corps.to[0].email === 'ancien@example.com');
+  const code = (await (await ww('inscription', { corps: { ...membre, email: 'victime@example.com' }, jeton: 'valable' })).json()).user.code;
+  envoisBrevo.length = 0;
+  await ww('inscription', { corps: { ...membre, email: 'f2@example.com', parrain: code }, jeton: 'valable' });
+  verifier('WinWin : mot au parrain sans texte libre, et seulement à une adresse prouvée', /^Une personne vient de rejoindre/.test(mot?.corps.subject || '') && !/bloqué|rappelez/.test(mot.corps.htmlContent) && !versDehors().some((a) => a.corps.to[0].email === 'victime@example.com'), mot?.corps.subject);
+
+  /* Le bouton de bienvenue ouvre l'espace et prouve l'adresse. */
+  neuf(); envoisBrevo.length = 0;
+  await ww('inscription', { corps: membre, jeton: 'valable' });
+  const parBienvenue = session(await ww('jeton', { corps: { jeton: jetonRecu() } }));
+  envoisBrevo.length = 0;
+  await ww('recos', { corps: proche, ...avecSession(parBienvenue) });
+  verifier('WinWin : le bouton de bienvenue confirme l’adresse, les accusés de réception partent', Boolean(parBienvenue) && versDehors().length === 1 && /Jeanne/.test(versDehors()[0].corps.subject), versDehors()[0]?.corps.subject);
+
   neuf(); envoisBrevo.length = 0;
   for (let i = 0; i < 12; i++) await ww('connexion', { corps: { email: 'samy.santamarina@trudaines.com' } });
-  envoisBrevo.length = 0;
+  for (let i = 0; i < 8; i++) await ww('connexion', { corps: { email: 'samy.santamarina@trudaines.com' }, jeton: 'valable' });
+  verifier('WinWin : 12 demandes sans preuve puis 8 avec, l’agence reçoit ses 8 liens', versAgence().length === 8, `${versAgence().length} liens`);
+  neuf(); envoisBrevo.length = 0;
   await ww('connexion', { corps: { email: 'samy.santamarina@trudaines.com' }, jeton: 'valable' });
   const lienAgence = (/#\/jeton\/([a-f0-9]{64})/.exec(versAgence()[0]?.corps.htmlContent || '') || [])[1];
   const entree = await ww('jeton', { corps: { jeton: lienAgence } });
