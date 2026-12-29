@@ -90,7 +90,6 @@ const derniere = annees.at(-1);
 const precedente = annees.at(-2);
 const plusBasse = annees.reduce((a, b) => (b.paris.mediane < a.paris.mediane ? b : a));
 const SUIVIS = Object.entries(marche.suivis);
-const ventesRues = rues.rues.reduce((total, r) => total + r.ventes, 0);
 // Plus petit écart entre premier et neuvième décile, arrondi au millier inférieur.
 const ecartDeciles = Math.floor(Math.min(...Object.keys(marche.suivis).map((code) => rues.arrondissements[code].d9 - rues.arrondissements[code].d1)) / 1000) * 1000;
 

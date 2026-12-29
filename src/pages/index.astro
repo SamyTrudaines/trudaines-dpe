@@ -8,7 +8,6 @@ import { site, parrainage } from '../data/site';
 import { pourcent } from '../lib/bareme';
 import { estimationsQuartiers } from '../data/estimations-quartiers';
 import { agencesLocales } from '../data/agences-locales';
-import { prix } from '../lib/format';
 import { secteurs } from '../data/secteurs';
 import Ouverture from '../components/Ouverture.astro';
 import Manifeste from '../components/Manifeste.astro';
@@ -21,7 +20,6 @@ const biens = (await getCollection('biens', (b) => b.data.statut !== 'vendu' && 
 
 /** Mandats passés : la preuve du travail accompli, sans prix ni disponibilité. */
 const mandats = await getCollection('biens', (b) => b.data.archive);
-const totalReferences = mandats.length;
 const references = mandats
   .filter((b) => b.data.ville === 'Paris')
   .sort((a, b) => Number(b.data.statut === 'vendu') - Number(a.data.statut === 'vendu') || b.data.surface - a.data.surface)
@@ -148,7 +146,7 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
       </div>
     </section>
   ) : (
-    references.length > 0 && <ReferencesAccueil references={references} total={totalReferences} />
+    references.length > 0 && <ReferencesAccueil references={references} />
   )}
 
   <section class="section filet" aria-labelledby="au-dela-des-murs">
@@ -191,7 +189,7 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
   </section>
 
   {biens.length > 0 && references.length > 0 && (
-    <ReferencesAccueil references={references} total={totalReferences} />
+    <ReferencesAccueil references={references} />
   )}
 
   <Avis avis={avis} agregat={agregatAvis} />

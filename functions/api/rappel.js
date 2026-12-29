@@ -3,7 +3,7 @@ import {
   liste, gabaritNotification, gabaritClient, telephoneInternational, telephoneLisible, borner, expediteurNotifications,
   ligneControle, saluer,
 } from '../_lib/brevo.js';
-import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/demandes.js';
+import { noterDemande, lienDemande, texteSms, communeDepuis, provenanceSure } from '../_lib/demandes.js';
 
 /**
  * Demande de rappel par Samy, l'autre voie du formulaire d'estimation.
@@ -39,7 +39,7 @@ export async function onRequestPost({ request, env, data }) {
     // Journal et lien « appelé » : sans base liée, la demande part comme avant, sans lien.
     const id = await noterDemande(env, {
       genre: 'rappel', etape: 'complete', prenom, telephone, email, adresse,
-      commune: communeDepuis(adresse, valeur('secteur')), moment,
+      commune: communeDepuis(adresse, valeur('secteur')), moment, provenance: valeur('provenance'),
     });
     const lien = await lienDemande(env, id);
 
@@ -53,6 +53,7 @@ export async function onRequestPost({ request, env, data }) {
         ['Email', email],
         ['Secteur', valeur('secteur')],
         ['Page d’origine', valeur('origine')],
+        ['Origine', provenanceSure(valeur('provenance'))],
         ligneControle(humain),
       ], lien ? { texte: 'Noter l’appel', url: lien } : undefined),
       repondreA: email || undefined,

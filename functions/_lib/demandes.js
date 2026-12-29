@@ -26,6 +26,16 @@ const SCHEMA = [
 
 const prets = new WeakSet();
 
+/** Colonne née après la table : ajoutée si elle manque. Un échec ne ferme pas le journal. */
+async function ajouterProvenance(db) {
+  try {
+    const { results = [] } = await db.prepare("SELECT name FROM pragma_table_info('demandes')").all();
+    if (!results.some((c) => c.name === 'provenance')) await db.prepare("ALTER TABLE demandes ADD COLUMN provenance TEXT NOT NULL DEFAULT ''").run();
+  } catch (erreur) {
+    console.error('Colonne provenance non ajoutée', String(erreur && erreur.message ? erreur.message : erreur).slice(0, 200));
+  }
+}
+
 /** La table se crée seule au premier appel. Renvoie null sans base liée ou si la base ne répond pas. */
 export async function journal(env) {
   const db = env && env.WINWIN_DB;
@@ -33,6 +43,7 @@ export async function journal(env) {
   try {
     if (!prets.has(db)) {
       await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
+      await ajouterProvenance(db);
       prets.add(db);
     }
     return db;
@@ -78,11 +89,36 @@ export function communeDepuis(adresse, secteur = '') {
 }
 
 /**
+ * Origine jointe par la page (utm, site d'où arrive le visiteur ou « direct », public/js/formulaires.js) : quelques
+ * mots courts, sans lien ni code. Toute autre valeur est ignorée, la demande passe. Pour l'agence seule.
+ */
+export function provenanceSure(valeur) {
+  const texte = String(valeur ?? '').trim();
+  return /^(?!.*www\.)[a-zà-öø-ÿ0-9._ -]{1,125}$/i.test(texte) ? texte.toLowerCase() : '';
+}
+
+/**
+ * Note une demande, puis son origine. L'origine s'écrit à part : son échec ne perd jamais une demande.
+ * La première origine connue reste ; « direct » cède la place à une origine plus précise.
+ */
+export async function noterDemande(env, { provenance, ...demande }) {
+  const id = await noterLigne(env, demande);
+  const origine = provenanceSure(provenance);
+  if (!id || !origine) return id;
+  try {
+    await env.WINWIN_DB.prepare("UPDATE demandes SET provenance = ? WHERE id = ? AND provenance IN ('', 'direct')").bind(origine, id).run();
+  } catch (erreur) {
+    console.error('Origine non notée', String(erreur && erreur.message ? erreur.message : erreur).slice(0, 200));
+  }
+  return id;
+}
+
+/**
  * Note une demande et renvoie son identifiant, ou null sans journal. Une demande complète qui suit
  * une demande commencée du même téléphone depuis moins de 24 heures reprend sa ligne : l'heure de
  * réception reste celle du premier signal, qui est celle que le rappel doit battre.
  */
-export async function noterDemande(env, { genre, etape, prenom, telephone, email, adresse, commune, horizon, proprietaire, moment }) {
+async function noterLigne(env, { genre, etape, prenom, telephone, email, adresse, commune, horizon, proprietaire, moment }) {
   const db = await journal(env);
   if (!db) return null;
   const tel = telephoneInternational(telephone) || borner(String(telephone || '').replace(/[^\d+]/g, ''), 20);

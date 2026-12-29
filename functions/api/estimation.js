@@ -2,7 +2,7 @@ import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
   liste, gabaritNotification, gabaritClient, telephoneInternational, expediteurNotifications, ligneControle, saluer,
 } from '../_lib/brevo.js';
-import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/demandes.js';
+import { noterDemande, lienDemande, texteSms, communeDepuis, provenanceSure } from '../_lib/demandes.js';
 import { nomDeRue } from '../_lib/rues.js';
 
 /*
@@ -77,6 +77,7 @@ async function contactRecu(request, env, donnees, humain) {
     ['Secteur', valeur('secteur')],
     ['Quartier', valeur('quartier')],
     ['Page d’origine', valeur('origine')],
+    ['Origine', provenanceSure(valeur('provenance'))],
     ['Accord pour être recontacté', valeur('accordRappel') === 'oui' ? 'Oui' : 'Non'],
     ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
     ligneControle(humain),
@@ -84,7 +85,7 @@ async function contactRecu(request, env, donnees, humain) {
   // Journal et lien « appelé » : sans base liée, la demande part comme avant, sans lien.
   const id = await noterDemande(env, {
     genre: 'estimation', etape: 'commencee', prenom: valeur('prenom'), telephone: valeur('telephone'), email: emailSaisi,
-    adresse: valeur('adresse'), commune: communeDepuis(valeur('adresse'), valeur('secteur')),
+    adresse: valeur('adresse'), commune: communeDepuis(valeur('adresse'), valeur('secteur')), provenance: valeur('provenance'),
   });
   const lien = await lienDemande(env, id);
   await envoyerEmail(env, {
@@ -158,6 +159,7 @@ export async function onRequestPost({ request, env, data }) {
       ['Quartier', valeur('quartier')],
       // Page quartier ou rue d'où part la demande : dit à l'agence ce que le visiteur lisait.
       ['Page d’origine', valeur('origine')],
+      ['Origine', provenanceSure(valeur('provenance'))],
       ['Nom', nomComplet],
       ['Email', email || 'Non donné'],
       ['Téléphone', valeur('telephone')],
@@ -173,7 +175,7 @@ export async function onRequestPost({ request, env, data }) {
     const id = await noterDemande(env, {
       genre: 'estimation', etape: 'complete', prenom, telephone: valeur('telephone'), email,
       adresse: valeur('adresse'), commune: communeDepuis(valeur('adresse'), valeur('secteur')),
-      horizon: valeur('horizon'), proprietaire: valeur('proprietaire'),
+      horizon: valeur('horizon'), proprietaire: valeur('proprietaire'), provenance: valeur('provenance'),
     });
     const lien = await lienDemande(env, id);
 

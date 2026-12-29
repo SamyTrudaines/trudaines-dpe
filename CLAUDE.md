@@ -62,8 +62,9 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Formulaire d'estimation, inspiré de MeilleursAgents : moins d'une minute sur téléphone, une question par écran,
   le contact demandé dès la deuxième étape (choix de Samy du 26 novembre 2026), jamais de prix sans contact. Six étapes, choix en pastilles (`.choix`) plutôt qu'en menus : 1 adresse et
   type en six cases illustrées (`PictoBien` : appartement, maison, duplex, loft ou atelier, hôtel particulier, immeuble
-  ou local ; duplex et loft comptent comme appartement, hôtel particulier comme maison) ; 2 prénom, nom, téléphone, email facultatif
-  (choix de Samy du 26 novembre 2026 ; consentement facultatif, réservé à l'information sur les prix), envoyés aussitôt à l'agence (`data-envoi-contact`,
+  ou local ; duplex et loft comptent comme appartement, hôtel particulier comme maison) ; 2 prénom, nom, téléphone et email,
+  tous obligatoires (email et numéro valables exigés depuis le 9 décembre 2026, choix de Samy), avec l'accord pour être recontacté, obligatoire lui
+  aussi, et la case des prix du quartier, facultative ; envoyés aussitôt à l'agence (`data-envoi-contact`,
   `etape=contact` : email « ESTIMATION COMMENCÉE » et SMS, même si le visiteur s'arrête ensuite) ; 3 surface, pièces, chambres, salles de bain, avec l'aperçu du nombre de
   ventes signées de la rue (jamais le prix) ; 4 état (neuf, rénové, très bon, correct, à rénover), extérieur (aucun, balcon, terrasse et sa surface) et atouts facultatifs ;
   5 étage et étages de l'immeuble en compteurs − / + liés (0 = rez-de-chaussée), ascenseur (étape sautée hors appartement) ;
@@ -211,6 +212,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 
 - Liens courts suivis : `/l/<canal>` dans `public/_redirects` (signature, google, linkedin, instagram, panneau, flyer,
   winwin...), redirection 302 avec paramètres utm vers la page cible ; GA4 `G-VP03SDNLJG` dans `site.ga4`.
+- Origine de chaque demande de vendeur : utm de l'adresse, sinon site d'où arrive le visiteur, sinon « direct », joints à l'envoi
+  (`provenance`, `public/js/formulaires.js`), sans cookie ni stockage. Filtrée par `provenanceSure` (`functions/_lib/demandes.js`), lue
+  sous « Origine » dans l'email à l'agence, comptée sur `/api/demandes/releve`, jamais dans un email au visiteur. Un nouveau support
+  imprimé ou message prend son propre lien `/l/`, en mots courts sans accent.
 
 - Pages introuvables : `functions/_middleware.js` renvoie toute page HTML en 404 vers l'accueil (301), choix de Samy ;
   les fichiers (images, flux, PDF) gardent leur 404. Les anciennes adresses connues ont leur cible précise dans
@@ -249,6 +254,20 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   rien ne part vers cette adresse, sauf réponse immédiate à une preuve d'humain ; le premier lien ouvert ferme les sessions d'avant.
   Session d'un an pour un prescripteur, de trente jours pour l'agence. Liens de connexion comptés par membre.
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
+
+- Acquéreurs prioritaires : page `/acquereurs-prioritaires` (hors plan du site), inscription confirmée par email chez Brevo
+  (`functions/api/acquereur-prioritaire.js`, réglages dans `functions/_lib/acquereurs.js`). Un bien devenu diffusable part aux acquéreurs dont il remplit
+  les critères après la fusion (`scripts/acquereurs/envoyer.mjs`, appelé par `indexnow.yml`). Tant que `envoiActif` est faux, l'envoi reste un essai
+  adressé à Samy seul ; ne le passer à vrai que sur son ordre.
+- Légataires universels : chaque lundi, `scripts/legataires.mjs` relève les avis publiés dans les journaux d'annonces légales vers la feuille privée de Samy,
+  et `scripts/legataires-envoi.mjs` poste les courriers par Service Postal (secret `SERVICEPOSTAL_API_KEY`). Le journal GitHub est public : des nombres,
+  jamais un nom ni une adresse. Modifier `legataires.mjs` sur une branche `claude/` lance un essai qui écrit à Samy.
+- IndexNow : chaque fusion sur main qui touche `src/` ou `public/` signale les pages changées à Bing (`scripts/indexnow.mjs`, clé publique à la racine de
+  `public/`). Un contenu modifié signale ses seules pages, un gabarit ou un style signale tout le plan du site.
+- Connecteur des assistants : `functions/mcp.js`, servi sur `/mcp`, présenté sur `/connecteur-ia`, en lecture seule, tiré de `/connecteur.json` construit avec
+  le site. Vérification : `npm run verifier-connecteur`.
+- `public/images/mail/` (logo, signature) est appelé par les emails Brevo et par des messages déjà envoyés : ne jamais supprimer ni renommer un de ces fichiers,
+  ni aucun fichier de `public/` au motif qu'aucune page ne l'appelle.
 
 ## Vérifications avant chaque envoi
 `npm run build`, `npm run check`, `npm run verifier`, `npm run test-formulaires`,

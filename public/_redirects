@@ -4,10 +4,10 @@
 # l'ancien site viennent donc AVANT les règles à motif, sinon /nos-actualites/:slug
 # capterait les anciennes adresses avant qu'elles trouvent leur article.
 # La canonicalisation https et www se règle dans le tableau de bord Cloudflare,
-# voir DEPLOIEMENT.md, section « Règles de redirection ».
+# voir DEPLOIEMENT.md, section « Forcer une seule adresse canonique ».
 
 # --- Anciennes annonces, adresses exactes ----------------------------------
-# Produites par scripts/importer-ancien-site.mjs, slugs arrêtés à la relecture.
+# Relevées à la reprise de l'ancien site, en septembre 2026, slugs arrêtés à la relecture.
 /vente/1-paris/appartement/162-appartement-etage-eleve-89m-4-pieces-lumineux-trudaine-75009                                        /bien/appartement-4-pieces-89m2-haussmannien-trudaine-condorcet  301
 /vente/1-paris/appartement/172-appartement-etage-eleve-63m-3-pieces-lumineux-montmartre                                            /bien/appartement-3-pieces-63m2-renove-abbesses                  301
 /vente/1-paris/appartement/180-appartement-2-pieces-43m-renove-rue-vaneau                                                          /bien/appartement-2-pieces-43m2-renove-rue-vaneau                301
@@ -28,9 +28,8 @@
 /vente/81-bagnolet/maison/48-maison-architecturale-de-5-chambres-avec-terrasse-bagnolet-limite-montreeuil                          /bien/maison-architecte-200m2-terrasse-bagnolet                  301
 
 # --- Ancien blog, adresses exactes ------------------------------------------
-# Les quatre adresses pointant vers /panorama correspondent à des actualités
-# restées vides sur l'ancien site : seul le titre existait, il n'y avait rien
-# à reprendre. Elles renvoient vers l'index en attendant d'être écrites.
+# Les actualités restées vides sur l'ancien site, où seul le titre existait,
+# mènent à l'article qui traite aujourd'hui le même sujet.
 /nos-actualites/credit-immobilier-la-bce-frappe-fort-ce-qu-il-faut-comprendre-en-avril-2025.html                                   /panorama/credit-immobilier-decision-bce-avril-2025              301
 /nos-actualites/immobilier-a-paris-en-avril-2025-retour-du-dynamisme-les-chiffres-qui-comptent.html                                /panorama/immobilier-paris-avril-2025-retour-du-dynamisme        301
 /nos-actualites/immobilier-et-ia-en-2025-les-6-outils-qui-vont-transformer-votre-performance.html                                  /panorama/immobilier-et-ia-2025-six-outils                       301
@@ -43,6 +42,34 @@
 # Adresse fautive de l'ancien site : le « : » y est suivi d'un « _ », pas d'une
 # lettre, Cloudflare le lit donc tel quel et non comme un paramètre.
 /nos-actualites/https:__www.trudaines.fr_rejoindre-les-experts-9-18  /nous-rejoindre  301
+
+# --- Liens courts suivis, à diffuser hors du site ----------------------------
+# Un lien par canal : GA4 (Acquisition, source / support) dit d'où viennent les
+# visiteurs et les demandes. Code 302 : la cible peut changer sans que les
+# navigateurs gardent l'ancienne en mémoire. Les sites partenaires et la presse
+# pointent, eux, directement vers la page voulue : un lien direct compte mieux
+# pour Google qu'un lien qui passe par une redirection.
+/l/signature      /?utm_source=signature&utm_medium=email                            302
+/l/google         /?utm_source=google&utm_medium=fiche-etablissement                  302
+/l/linkedin       /?utm_source=linkedin&utm_medium=social                             302
+/l/instagram      /?utm_source=instagram&utm_medium=social                            302
+/l/facebook       /?utm_source=facebook&utm_medium=social                             302
+/l/youtube        /?utm_source=youtube&utm_medium=social                              302
+/l/tiktok         /?utm_source=tiktok&utm_medium=social                               302
+/l/whatsapp       /?utm_source=whatsapp&utm_medium=message                            302
+/l/podcast        /samy-santamarina?utm_source=podcast&utm_medium=audio               302
+/l/panneau        /estimation?utm_source=panneau&utm_medium=qr                        302
+/l/flyer          /estimation?utm_source=flyer&utm_medium=qr                          302
+/l/flyer-montmartre   /estimation/paris-18/montmartre?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-montmartre                 302
+/l/flyer-trudaine     /estimation/paris-9/trudaine-maubeuge?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-trudaine           302
+/l/flyer-martyrs      /estimation/paris-9/martyrs-lorette?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-martyrs              302
+/l/carte          /estimation?utm_source=carte-de-visite&utm_medium=qr                302
+/l/winwin         /recommander?utm_source=winwin&utm_medium=partage                   302
+/l/apporteur      https://winwin.trudaines.com/?utm_source=signature&utm_medium=email     302
+/l/prix           /prix-immobilier?utm_source=partage&utm_medium=message              302
+/l/estimer        /estimation?utm_source=reseau&utm_medium=message                    302
+/l/inscription    https://winwin.trudaines.com/?utm_source=reseau&utm_medium=message#/inscription     302
+# Placés avant la première règle à motif : au-delà, Cloudflare ne lit que 100 lignes.
 
 # --- Anciennes annonces, motifs ---------------------------------------------
 # Un seul segment après /vente désignait une page de liste de l'ancien site,
@@ -133,31 +160,6 @@
 /flux/trovit-fr.xml  /feeds/trovit.xml  301
 /flux/photos/*  /feeds/photos/:splat  301
 /flux/*  /feeds/:splat  301
-
-# --- Liens courts suivis, à diffuser hors du site ----------------------------
-# Un lien par canal : GA4 (Acquisition, source / support) dit d'où viennent les
-# visiteurs et les demandes. Code 302 : la cible peut changer sans que les
-# navigateurs gardent l'ancienne en mémoire. Les sites partenaires et la presse
-# pointent, eux, directement vers la page voulue : un lien direct compte mieux
-# pour Google qu'un lien qui passe par une redirection.
-/l/signature      /?utm_source=signature&utm_medium=email                            302
-/l/google         /?utm_source=google&utm_medium=fiche-etablissement                  302
-/l/linkedin       /?utm_source=linkedin&utm_medium=social                             302
-/l/instagram      /?utm_source=instagram&utm_medium=social                            302
-/l/facebook       /?utm_source=facebook&utm_medium=social                             302
-/l/youtube        /?utm_source=youtube&utm_medium=social                              302
-/l/tiktok         /?utm_source=tiktok&utm_medium=social                               302
-/l/whatsapp       /?utm_source=whatsapp&utm_medium=message                            302
-/l/podcast        /samy-santamarina?utm_source=podcast&utm_medium=audio               302
-/l/panneau        /estimation?utm_source=panneau&utm_medium=qr                        302
-/l/flyer          /estimation?utm_source=flyer&utm_medium=qr                          302
-/l/flyer-montmartre   /estimation/paris-18/montmartre?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-montmartre                 302
-/l/flyer-trudaine     /estimation/paris-9/trudaine-maubeuge?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-trudaine           302
-/l/flyer-martyrs      /estimation/paris-9/martyrs-lorette?utm_source=flyer&utm_medium=qr&utm_campaign=boitage-martyrs              302
-/l/carte          /estimation?utm_source=carte-de-visite&utm_medium=qr                302
-/l/winwin         /recommander?utm_source=winwin&utm_medium=partage                   302
-/l/apporteur      https://winwin.trudaines.com/?utm_source=signature&utm_medium=email     302
-/l/prix           /prix-immobilier?utm_source=partage&utm_medium=message              302
 
 # Articles Actu, adresses courtes données par Samy (13 octobre 2026).
 /demembrement-nue-propriete-usufruit           /panorama/demembrement-nue-propriete-usufruit           301

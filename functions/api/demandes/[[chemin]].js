@@ -167,6 +167,9 @@ async function releve(request, env) {
   const parSemaine = lundis.map((lundi) => ligneMesure(`Semaine du ${jourLisible(lundi)}`, mesurer(demandes.filter((d) => lundiParis(d.recue_le) === lundi)))).join('');
   const total = ligneMesure(`${SEMAINES} semaines`, mesurer(demandes));
 
+  const origines = Map.groupBy(demandes, (d) => d.provenance || 'inconnue');
+  const parOrigine = [...origines].sort((a, b) => b[1].length - a[1].length).map(([origine, liste]) => ligneMesure(origine, mesurer(liste))).join('');
+
   const toutes = demandes.map((d) => `<tr>
     <td>${echapper(dateLisible(d.recue_le))}</td>
     <td><a href="${echapper(liens.get(d.id) || '#')}">${echapper(d.prenom || 'Sans prénom')}</a></td>
@@ -184,6 +187,10 @@ ${attente.length ? `<div class="large"><table><thead><tr><th>Prénom</th><th>Té
 <h2>Par semaine</h2>
 <div class="large"><table><thead><tr><th>Semaine</th><th>Demandes</th><th>Rappelées</th><th>Délai médian</th><th>En moins d’une heure</th><th>Rendez-vous</th></tr></thead>
 <tbody>${parSemaine}</tbody><tfoot>${total}</tfoot></table></div>
+<h2>Par origine</h2>
+<p>Lien suivi, sinon site d’où arrive le visiteur.</p>
+<p>« direct » compte aussi le visiteur passé par une autre page du site avant sa demande.</p>
+${parOrigine ? `<div class="large"><table><thead><tr><th>Origine</th><th>Demandes</th><th>Rappelées</th><th>Délai médian</th><th>En moins d’une heure</th><th>Rendez-vous</th></tr></thead><tbody>${parOrigine}</tbody></table></div>` : '<p>Aucune demande sur la période.</p>'}
 <h2>Robots bloqués</h2>
 <p>Envois arrêtés à l’entrée du site, sur sept jours.</p>
 ${blocages.length ? `<div class="large"><table><thead><tr><th>Motif</th><th>Envois</th></tr></thead><tbody>${blocages.map(([motif, n]) => `<tr><td>${echapper(motif)}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>` : '<p>Aucun.</p>'}
