@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env, data }) {
   const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const valeur = (champ) => borner(String(donnees.get(champ) || '').trim(), 200);
     const chiffres = (champ) => valeur(champ).replace(/\D/g, '').replace(/^0+/, '');

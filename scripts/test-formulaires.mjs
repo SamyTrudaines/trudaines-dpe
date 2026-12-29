@@ -254,7 +254,7 @@ for (const [nom, champs, ecarte] of [
   ['envoi sans JavaScript', {}, false],
 ]) {
   appels.length = 0;
-  await estimation.onRequestPost({ data: HUMAIN, request: requete({ ...demandeComplete, ...champs }), env });
+  await estimation.onRequestPost({ data: {}, request: requete({ ...demandeComplete, ...champs }), env });
   const ok = ecarte ? appels.length === 0 : appels.length > 0;
   if (!ok) echecs++;
   console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${nom} · ${ecarte ? 'écarté' : 'transmis'} attendu, appels réseau ${appels.length}`);
@@ -1362,6 +1362,17 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     const r = await traverser(`/api/${nom}`, fonction, { corps: donnees, jeton: 'valable' });
     verifier(`${nom} : jeton valable accepté, et seulement à l'adresse officielle`, seul && r.status === 200 && versDehors().length === 1, `${technique.status} · ${r.status} · ${versDehors().length} email(s) vers le visiteur`);
   }
+
+  /* Une preuve d'humain lève les indices qui tombent aussi sur de vrais clients ; sans elle, ils écartent toujours. */
+  const vrais = [];
+  for (const champs of [{ prenom: 'Martin', nom: 'Martin' }, { prenom: '伟', nom: '李' }, { duree: '1200' }]) {
+    for (const jeton of ['valable', '']) {
+      neuf(); envoisBrevo.length = 0;
+      await traverser('/api/contact', await module('contact'), { corps: { ...envois.contact, ...champs }, jeton });
+      vrais.push(versAgence().length);
+    }
+  }
+  verifier('« Martin Martin », nom en chinois, saisie rapide : transmis avec preuve d’humain, écartés sans', vrais.join() === '1,0,1,0,1,0', vrais.join());
 
   /* Secret effacé par mégarde dans Cloudflare : la porte se ferme. En local, rien n'est vérifié. */
   neuf({ TURNSTILE_SECRET: '' }); envoisBrevo.length = 0;

@@ -7,7 +7,7 @@ export async function onRequestPost({ request, env, data }) {
   const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const manquants = champsManquants(donnees, ['prenom', 'nom', 'email', 'telephone', 'sujet', 'message']);
     if (manquants.length || !emailValide(donnees.get('email'))) {

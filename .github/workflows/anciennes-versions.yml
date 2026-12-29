@@ -1,6 +1,6 @@
 name: Anciennes versions du site
 
-# Garde la version en ligne et la dernière en relecture, retire les autres (scripts/anciennes-versions.mjs).
+# Garde la version en ligne et celles préparées depuis, retire les autres (scripts/anciennes-versions.mjs).
 # Depuis une branche de travail : compte seulement. Chaque lundi, ou à la demande depuis main : retire.
 on:
   schedule:

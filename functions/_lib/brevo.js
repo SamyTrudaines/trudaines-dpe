@@ -102,9 +102,12 @@ const DELAI_MINIMUM = 2500;
  * mot collé à deux majuscules (« CharlestotNZ », « DanieltedGM », « RobertGM »). Aucun prénom réel
  * ne s'écrit ainsi ; un prénom tout en capitales (« JEAN ») ou composé (« Jean-Marie ») passe.
  */
-function signatureRobot(donnees) {
+function signatureRobot(donnees, humain) {
   const prenom = String(donnees.get('prenom') || '').trim();
   if (/^\p{Lu}\p{Ll}+\p{Lu}{2}$/u.test(prenom)) return true;
+  // Les indices qui suivent tombent aussi sur de vraies personnes : un acquéreur qui écrit son nom en
+  // chinois, un « Martin Martin ». Une preuve d'humain les lève.
+  if (humain) return false;
 
   /*
    * Rafale du 12 novembre 2026 à 2 h 59 : une centaine d'envois en une seconde, avec dans « prénom » et
@@ -129,9 +132,10 @@ function signatureRobot(donnees) {
   return false;
 }
 
-export function suspect(donnees) {
+export function suspect(donnees, humain = false) {
   if (PIEGES.some((champ) => String(donnees.get(champ) || '').trim() !== '')) return true;
-  if (signatureRobot(donnees)) return true;
+  if (signatureRobot(donnees, humain)) return true;
+  if (humain) return false;
   const duree = parseInt(donnees.get('duree') || '', 10);
   if (Number.isFinite(duree)) return duree >= 0 && duree < DELAI_MINIMUM;
   const horodatage = parseInt(donnees.get('horodatage') || '0', 10);

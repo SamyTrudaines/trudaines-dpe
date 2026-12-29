@@ -342,14 +342,12 @@ const CONFIRMATION = 'METTRE EN LIGNE trudaines.com';
   verifier('Rétablissement : www revient à son état d’origine', rb.reussite === true && www.length === 1 && www[0].rrset_type === 'A' && www[0].rrset_values[0] === '203.0.113.10');
 }
 
-/* Retrait des anciennes versions : jamais celle en ligne, ni la dernière en relecture. */
+/* Retrait des anciennes versions : jamais celle en ligne, ni une plus récente (en construction, en relecture). */
 {
   const { aRetirer } = await import(new URL('./anciennes-versions.mjs', import.meta.url).href);
-  const jour = (n) => new Date(Date.parse('2026-12-29T12:00:00Z') - n * 86400000).toISOString();
-  const v = (id, environment, branch, n) => ({ id, environment, created_on: jour(n), deployment_trigger: { metadata: { branch } } });
-  const versions = [v('p1', 'production', 'main', 40), v('enligne', 'production', 'main', 3), v('p3', 'production', 'main', 1), v('a1', 'preview', 'claude/x', 2), v('a2', 'preview', 'claude/x', 1), v('b1', 'preview', 'claude/vieille', 30)];
-  const ids = aRetirer(versions, 'enligne', Date.parse('2026-12-29T12:00:00Z')).map((x) => x.id).join();
-  verifier('Anciennes versions : en ligne, en construction et dernière relecture gardées, le reste retiré', ids === 'p1,a1,b1', ids);
+  const v = (id, jour) => ({ id, created_on: `2026-12-${jour}T12:00:00Z` });
+  const ids = aRetirer([v('relecture', 29), v('construction', 28), v('enligne', 27), v('meme-jour', 27), v('essai', 26), v('vieille', 10)], 'enligne').map((x) => x.id).join();
+  verifier('Anciennes versions : celle en ligne et les plus récentes gardées, le reste retiré', ids === 'meme-jour,essai,vieille', ids);
 }
 
 console.log(echecs ? `${echecs} échec(s)` : 'Toute la mise en ligne se comporte comme prévu.');

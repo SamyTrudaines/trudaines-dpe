@@ -1,31 +1,20 @@
 /**
  * Anciennes versions du site, gardées une par une par Cloudflare Pages.
  *
- * Chaque envoi vers GitHub en crée une, avec sa propre adresse. Deux servent : la version en ligne, et la
- * dernière préparée pour relecture. Les autres sont retirées ; leur code reste dans GitHub.
+ * Chaque envoi vers GitHub en crée une, avec sa propre adresse. Servent la version en ligne et celles préparées
+ * depuis, pour relecture. Les autres sont retirées ; leur code reste dans GitHub.
  *
  * MODE=compter (par défaut) : lit et compte. MODE=retirer : retire. Voir .github/workflows/anciennes-versions.yml.
  */
 import { client, pause } from './mise-en-ligne/http.mjs';
 import { COMPTE_CLOUDFLARE, PROJET_PAGES } from './mise-en-ligne/config.mjs';
 
-const RELECTURE_JOURS = 14;
 const DUREE_MAX = 25 * 60000;
 
-/** Versions à garder : celle en ligne, celle qui se construit pour la remplacer, la plus récente de chaque branche en relecture. */
-export function aRetirer(versions, enLigne, maintenant = Date.now()) {
-  const garder = new Set([enLigne]);
+/** Tout ce qui a été construit avant la version en ligne. Une version plus récente est en construction ou en relecture. */
+export function aRetirer(versions, enLigne) {
   const depuis = Date.parse(versions.find((v) => v.id === enLigne).created_on);
-  const vues = new Set();
-  for (const v of [...versions].sort((a, b) => Date.parse(b.created_on) - Date.parse(a.created_on))) {
-    const branche = v.deployment_trigger?.metadata?.branch || '';
-    if (v.environment === 'production' && Date.parse(v.created_on) > depuis) garder.add(v.id);
-    if (v.environment !== 'production' && branche && !vues.has(branche)) {
-      vues.add(branche);
-      if (maintenant - Date.parse(v.created_on) < RELECTURE_JOURS * 86400000) garder.add(v.id);
-    }
-  }
-  return versions.filter((v) => !garder.has(v.id));
+  return versions.filter((v) => v.id !== enLigne && Date.parse(v.created_on) <= depuis);
 }
 
 async function principal() {

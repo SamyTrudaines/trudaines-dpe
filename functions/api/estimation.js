@@ -100,7 +100,7 @@ export async function onRequestPost({ request, env, data }) {
   const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
     if (String(donnees.get('etape') || '') === 'contact') return await contactRecu(request, env, donnees, humain);
 
     // Étage et ascenseur n'existent que pour un appartement : le formulaire les retire pour une maison.
