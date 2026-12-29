@@ -68,13 +68,15 @@ const engagements = [
       "Samy Santamarina fait l'estimation, les visites, la négociation et le suivi jusqu'à la signature. Personne ne reprend votre dossier en cours de route.",
   },
 ];
-/* Les quatre arrondissements contigus du coeur de l'agence ; le 7e et le 16e restent en liens. */
+/* Pages agence présentées en tête du volet replié « Notre territoire » ; le 7e et le 16e suivent en liens. */
 const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
 ---
 <Layout
   ancreEstimation="#accueil-adresse"
   titre="Trudaines, agence immobilière à Paris 9e, 18e et Montmartre"
   description={`Agence immobilière premium à Paris 9e, 18e et Montmartre : appartements de caractère et grandes surfaces. Avis de valeur sous 24 h. ${preuveAvis}.`}
+  titrePartage="Trudaines, agence immobilière à Paris"
+  descriptionPartage="Vente d'appartements familiaux ou de caractère en exclusivité. Avis de valeur écrit présenté sous 24 heures après la découverte du bien."
   enteteSurPhoto
   donnees={[siteWeb]}
 >
@@ -95,9 +97,13 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
           </p>
           {/* Qui, où, quoi, en une phrase lisible hors contexte : c'est elle qu'un assistant reprend pour présenter l'agence. */}
           <p class="mt-5 max-w-2xl text-[color:var(--color-ardoise)]" id="reponse-courte">
-            Trudaines Immobilier est une agence immobilière indépendante et premium, fondée en septembre 2024 par Samy Santamarina,
-            installée au {site.adresse.rue}, Paris {site.adresse.codePostal.replace(/^750/, '')}e. Vente d'appartements familiaux et de
-            caractère, de préférence en mandat exclusif, et avis de valeur écrit remis sous 24 heures après la visite, dans les 9e, 10e, 17e et 18e arrondissements et dans tout Paris.
+            <span class="block">
+              Trudaines Immobilier est une agence immobilière indépendante et premium, fondée en septembre 2024 par Samy Santamarina,
+              installée au {site.adresse.rue}, Paris {site.adresse.codePostal.replace(/^750/, '')}e.
+            </span>
+            {/* Les deux phrases sont celles de Samy (29 décembre 2026). Aucun arrondissement ici : un proche qui recommande l'agence croirait qu'elle ne vend pas ailleurs. */}
+            <span class="mt-2 block text-balance text-[color:var(--color-encre)]">Vente d'appartements familiaux ou de caractère en exclusivité.</span>
+            <span class="block text-balance text-[color:var(--color-encre)]">Avis de valeur écrit présenté sous 24&nbsp;heures après la découverte du bien.</span>
           </p>
           {agregatAvis.total > 0 && (
             <a href="/avis" class="preuve-avis" data-evt="accueil_avis">
@@ -134,7 +140,7 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
       <div class="conteneur">
         <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <h2 id="biens-accueil" class="titre-2">Nos biens à vendre à Paris</h2>
-          <a href="/acheter" class="lien-souligne text-sm">Tous les biens à la vente</a>
+          <a href="/acheter" class="lien-souligne">Tous les biens à la vente</a>
         </div>
         <div class="mt-8 md:mt-10">
           <VitrineBiens biens={biens} />
@@ -146,38 +152,39 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
   )}
 
   <section class="section filet" aria-labelledby="au-dela-des-murs">
-    <div class="conteneur max-w-3xl">
+    <div class="conteneur">
       <p class="surtitre marque-filet">Au-delà des murs</p>
       <h2 id="au-dela-des-murs" class="titre-2 mt-6">Chaque vente a sa difficulté. Nous la réglons.</h2>
-      <p class="chapo mt-6">
+      <p class="chapo mt-6 max-w-3xl">
         Séparation, succession, déménagement, appartement vide : nous cherchons la solution avec vous, puis nous
         la mettons en œuvre.
       </p>
-      <p class="mt-6 text-[color:var(--color-ardoise)]">
+      <p class="mt-4 max-w-3xl text-[color:var(--color-ardoise)]">
         Nous avons déjà fait refaire un règlement de copropriété, réparer des moulures et remettre un Velux en
         état. Nous trouvons le bon artisan et le bon juriste. Vous gardez un seul interlocuteur.
       </p>
-      <p class="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm">
-        <a href="/vendre/divorce" class="lien-souligne">Séparation</a>
-        <a href="/vendre/succession" class="lien-souligne">Succession</a>
-        <a href="/vendre/demenagement" class="lien-souligne">Déménagement</a>
-      </p>
+      <ul class="situations-accueil mt-8" aria-label="Votre situation">
+        <li><a href="/vendre/divorce">Séparation</a></li>
+        <li><a href="/vendre/succession">Succession</a></li>
+        <li><a href="/vendre/demenagement">Déménagement</a></li>
+      </ul>
     </div>
   </section>
 
   <section class="pb-2 md:pb-4">
     <div class="conteneur">
-      <ul class="reperes reperes-deux" aria-label="Estimation : conditions et délais">
+      <ul class="reperes reperes-alignes" aria-label="Estimation : conditions, délai et téléphone">
         <li>
           <span class="reperes-chiffre">0 €</span>
           <span class="reperes-texte">Avis de valeur offert si vous vendez dans les trois mois.</span>
         </li>
         <li>
           <span class="reperes-chiffre">24 h</span>
-          <span class="reperes-texte">
-            Avis de valeur écrit sous 24 heures après la visite. Appelez le{' '}
-            <a href={`tel:${site.telephoneLien}`} data-evt="clic_telephone" class="lien-souligne whitespace-nowrap">{site.telephone}</a>
-          </span>
+          <span class="reperes-texte">Avis de valeur écrit présenté sous 24&nbsp;heures après la découverte du bien.</span>
+        </li>
+        <li>
+          <a href={`tel:${site.telephoneLien}`} data-evt="clic_telephone" class="reperes-chiffre whitespace-nowrap no-underline">{site.telephone}</a>
+          <span class="reperes-texte">Appelez Samy Santamarina, votre seul interlocuteur.</span>
         </li>
       </ul>
     </div>
@@ -198,7 +205,7 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
           <span class="block">Vous nous présentez un proche qui vend, achète ou loue.</span>
           <span class="block">Vous recevez {pourcent(parrainage.part)} de nos honoraires hors taxes, à la signature.</span>
         </p>
-        <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2">
           <a href="/recommander#formulaire-winwin" class="lien-souligne" data-evt="accueil_winwin_recommander">Recommander un proche</a>
           <a href="/recommander#simulateur" class="lien-souligne" data-evt="accueil_winwin_simulateur">Calculer ma commission</a>
         </p>
@@ -211,7 +218,7 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
       <div class="conteneur">
         <div class="flex flex-wrap items-end justify-between gap-6">
           <h2 id="presse-accueil" class="titre-2">Ils parlent de nous</h2>
-          <a href="/presse" class="lien-souligne text-sm">Toutes les retombées</a>
+          <a href="/presse" class="lien-souligne">Toutes les retombées</a>
         </div>
         <ul class="reperes presse-accueil mt-12">
           {presse.map((p) => (
@@ -239,39 +246,40 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
           </div>
         ))}
       </div>
-      <a href="/vendre" class="lien-souligne mt-12 inline-block text-sm">Les sept engagements de la méthode Trudaines</a>
+      <a href="/vendre" class="lien-souligne mt-12 inline-block">Les sept engagements de la méthode Trudaines</a>
     </div>
   </section>
 
   <section class="section filet" aria-labelledby="territoire">
     <div class="conteneur">
       <h2 id="territoire" class="titre-2 max-w-2xl">Notre territoire</h2>
-      <p class="chapo mt-6 max-w-2xl">
-        Quatre arrondissements contigus, un seul bassin d'acheteurs. Chaque estimation s'y appuie sur les
-        ventes signées des rues voisines, pas sur une moyenne de ville.
+      <p class="chapo mt-6 max-w-3xl">
+        <span class="block">Nous vendons dans tout Paris et en première couronne.</span>
+        <span class="block text-balance">Chaque estimation s'appuie sur les ventes signées des rues voisines, pas sur une moyenne de ville.</span>
       </p>
-      <div class="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-        {secteurs.filter((s) => coeur.includes(s.slug)).map((s) => (
-          <a href={s.hrefAgence} class="bloc group block no-underline">
-            <h3 class="titre-3 group-hover:underline group-hover:decoration-[color:var(--color-or)] group-hover:decoration-1 group-hover:underline-offset-4">{s.nom}</h3>
-            <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">{s.intro.split('.')[0]}.</p>
-          </a>
-        ))}
-      </div>
-      <p class="mt-12 text-[color:var(--color-ardoise)]">
-        Nous vendons aussi dans le 7e et le 16e :{' '}
-        {secteurs.filter((s) => !coeur.includes(s.slug)).map((s, i) => (
-          <>{i > 0 && ' et '}<a href={s.hrefAgence} class="lien-souligne whitespace-nowrap" data-evt="accueil_agence_secteur">{s.nom}</a></>
-        ))}.
-      </p>
-      <details class="liens-territoire mt-8">
-        <summary class="lien-souligne text-sm">Toutes nos pages d'estimation et d'agence</summary>
-        <p class="mt-12 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+      {/* Pages par arrondissement repliées (Samy, 29 décembre 2026) : les afficher d'emblée faisait croire que l'agence ne vend que là. Les liens restent dans la page, pour les visiteurs et pour Google. */}
+      <details class="liens-territoire mt-6">
+        <summary class="lien-souligne">Nos pages par arrondissement et par quartier</summary>
+        <div class="mt-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          {secteurs.filter((s) => coeur.includes(s.slug)).map((s) => (
+            <a href={s.hrefAgence} class="bloc group block no-underline">
+              <h3 class="titre-3 group-hover:underline group-hover:decoration-[color:var(--color-or)] group-hover:decoration-1 group-hover:underline-offset-4">{s.nom}</h3>
+              <p class="mt-4 text-[color:var(--color-ardoise)]">{s.intro.split('.')[0]}.</p>
+            </a>
+          ))}
+        </div>
+        <p class="mt-8 text-[color:var(--color-ardoise)]">
+          Et aussi :{' '}
+          {secteurs.filter((s) => !coeur.includes(s.slug)).map((s, i) => (
+            <>{i > 0 && ' et '}<a href={s.hrefAgence} class="lien-souligne whitespace-nowrap" data-evt="accueil_agence_secteur">{s.nom}</a></>
+          ))}.
+        </p>
+        <p class="mt-8 flex flex-wrap gap-x-8 gap-y-3">
           {agencesLocales.map((l) => (
             <a href={`/agence-immobiliere-${l.slug}`} class="lien-souligne" data-evt="accueil_agence_locale">Agence immobilière {l.nom}</a>
           ))}
         </p>
-        <p class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+        <p class="mt-4 flex flex-wrap gap-x-8 gap-y-3">
           {secteurs.map((s) => (
             <a href={`/estimation/${s.slug}`} class="lien-souligne" data-evt="accueil_estimation_secteur">Estimation {s.nom}</a>
           ))}
@@ -310,7 +318,7 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
       <div class="conteneur">
         <div class="flex flex-wrap items-end justify-between gap-6">
           <h2 id="panorama-accueil" class="titre-2">L'actu du marché</h2>
-          <a href="/panorama" class="lien-souligne text-sm">Tous les articles</a>
+          <a href="/panorama" class="lien-souligne">Tous les articles</a>
         </div>
         <div class="mt-12 grid gap-12 md:grid-cols-3">
           {articles.map((a) => (

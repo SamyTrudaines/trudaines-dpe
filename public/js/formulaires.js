@@ -248,6 +248,8 @@
   /* `prevenir` : à l'envoi final, une case à cocher affichée se dit au visiteur, et l'envoi l'attend deux minutes. */
   function attendreTurnstile(form, suite, prevenir) {
     if (!document.querySelector('script[data-cle]')) return suite();
+    /* Contrôle chargé à l'approche du formulaire (turnstile.js) : au plus tard, il est demandé ici. */
+    if (window.trudainesTurnstilePreparer) window.trudainesTurnstilePreparer(form);
     var debut = Date.now();
     var prevenu = false;
     (function verifier() {

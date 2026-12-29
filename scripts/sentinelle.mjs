@@ -60,6 +60,8 @@ for (const [nom, adresse, zone] of [
   page.on('requestfailed', (r) => { if (/challenges\.cloudflare\.com\/turnstile/.test(r.url())) messages.push(`chargement impossible : ${r.failure()?.errorText}`); });
   await page.route(/googletagmanager|google-analytics|cloudflareinsights/, (r) => r.abort());
   await page.goto(adresse, { waitUntil: 'load', timeout: 30000 });
+  /* Le contrôle du site se charge à l'approche du formulaire : la sentinelle y descend, comme un visiteur. */
+  await page.evaluate(() => document.querySelector('form[action="/api/contact"]')?.scrollIntoView({ block: 'center' }));
   cle = (await page.evaluate(() => document.querySelector('script[data-cle]')?.getAttribute('data-cle'))) || cle;
   if (RELECTURE && nom === 'WinWin') {
     await page.addScriptTag({ url: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit' }).catch(() => null);
