@@ -40,6 +40,11 @@ export type Secteur = {
   faq: QuestionFaq[];
   /** Titre de recherche avec le prix médian au m² de l'arrondissement, calculé depuis rues.json. */
   titrePrix?: boolean;
+  /**
+   * Quartiers administratifs racontés un par un sur la page (code Ville de Paris, clé de rues.json) :
+   * le texte dit où l'on est, tous les prix sont lus dans rues.json.
+   */
+  recitQuartiers?: { code: string; situation: string; voies: string[] }[];
   /** Rues dont le prix au m² fait l'objet d'une question, d'après les pages que Search Console montre déjà. */
   ruesQuestions?: string[];
 };
@@ -128,6 +133,17 @@ export const secteurs: Secteur[] = [
      * titre, comme pour le 17e, et prix des rues de Montmartre que Search Console montre déjà.
      */
     titrePrix: true,
+    /*
+     * 29 décembre 2026 : la page ne parlait que de Montmartre et de ses abords, alors que la Goutte-d'Or
+     * et La Chapelle pèsent près d'une vente sur cinq. Voies choisies parmi les plus vendues dont le centre
+     * tombe dans le quartier, hors voies de limite (rue Marx Dormoy, rue de la Chapelle).
+     */
+    recitQuartiers: [
+      { code: '7511801', situation: "L'ouest du 18e, du boulevard de Clichy aux portes de Montmartre et de Saint-Ouen.", voies: ['rue-caulaincourt-18', 'rue-damremont-18', 'rue-vauvenargues-18'] },
+      { code: '7511802', situation: "Le centre du 18e, du pied du Sacré-Cœur à la porte de Clignancourt, avec la mairie et Jules-Joffrin.", voies: ['rue-d-orsel-18', 'rue-du-mont-cenis-18', 'boulevard-ornano-18'] },
+      { code: '7511803', situation: "Du boulevard Barbès à la rue Marx Dormoy, autour de Château Rouge.", voies: ['rue-myrha-18', 'rue-doudeauville-18', 'rue-stephenson-18'] },
+      { code: '7511804', situation: "L'est du 18e, de la rue Marx Dormoy à la rue d'Aubervilliers.", voies: ['rue-de-torcy-18', 'rue-pajol-18', 'rue-boucry-18'] },
+    ],
     ruesQuestions: ['avenue-junot-18', 'rue-lepic-18', 'rue-caulaincourt-18', 'rue-custine-18', 'rue-du-ruisseau-18'],
     prixMoyen: '8 900 € le m², prix médian',
     fourchette:
@@ -164,7 +180,7 @@ export const secteurs: Secteur[] = [
           "En deux temps, et l'un n'oblige pas à l'autre. En ligne d'abord : votre adresse, la surface, l'étage, l'état et vos coordonnées suffisent pour recevoir une fourchette calculée sur les ventes signées de votre rue et des rues voisines. Puis, si vous envisagez de vendre, une visite de quarante-cinq minutes et un avis de valeur écrit sous 24 heures, qui cite les ventes comparables. L'avis de valeur est offert si vous vendez dans les trois mois.",
       },
       {
-        question: "Estimez-vous tout type de bien immobilier dans le 18e ?",
+        question: "Estimez-vous une maison ou un autre bien immobilier à Paris 18 ?",
         reponse:
           "Oui : appartement, duplex, atelier d'artiste, maison de ville, hôtel particulier ou immeuble. La fourchette en ligne est calculée pour les appartements, parce que ce sont eux que les ventes signées mesurent rue par rue. Pour une maison, un atelier ou un immeuble, l'estimation se fait sur place, de Jules-Joffrin aux Abbesses et de Lamarck à la Goutte-d'Or.",
       },

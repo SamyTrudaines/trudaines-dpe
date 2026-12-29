@@ -36,16 +36,16 @@ const entetes = ['Ventes', 'Surface médiane', 'Prix au m²'];
           <thead>
             <tr class="border-b border-[color:var(--color-encre)]">
               <th class="py-3 font-normal">{t.titre}</th>
-              {entetes.map((e) => <th class="py-3 pl-3 text-right font-normal">{e}</th>)}
+              {entetes.map((e) => <th class="py-3 pl-2 text-right sm:pl-3 font-normal">{e}</th>)}
             </tr>
           </thead>
           <tbody>
             {t.lignes.map((l) => (
               <tr class="border-b border-[color:var(--color-trait)]">
                 <td class="py-3">{l.href ? <a href={l.href}>{l.nom}</a> : l.nom}</td>
-                <td class="whitespace-nowrap py-3 pl-3 text-right">{nombre(l.ventes)}</td>
-                <td class="whitespace-nowrap py-3 pl-3 text-right">{nombre(l.surface)} m²</td>
-                <td class="whitespace-nowrap py-3 pl-3 text-right">{prix(l.m2)}</td>
+                <td class="whitespace-nowrap py-3 pl-2 text-right sm:pl-3">{nombre(l.ventes)}</td>
+                <td class="whitespace-nowrap py-3 pl-2 text-right sm:pl-3">{nombre(l.surface)} m²</td>
+                <td class="whitespace-nowrap py-3 pl-2 text-right sm:pl-3">{prix(l.m2)}</td>
               </tr>
             ))}
           </tbody>

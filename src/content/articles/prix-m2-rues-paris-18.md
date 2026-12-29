@@ -91,7 +91,7 @@ Non, c'est un repère. Rue Lepic, huit ventes sur dix se sont faites entre 8 16
 
 ## Faire estimer votre bien
 
-Pour situer votre appartement dans l'étendue de sa rue, [demandez une estimation](/estimation) : nous la réalisons sur place.
+Pour situer votre appartement dans l'étendue de sa rue, commencez par l'[estimation immobilière à Paris 18](/estimation/paris-18), en ligne, puis sur place si vous envisagez de vendre.
 
 Par quartier, avec le prix de chaque rue et le prix selon la taille : [Montmartre](/estimation/paris-18/montmartre), [Abbesses](/estimation/paris-18/abbesses), [Lamarck](/estimation/paris-18/lamarck), [Jules-Joffrin](/estimation/paris-18/jules-joffrin).
 

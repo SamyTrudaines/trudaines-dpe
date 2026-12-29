@@ -17,7 +17,7 @@ import { avisCommentés, agrégatAvis, preuveAvis, trierAvis } from '../../lib/a
 import { secteurs, fourchetteSecteur, type Secteur } from '../../data/secteurs';
 import { estimationsQuartiers } from '../../data/estimations-quartiers';
 import { mesureQuartier } from '../../lib/estimation-quartier';
-import { arrondissements, periode, libellePieces, millesime, rues } from '../../lib/rues';
+import { arrondissements, periode, libellePieces, millesime, quartiersAdministratifs, rues } from '../../lib/rues';
 import { prix, nombre, dateFr, enPhrase } from '../../lib/format';
 import { evt } from '../../lib/entonnoir';
 const preuve = await preuveAvis();
@@ -59,7 +59,7 @@ const reponseCourte = chiffres
       deux && trois
         ? ` Un deux pièces de ${deux.surface} m² s'est vendu autour de ${prix(deux.prix)}, un trois pièces de ${trois.surface} m² autour de ${prix(trois.prix)}.`
         : ''
-    } Trudaines estime votre appartement en ligne en moins d'une minute, ou par un avis de valeur écrit après visite, remis sous 24 heures, gratuit et sans engagement.`
+    } Trudaines estime votre appartement en ligne en moins d'une minute, gratuitement, ou par un avis de valeur écrit, remis sous 24 heures après la visite et offert si vous vendez dans les trois mois.`
   : '';
 const faqTailles = typologies.length > 1
   ? [
@@ -111,6 +111,29 @@ const faqSaison = saisonActive
     }]
   : [];
 const faq = [...faqSaison, ...faqTailles, ...questionCoeur(coeur, dansArrondissement), ...faqQuartiers, ...faqRues, ...secteur.faq];
+/*
+ * Les quartiers administratifs, un par un : prix, écart à l'arrondissement, valeur d'un deux et d'un
+ * trois pièces, trois rues repères. Tout est lu dans rues.json ; secteurs.ts ne porte que la situation.
+ */
+const recits = (secteur.recitQuartiers ?? []).flatMap(({ code, situation, voies }) => {
+  const q = quartiersAdministratifs[code];
+  if (!q || !chiffres) return [];
+  const ecart = Math.round((q.mediane / chiffres.mediane - 1) * 100);
+  const t = (pieces: number) => q.typologies?.find((x) => x.pieces === pieces);
+  return [{
+    ...q,
+    situation,
+    ecart: ecart === 0 ? "au niveau de l'arrondissement" : `${Math.abs(ecart)} % ${ecart > 0 ? 'au-dessus' : 'au-dessous'} de l'arrondissement`,
+    studio: t(1), deux: t(2), trois: t(3), grand: t(4),
+    voies: voies.map((slug) => rues.find((r) => r.slug === slug)).filter((r): r is NonNullable<typeof r> => Boolean(r)),
+  }];
+});
+/* Là où les grands appartements se vendent plus cher, ou moins cher, au mètre carré que les studios. */
+const primeGrand = recits.filter((r) => r.studio && r.grand && r.grand.mediane > r.studio.mediane * 1.03);
+const decoteGrand = recits.filter((r) => r.studio && r.grand && r.grand.mediane < r.studio.mediane * 0.97);
+const detailGrand = (l: typeof recits) => l
+  .map((r) => `${r.nom}, ${prix(r.grand!.mediane)} le m² pour un quatre pièces et plus contre ${prix(r.studio!.mediane)} pour un studio (${nombre(r.grand!.ventes)} et ${nombre(r.studio!.ventes)} ventes)`)
+  .join(' ; ');
 /* Titre de recherche : le prix médian, arrondi à la dizaine, quand la donnée existe. */
 const titrePage = secteur.titrePrix && chiffres
   ? `Estimation immobilière ${secteur.nom.replace(/e$/, '')} : ${prix(Math.round(chiffres.mediane / 10) * 10)}/m² | Trudaines`
@@ -142,7 +165,7 @@ const donnees = [
     serviceType: 'Estimation immobilière',
     provider: { '@id': 'https://www.trudaines.com/#agence' },
     areaServed: { '@type': 'AdministrativeArea', name: secteur.nomLong },
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', description: "Estimation en ligne immédiate, ou avis de valeur écrit remis après visite sous 24 heures, sans engagement" },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', description: "Estimation en ligne immédiate et gratuite. Avis de valeur écrit sous 24 heures après visite, offert si le bien est vendu dans les trois mois" },
   },
 ];
 ---
@@ -207,6 +230,43 @@ const donnees = [
   </CadreMoulure>
 
   <TableauPrix quartiers={quartiers} codePostal={secteur.arrondissement} titre={`Prix par quartier dans le ${secteur.nom.replace('Paris ', '')}`} />
+
+  {recits.length > 0 && (
+    <section class="section filet" aria-labelledby="un-par-un">
+      <div class="conteneur">
+        <h2 id="un-par-un" class="titre-2">Combien vaut un appartement dans chaque quartier du {secteur.nom.replace('Paris ', '')}</h2>
+        <div class="mt-6 grid gap-6 md:grid-cols-2">
+          {recits.map((r) => (
+            <div class="border-t border-[color:var(--color-trait)] pt-4">
+              <h3 class="titre-3">{r.nom}</h3>
+              <p class="mt-2">{r.situation}</p>
+              <p class="mt-2">{prix(r.mediane)} le m² en médiane, {r.ecart}, sur {nombre(r.ventes)} ventes.</p>
+              {r.deux && r.trois && (
+                <p class="mt-2">
+                  Un deux pièces de {r.deux.surface} m² s'y est vendu autour de {prix(r.deux.prix)}, un trois pièces de {r.trois.surface} m² autour de {prix(r.trois.prix)}.
+                </p>
+              )}
+              <ul class="mt-2 text-sm">
+                {r.voies.map((v) => (
+                  <li class="mt-1"><a href={`/prix-immobilier/${v.slug}`} class="lien-souligne">{v.nom}</a>, {prix(v.mediane)} le m² sur {nombre(v.ventes)} ventes</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        {primeGrand.length > 0 && decoteGrand.length > 0 && (
+          <div class="mt-6 max-w-3xl">
+            <h3 class="titre-3">Un grand appartement vaut-il plus cher au mètre carré ?</h3>
+            <p class="mt-2">Cela dépend du quartier. Plus cher : {detailGrand(primeGrand)}.</p>
+            <p class="mt-2">Moins cher : {detailGrand(decoteGrand)}.</p>
+            <p class="mt-2">Un prix unique pour tout le {secteur.nom.replace('Paris ', '')} ne convient donc à personne : l'estimation compare votre appartement aux ventes de sa rue et de sa taille.</p>
+          </div>
+        )}
+        <p class="mt-6"><a href={`#estimation-${secteur.slug}`} class="lien-souligne" data-evt={evt('estimation', 'recit-quartiers', secteur.slug)}>Estimer mon appartement dans le {secteur.nom.replace('Paris ', '')}</a></p>
+        <p class="mt-4 text-xs text-[color:var(--color-ardoise)]">Ventes d'appartements signées de {periode}, base DVF. Chaque vente est rattachée au quartier où se trouve le centre de sa rue.</p>
+      </div>
+    </section>
+  )}
 
   {cartesQuartiers.length > 0 && (
     <section class="section filet" aria-labelledby="par-quartier">

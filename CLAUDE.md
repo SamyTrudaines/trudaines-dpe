@@ -128,6 +128,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Prix par taille (studio, 2, 3, 4 pièces et plus) : `typologies` des arrondissements et des quartiers administratifs
   dans rues.json (`scripts/prix-rues.py`, groupes d'au moins dix ventes), tableau `PrixParTaille` sur les pages
   d'estimation, agence et quartier. Le calcul de fourchette en ligne s'en sert quand la rue manque de ventes.
+- Quartiers administratifs racontés un par un sur /estimation/paris-18 (29 décembre 2026) : champ `recitQuartiers` de
+  `src/data/secteurs.ts` (situation et trois rues repères), prix lus dans rues.json. À étendre aux autres arrondissements
+  seulement si Search Console montre un effet : la rubrique /estimation a reculé pendant la mise à jour de Google du 2 au
+  18 décembre 2026 (21e à 31e à requêtes identiques), pas les pages de rues.
 - Suivi des requêtes visées : bloc « Requêtes visées » (colonnes AB à AF) de l'onglet `synthese` de la feuille
   Search Console, formules sur l'onglet `donnees`.
 
