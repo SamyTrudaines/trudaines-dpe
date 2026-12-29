@@ -100,6 +100,9 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   par `scripts/photo-ouverture.mjs`, jamais agrandies ; largeurs dans `OUVERTURE` (`src/lib/images.ts`).
 - Fiche d'un bien : galerie en tête (`GalerieBien`), demande de visite dans une carte collante à côté des photos,
   barre mobile « Visiter ». Les photos actuelles portent un filigrane incrusté : à remplacer par les originaux.
+- Notes de travail en bas des fiches (commentaires HTML) : retirées des pages par `scripts/retirer-notes.mjs` après `astro build`, mais
+  le dépôt est public : jamais de nom, d'adresse exacte ni de numéro de DPE (il mène à l'adresse). Bien occupé : dire « vendu loué » dans
+  `mention`, et écarter ou recadrer les photos montrant les effets personnels des locataires.
 - `/llms.txt` (`src/lib/llms.ts`) et `/llms-full.txt` (même texte suivi des pages en entier) se construisent
   depuis les données et les collections : ne rien y recopier à la main.
 - Citation par les moteurs génératifs : procédure dans `GEO.md`, questions suivies dans `GEO-QUESTIONS.md`,

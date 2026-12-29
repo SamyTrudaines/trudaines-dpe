@@ -140,5 +140,5 @@ Les informations sur les risques auxquels ce bien est exposé sont disponibles s
 
 <!-- Reprise de https://www.trudaines.com/vente/1-paris/appartement/181-appart-3-pieces-64m-batignolles-paris-17-renove-dpe-d le 2026-09-18.
      Publié le 2026-10-10 à la demande de Samy, d'après la fiche technique du bien (taxe foncière 2 545 €,
-     cave, une salle de bains, deux WC). DPE après réunion des lots : n° ADEME 2675E2254919T, classe D (226 kWh, 8 kg), dépenses
+     cave, une salle de bains, deux WC). DPE après réunion des lots : classe D (226 kWh, 8 kg), dépenses
      estimées 1 360 à 1 880 € par an, prix 2021, 2022 et 2023, relevés le 2026-10-11. -->
