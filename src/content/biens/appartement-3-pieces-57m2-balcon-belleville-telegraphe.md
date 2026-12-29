@@ -163,7 +163,7 @@ Bien soumis au statut de la copropriété. Les informations sur les risques auxq
 <!-- Fiche créée le 2026-12-03, complétée et publiée le 2026-12-16 : mandat exclusif signé le 27 novembre 2026 (dossier 203),
      référence 2639 de la fiche technique du logiciel. Sources : fiche technique Trudaines (charges 328 € par mois,
      honoraires vendeur, exposition, temps de trajet), dossier de diagnostics 26/IMO/2343 du 9 décembre 2026
-     (DPE 2675E3100924K, Carrez, amiante, termites, électricité), échanges avec la propriétaire des 18 et 21 novembre
+     (DPE, Carrez, amiante, termites, électricité), échanges avec la propriétaire des 18 et 21 novembre
      (prestations, gardienne, parking, ligne 11). Photos du reportage du 2 décembre, originaux sans filigrane.
      65 lots principaux sur deux escaliers et carte scolaire confirmés par Samy le 17 décembre 2026.
      À compléter : procédure en cours ou non, taxe foncière. -->

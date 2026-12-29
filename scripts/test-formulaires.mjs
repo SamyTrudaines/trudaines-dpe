@@ -48,10 +48,10 @@ const cas = [
   ['contact', '../functions/api/contact.js', { prenom: 'Marc', nom: 'Petit', email: 'marc@example.com', telephone: '0601020304', sujet: 'Vendre', message: 'Bonjour', consentement: 'oui', horodatage: recent() }, 3],
   ['recommandation', '../functions/api/recommandation.js', { prenom: 'Hélène', nom: 'Girard', email: 'helene@example.com', telephone: '0601020304', projet: 'Vente', contexte: 'Un voisin vend son trois pièces au printemps.', consentement: 'oui', horodatage: recent() }, 3],
   ['temoignage', '../functions/api/temoignage.js', { prenom: 'Julien', email: 'julien@example.com', note: '5', texte: 'Vente conclue en trois semaines, comptes rendus après chaque visite.', quartier: 'Montmartre', projet: 'Vente', publication: 'oui', horodatage: recent() }, null],
-  ['suivi de rue, propriétaire', '../functions/api/suivi-rue.js', { email: 'anne@example.com', rue: 'rue Lepic', proprietaire: 'oui', origine: '/prix-immobilier/rue-lepic-18', horodatage: recent() }, 3],
-  ['suivi de rue, visiteur', '../functions/api/suivi-rue.js', { email: 'yves@example.com', rue: 'rue Lepic', origine: '/prix-immobilier/rue-lepic-18', horodatage: recent() }, 6],
-  ['lettre, propriétaire', '../functions/api/lettre.js', { email: 'anne@example.com', proprietaire: 'oui', origine: '/', horodatage: recent() }, 3],
-  ['lettre, visiteur', '../functions/api/lettre.js', { email: 'yves@example.com', origine: '/', horodatage: recent() }, 6],
+  ['suivi de rue, propriétaire', '../functions/api/suivi-rue.js', { email: 'anne@example.com', rue: 'rue Lepic', proprietaire: 'oui', origine: '/prix-immobilier/rue-lepic-18', horodatage: recent() }, null],
+  ['suivi de rue, visiteur', '../functions/api/suivi-rue.js', { email: 'yves@example.com', rue: 'rue Lepic', origine: '/prix-immobilier/rue-lepic-18', horodatage: recent() }, null],
+  ['lettre, propriétaire', '../functions/api/lettre.js', { email: 'anne@example.com', proprietaire: 'oui', origine: '/', horodatage: recent() }, null],
+  ['lettre, visiteur', '../functions/api/lettre.js', { email: 'yves@example.com', origine: '/', horodatage: recent() }, null],
   ['candidature', '../functions/api/candidature.js', { prenom: 'Inès', nom: 'Roux', email: 'ines@example.com', telephone: '0601020304', profil: 'Étudiant ou jeune diplômé', secteurSouhaite: 'Paris 9e', message: 'Bonjour', consentement: 'oui', horodatage: recent() }, 5],
 ];
 
@@ -1153,6 +1153,135 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     demandesLib.texteSms('Estimation commencée : Hélène, 12 m² '.repeat(8), 'https://www.trudaines.com/api/demandes/abcdefghjkmn?s=AAAAAAAAAAAAAAAA').length <= 160 &&
       demandesLib.texteSms('Hélène', 'https://x.test/l').endsWith('https://x.test/l') && demandesLib.texteSms('Hélène m²') === 'Helene m2'
   );
+}
+
+/*
+ * Attaque des 28 et 29 décembre 2026 : inscriptions par email seul. Aucun contact ni alerte à l'agence
+ * avant le clic de confirmation ; ouvrir le lien n'inscrit pas ; un lien modifié ou expiré est refusé ;
+ * jeton Turnstile exigé, valable et neuf ; compteurs en base, communs à tous les centres Cloudflare.
+ */
+{
+  const { DatabaseSync } = await import('node:sqlite');
+  const sqlite = new DatabaseSync(':memory:');
+  const d1 = {
+    prepare(sql) {
+      const requeteSql = (valeurs) => ({
+        run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...valeurs).changes) } }),
+        first: async () => sqlite.prepare(sql).get(...valeurs) ?? null,
+      });
+      return { ...requeteSql([]), bind: (...valeurs) => requeteSql(valeurs) };
+    },
+    batch: async (ordres) => { for (const o of ordres) await o.run(); },
+  };
+  const envBase = { ...env, WINWIN_DB: d1 };
+  const lettre = await import(new URL('../functions/api/lettre.js', import.meta.url).href);
+  const suivi = await import(new URL('../functions/api/suivi-rue.js', import.meta.url).href);
+  const inscription = await import(new URL('../functions/api/inscription.js', import.meta.url).href);
+  const courriels = () => appels.filter((a) => a.url.endsWith('/smtp/email')).map((a) => a.corps);
+  const contacts = () => appels.filter((a) => a.url.endsWith('/contacts')).map((a) => a.corps);
+  const lien = () => (/href="(https:\/\/www\.trudaines\.com\/api\/inscription\?j=[^"]+)"/.exec(courriels()[0]?.htmlContent || '') || [])[1] || '';
+  const inscrire = (module, donnees) => module.onRequestPost({ request: requete({ horodatage: recent(), ...donnees }), env: envBase });
+  const confirmer = (url) => {
+    const fd = new FormData();
+    fd.append('j', new URL(url).searchParams.get('j'));
+    return inscription.onRequestPost({ request: new Request('https://www.trudaines.com/api/inscription', { method: 'POST', body: fd }), env: envBase });
+  };
+
+  for (const [nom, module, donnees, listeAttendue, objet] of [
+    ['lettre, propriétaire', lettre, { email: 'anne@example.com', proprietaire: 'oui' }, 3, 'Lettre de Trudaines'],
+    ['suivi de rue, visiteur', suivi, { email: 'zoe@example.com', rue: 'rue de l’Abbé Patureau' }, 6, 'Suivi de rue'],
+  ]) {
+    appels.length = 0;
+    const r = await inscrire(module, donnees);
+    const adresse = lien();
+    verifier(`${nom} : un seul email, à la personne, ni contact ni alerte`,
+      r.status === 200 && courriels().length === 1 && courriels()[0].to[0].email === donnees.email && contacts().length === 0 && Boolean(adresse));
+
+    appels.length = 0;
+    const lu = await inscription.onRequestGet({ request: new Request(adresse), env: envBase });
+    verifier(`${nom} : ouvrir le lien n'inscrit personne`, lu.status === 200 && appels.length === 0 && (await lu.text()).includes('Confirmer mon inscription'));
+
+    const faux = await confirmer(adresse.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')));
+    verifier(`${nom} : lien modifié refusé`, faux.status === 400 && appels.length === 0);
+
+    {
+      const fetchAvant = globalThis.fetch;
+      const erreurAvant = console.error;
+      console.error = () => {};
+      globalThis.fetch = async () => { throw new Error('réseau coupé'); };
+      const coupure = await confirmer(adresse);
+      globalThis.fetch = fetchAvant;
+      console.error = erreurAvant;
+      verifier(`${nom} : Brevo injoignable au moment du clic, la personne peut recliquer`, coupure.status === 503);
+      appels.length = 0;
+    }
+    const fait = await confirmer(adresse);
+    verifier(`${nom} : le clic inscrit et prévient l'agence`,
+      fait.status === 200 && contacts().length === 1 && contacts()[0].listIds.join() === String(listeAttendue) && contacts()[0].attributes.OPT_IN === true
+      && courriels().length === 1 && courriels()[0].to[0].email === env.NOTIFICATION_EMAIL && courriels()[0].subject.startsWith(objet) && courriels()[0].subject.includes('confirmée'));
+
+    appels.length = 0;
+    const encore = await confirmer(adresse);
+    verifier(`${nom} : un second clic ne prévient pas deux fois`, encore.status === 200 && appels.length === 0);
+
+    const redemande = await inscrire(module, donnees);
+    verifier(`${nom} : même demande le même jour, aucun second email`, redemande.status === 200 && appels.length === 0);
+  }
+
+  appels.length = 0;
+  const appat = await inscrire(suivi, { email: 'victime@example.com', rue: 'gagnez sur exemple.com' });
+  verifier('suivi de rue : adresse web glissée dans le nom de rue refusée', appat.status === 400 && appels.length === 0);
+
+  appels.length = 0;
+  let dernier = null;
+  for (let i = 0; i < 15; i++) dernier = await inscrire(lettre, { email: `victime${i}@example.com`, proprietaire: 'oui' });
+  verifier('rafale de 15 inscriptions : dix emails par heure au plus, puis refus', courriels().length === 8 && dernier.status === 429 && contacts().length === 0, `${courriels().length} emails après les 2 précédents`);
+  {
+    const fetchAvant = globalThis.fetch;
+    const erreurAvant = console.error;
+    console.error = () => {};
+    sqlite.exec('DELETE FROM inscriptions');
+    globalThis.fetch = async () => new Response('panne', { status: 500 });
+    const panne = await inscrire(lettre, { email: 'panne@example.com' });
+    globalThis.fetch = fetchAvant;
+    console.error = erreurAvant;
+    appels.length = 0;
+    const reprise = await inscrire(lettre, { email: 'panne@example.com' });
+    verifier('Brevo en panne : échec annoncé, et la personne peut réessayer aussitôt', panne.status === 500 && reprise.status === 200 && courriels().length === 1);
+  }
+  verifier('base : aucune adresse en clair', !JSON.stringify(sqlite.prepare('SELECT * FROM inscriptions').all()).includes('@'));
+
+  const maintenant = Date.now;
+  appels.length = 0;
+  sqlite.exec('DELETE FROM inscriptions');
+  Date.now = () => maintenant() - 8 * 24 * 3600000;
+  await lettre.onRequestPost({ request: requete({ email: 'tard@example.com' }), env: envBase });
+  Date.now = maintenant;
+  const vieux = lien();
+  appels.length = 0;
+  const expire = await confirmer(vieux);
+  verifier('lien de plus de sept jours refusé', expire.status === 410 && appels.length === 0, `statut ${expire.status}`);
+
+  const site = await import(new URL('../functions/_middleware.js', import.meta.url).href);
+  const passer = async (chemin, jeton, verdict) => {
+    const fetchAvant = globalThis.fetch;
+    globalThis.fetch = async () => new Response(JSON.stringify(verdict), { status: 200 });
+    const fd = new FormData();
+    fd.append('email', 'a@example.com');
+    if (jeton) fd.append('cf-turnstile-response', jeton);
+    let atteint = false;
+    const r = await site.onRequest({
+      request: new Request(`https://www.trudaines.com${chemin}`, { method: 'POST', body: fd }),
+      env: { TURNSTILE_SECRET: 'x' }, next: async () => { atteint = true; return new Response('{}', { status: 200 }); },
+    });
+    globalThis.fetch = fetchAvant;
+    return atteint && r.status === 200;
+  };
+  for (const chemin of ['/api/lettre', '/api/lettre/', '/api/suivi-rue', '/api/alerte']) {
+    verifier(`${chemin} : sans jeton refusé, jeton déjà servi refusé, jeton neuf accepté`,
+      !(await passer(chemin, '')) && !(await passer(chemin, 'vieux', { success: false, 'error-codes': ['timeout-or-duplicate'] })) && (await passer(chemin, 'neuf', { success: true })));
+  }
+  verifier('/api/estimation et /api/rappel : un vendeur sans jeton passe toujours', (await passer('/api/estimation', '')) && (await passer('/api/rappel', '')));
 }
 
 console.log(echecs ? `${echecs} échec(s)` : 'Tous les formulaires répondent correctement.');

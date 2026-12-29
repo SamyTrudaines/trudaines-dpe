@@ -1,16 +1,17 @@
-import {
-  reponse, suspect, emailValide, envoyerEmail, embaser, liste, gabaritNotification, gabaritClient, borner,
-} from '../_lib/brevo.js';
+import { reponse, suspect, emailValide, envoyerEmail, gabaritClient, borner } from '../_lib/brevo.js';
+import { autoriserEnvoi, envoyerConfirmation } from '../_lib/inscription.js';
 
 /**
  * Suivi des prix d'une rue, posé sur les pages /prix-immobilier/<rue>.
  *
- * Un seul champ, l'email : le visiteur venu lire le prix de sa rue reçoit les
- * ventes signées à chaque parution de la base (avril, octobre). S'il coche
- * « propriétaire dans cette rue », c'est un vendeur de demain : la notification
- * le dit, et le contact entre dans la liste des vendeurs. L'inscription est le
- * but même du formulaire, d'où OPT_IN à vrai et la date du jour.
+ * Un seul champ, l'email : le visiteur venu lire le prix de sa rue reçoit les ventes signées à chaque
+ * parution de la base (avril, octobre). S'il coche « propriétaire dans cette rue », c'est un vendeur de
+ * demain. Comme pour la lettre, rien n'est enregistré avant la confirmation (functions/api/inscription.js).
  */
+
+/** Un nom de voie part dans un email : ni point ni barre, donc aucune adresse web possible. */
+const RUE = /^[\p{Script=Latin}\d' ’-]{3,60}$/u;
+
 export async function onRequestPost({ request, env }) {
   try {
     const donnees = await request.formData();
@@ -19,44 +20,26 @@ export async function onRequestPost({ request, env }) {
     const valeur = (champ) => borner(String(donnees.get(champ) || '').trim(), 200);
     const email = valeur('email');
     const rue = valeur('rue');
-    if (!emailValide(email) || !rue) {
+    if (!emailValide(email) || !RUE.test(rue)) {
       return reponse(request, { ok: false, message: 'Merci d’indiquer une adresse email valide.' }, 400);
     }
-    const proprietaire = valeur('proprietaire') === 'oui';
+    const demande = { genre: 'rue', email, rue, proprietaire: valeur('proprietaire') === 'oui' };
 
-    await envoyerEmail(env, {
-      sujet: `Suivi de rue · ${rue}${proprietaire ? ' · propriétaire' : ''}`,
-      html: gabaritNotification(proprietaire ? 'Un propriétaire suit les prix de sa rue' : 'Un visiteur suit les prix d’une rue', [
-        ['Email', email],
-        ['Rue', rue],
-        ['Propriétaire dans la rue', proprietaire ? 'Oui' : 'Non précisé'],
-        ['Page d’origine', valeur('origine')],
-      ]),
-      repondreA: email,
-    });
-
-    await embaser(env, {
-      email,
-      attributs: {
-        ORIGINE: 'Suivi de rue',
-        ADRESSE_BIEN: rue,
-        OPT_IN: true,
-        DATE_OPTIN: new Date().toISOString().slice(0, 10),
-      },
-      listes: liste(env, proprietaire ? 'vendeurs' : 'telechargements'),
-    });
-
-    await envoyerEmail(env, {
-      destinataire: email,
-      sujet: `Les ventes signées ${rue}, à chaque parution`,
-      html: gabaritClient('Bonjour,', [
-        `C’est noté : vous recevrez les ventes d’appartements signées ${rue} à chaque parution de la base des valeurs foncières, en avril et en octobre.`,
-        'Pour connaître la valeur de votre appartement sans attendre, l’estimation en ligne prend moins d’une minute : https://www.trudaines.com/estimation',
-        'Un lien de désinscription figure dans chaque envoi.',
-      ]),
-    }).catch(() => null);
-
-    return reponse(request, { ok: true, message: 'Suivi enregistré' });
+    const feu = await autoriserEnvoi(env, demande);
+    if (feu === 'plafond') {
+      return reponse(request, { ok: false, message: 'Trop d’inscriptions en ce moment. Merci de réessayer dans une heure.' }, 429);
+    }
+    if (feu === 'oui') {
+      await envoyerConfirmation(env, demande, (url) => envoyerEmail(env, {
+        destinataire: email,
+        sujet: `Confirmez le suivi des ventes ${rue}`,
+        html: gabaritClient('Un clic pour confirmer', [
+          `Vous recevrez les ventes d’appartements signées ${rue} à chaque parution de la base des valeurs foncières, en avril et en octobre.`,
+          'Vous n’avez rien demandé ? Ne faites rien : votre adresse n’est pas enregistrée et vous ne recevrez plus de message.',
+        ], { texte: 'Confirmer mon inscription', url }),
+      }));
+    }
+    return reponse(request, { ok: true, message: 'Email de confirmation envoyé' });
   } catch (erreur) {
     console.error('api/suivi-rue', erreur);
     return reponse(request, { ok: false, message: 'L’envoi a échoué. Réessayez dans un instant.' }, 500);

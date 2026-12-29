@@ -155,23 +155,30 @@ async function secret(env) {
   return new Uint8Array(derivee);
 }
 
-const base64url = (octets) => btoa(String.fromCharCode(...octets)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const base64url = (octets) => btoa(String.fromCharCode(...octets)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-/** Signature du lien : 16 signes, 96 bits de HMAC-SHA256 de l'identifiant. */
-export async function signer(env, id) {
+/** HMAC-SHA256 d'un texte, tronqué à `octets`. L'usage préfixe le texte : un lien ne sert jamais ailleurs. */
+export async function signerTexte(env, usage, texte, octets) {
   const s = await secret(env);
   if (!s) return null;
-  const empreinte = await crypto.subtle.sign('HMAC', await cleHmac(s), encodeur.encode(`demande:${id}`));
-  return base64url(new Uint8Array(empreinte).slice(0, 12));
+  const empreinte = await crypto.subtle.sign('HMAC', await cleHmac(s), encodeur.encode(`${usage}:${texte}`));
+  return base64url(new Uint8Array(empreinte).slice(0, octets));
+}
+
+/** Signature du lien : 16 signes, 96 bits de HMAC-SHA256 de l'identifiant. */
+export const signer = (env, id) => signerTexte(env, 'demande', id, 12);
+
+/** Comparaison en temps constant de deux signatures. */
+export function memeSignature(attendue, recue) {
+  if (!attendue || typeof recue !== 'string' || recue.length !== attendue.length) return false;
+  let ecart = 0;
+  for (let i = 0; i < attendue.length; i++) ecart |= attendue.charCodeAt(i) ^ recue.charCodeAt(i);
+  return ecart === 0;
 }
 
 export async function signatureValide(env, id, signature) {
   if (!identifiantValide(id) || typeof signature !== 'string' || signature.length !== 16) return false;
-  const attendue = await signer(env, id);
-  if (!attendue) return false;
-  let ecart = 0;
-  for (let i = 0; i < attendue.length; i++) ecart |= attendue.charCodeAt(i) ^ signature.charCodeAt(i);
-  return ecart === 0;
+  return memeSignature(await signer(env, id), signature);
 }
 
 /** Lien « appelé » d'une demande, ou chaîne vide sans journal ni secret. */

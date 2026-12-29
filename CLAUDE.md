@@ -100,6 +100,9 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   par `scripts/photo-ouverture.mjs`, jamais agrandies ; largeurs dans `OUVERTURE` (`src/lib/images.ts`).
 - Fiche d'un bien : galerie en tête (`GalerieBien`), demande de visite dans une carte collante à côté des photos,
   barre mobile « Visiter ». Les photos actuelles portent un filigrane incrusté : à remplacer par les originaux.
+- Notes de travail en bas des fiches (commentaires HTML) : retirées des pages par `scripts/retirer-notes.mjs` après `astro build`, mais
+  le dépôt est public : jamais de nom, d'adresse exacte ni de numéro de DPE (il mène à l'adresse). Bien occupé : dire « vendu loué » dans
+  `mention`, et écarter ou recadrer les photos montrant les effets personnels des locataires.
 - `/llms.txt` (`src/lib/llms.ts`) et `/llms-full.txt` (même texte suivi des pages en entier) se construisent
   depuis les données et les collections : ne rien y recopier à la main.
 - Citation par les moteurs génératifs : procédure dans `GEO.md`, questions suivies dans `GEO-QUESTIONS.md`,
@@ -128,11 +131,18 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Prix par taille (studio, 2, 3, 4 pièces et plus) : `typologies` des arrondissements et des quartiers administratifs
   dans rues.json (`scripts/prix-rues.py`, groupes d'au moins dix ventes), tableau `PrixParTaille` sur les pages
   d'estimation, agence et quartier. Le calcul de fourchette en ligne s'en sert quand la rue manque de ventes.
+- Quartiers administratifs racontés un par un sur /estimation/paris-18 (29 décembre 2026) : champ `recitQuartiers` de
+  `src/data/secteurs.ts` (situation et trois rues repères), prix lus dans rues.json. À étendre aux autres arrondissements
+  seulement si Search Console montre un effet : la rubrique /estimation a reculé pendant la mise à jour de Google du 2 au
+  18 décembre 2026 (21e à 31e à requêtes identiques), pas les pages de rues.
 - Suivi des requêtes visées : bloc « Requêtes visées » (colonnes AB à AF) de l'onglet `synthese` de la feuille
   Search Console, formules sur l'onglet `donnees`.
 
-- Suivi de rue : formulaire d'un champ (`SuiviRue`, `functions/api/suivi-rue.js`) sur /prix-immobilier/<slug>, email
-  seul, case « propriétaire » qui envoie le contact dans la liste vendeurs (sinon téléchargements) ; Samy prévenu par email.
+- Suivi de rue (`SuiviRue`, `functions/api/suivi-rue.js`, sur /prix-immobilier/<slug>) et lettre du pied de page
+  (`functions/api/lettre.js`) : email seul, inscription confirmée par un clic dans l'email reçu (`functions/_lib/inscription.js`,
+  page `functions/api/inscription.js`, table `inscriptions` de `WINWIN_DB`, empreintes seulement). Avant ce clic : aucun contact
+  dans Brevo, aucun email à Samy. Case « propriétaire » : liste vendeurs, sinon téléchargements. Un formulaire d'un seul champ
+  ne doit jamais inscrire sans confirmation (attaque des 28 et 29 décembre 2026 : 42 inconnus inscrits par un robot).
 - Avis Google : `site.avis.google` (nombre et note de la fiche, relevés à la main : 100 avis, 4,99 en décembre 2026) est le seul
   nombre d'avis affiché partout, /avis et guide PDF compris ; note affichée arrondie (5 sur 5), note exacte dans les données
   structurées (choix de Samy des 6 et 7 décembre 2026) ; « nos avis », jamais « les avis ». Carrousel : champ `vedette` des
@@ -144,7 +154,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   (`functions/_middleware.js`, compteur Cache API), aucun lien ni code dans aucun champ (refus 400 expliqué au visiteur ; seul le champ `linkedin` des candidatures accepte linkedin.com), aucun email à un visiteur s'il contient un lien étranger au site ou un
   alphabet non latin, 10 emails visiteurs par heure au plus (`envoyerEmail`, choix de Samy : le relever seulement si de vrais clients l'atteignent). Une notification agence refusée par Brevo
   (quota) ne fait plus échouer la demande : SMS et contact partent quand même. Turnstile actif (`PUBLIC_TURNSTILE_SITEKEY`, `TURNSTILE_SECRET`) : un envoi sans jeton
-  ou avec un jeton expiré ou déjà présenté passe, seul un jeton forgé est refusé ; le jeton est renouvelé après un envoi refusé
+  ou avec un jeton expiré ou déjà présenté passe, seul un jeton forgé est refusé  sauf sur `/api/lettre`, `/api/suivi-rue` et `/api/alerte`
+  (`JETON_EXIGE`), où il faut un jeton valable et neuf ; le jeton est renouvelé après un envoi refusé
   (`renouvelerTurnstile`, `public/js/formulaires.js`).
 - Regard de l'agence sur une rue : `src/data/regards-rues.ts`, affiché sur /prix-immobilier/<slug> sous « Ce que ces
   chiffres disent », sans aucun chiffre (les prix de la page viennent de rues.json).

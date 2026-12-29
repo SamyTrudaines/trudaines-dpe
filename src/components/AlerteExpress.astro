@@ -31,7 +31,7 @@ const choix = [...secteurs].sort((a, b) => a.arrondissement.localeCompare(b.arro
     </div>
     <form
       method="POST"
-      action="/api/alerte"
+      action="/api/alerte" data-verification
       data-trudaines
       data-evenement="alerte_creee"
       data-evt={evt}
