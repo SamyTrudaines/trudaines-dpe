@@ -103,7 +103,8 @@
     var champHorodatage = form.querySelector('[name="horodatage"]');
     var debut = champHorodatage ? parseInt(champHorodatage.value, 10) : NaN;
     if (debut) donnees.set('duree', String(Date.now() - debut));
-    evt('estimation_contact', {});
+    /* Un second essai des mêmes coordonnées n'est pas un second vendeur. */
+    if (!form.dataset.contactRefait) evt('estimation_contact', {});
     var parti = false;
     function partir() {
       if (parti) return;
@@ -116,7 +117,16 @@
         form.dataset.contactEnvoye = '';
       };
       fetch(form.action, { method: 'POST', body: donnees, headers: { Accept: 'application/json' }, keepalive: true })
-        .then(function (r) { if (!r.ok) refaire(); }).catch(refaire);
+        .then(function (r) {
+          if (r.ok) return afficherErreur(form, '');
+          /*
+           * Coordonnées non transmises : le visiteur le lit tout de suite, il peut s'arrêter avant l'envoi final. Seul
+           * un premier 403 reste muet : le contrôle était en attente, elles repartent à l'étape suivante.
+           */
+          var dire = r.status !== 403 || form.dataset.contactRefait;
+          refaire();
+          if (dire) return r.json().then(function (corps) { afficherErreur(form, corps.message); });
+        }).catch(refaire);
       /* Le jeton Turnstile vient d'être présenté : l'envoi final en demande un neuf, sinon il serait refusé. */
       renouvelerTurnstile(form);
     }

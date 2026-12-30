@@ -1,26 +1,21 @@
 import {
-  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
-  liste, gabaritNotification, gabaritClient, telephoneInternational, expediteurNotifications, ligneControle, saluer,
+  reponse, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, expediteurNotifications, saluer,
 } from '../_lib/brevo.js';
-import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/demandes.js';
+import {
+  noterDemande, lienDemande, texteSms, communeDepuis, telephoneAccepte, trierVendeur, refuserAuDela, prendreSuite, rendreSuite, nonParvenue,
+} from '../_lib/demandes.js';
 import { nomDeRue } from '../_lib/rues.js';
 
 /*
  * Coordonnées exigées pour la demande complète (choix de Samy du 9 décembre 2026) : un email
- * valable, pas une adresse jetable, et un numéro complet, pas une suite fictive. Sans eux, pas
+ * valable, pas une adresse jetable, et un numéro complet (telephoneAccepte). Sans eux, pas
  * d'estimation : la fourchette ne s'affiche qu'après un envoi accepté.
  */
 const JETABLES = /(^|\.)(yopmail\.(com|fr|net)|mailinator\.com|jetable\.org|trashmail\.(com|fr)|guerrillamail\.com|10minutemail\.com|tempmail\.\w+|temp-mail\.org|test\.(com|fr))$/i;
 
 function emailAccepte(email) {
   return emailValide(email) && !JETABLES.test(email.split('@')[1] || '');
-}
-
-function telephoneAccepte(telephone) {
-  const international = telephoneInternational(telephone);
-  if (!international) return false;
-  const national = international.startsWith('+33') ? `0${international.slice(3)}` : international;
-  return !/^(\d)\1+$/.test(national.replace(/^\+?0?/, '')) && !/^0?(123456789|612345678|712345678)$/.test(national) && !/^0[67]0{8}$/.test(national);
 }
 
 /* « 3 » et « 7 » deviennent « 3e étage, immeuble de 7 étages » ; 0 est le rez-de-chaussée. */
@@ -59,7 +54,7 @@ function priorite(proprietaire, horizon) {
  * estimation complète qui n'arrive jamais. Ni confirmation au visiteur, ni inscription Brevo à ce
  * stade : elles partent avec la demande complète.
  */
-async function contactRecu(request, env, donnees, humain) {
+async function contactRecu(request, env, donnees, tri) {
   const valeur = (champ) => String(donnees.get(champ) || '').trim();
   // Email facultatif (choix de Samy du 26 novembre 2026) : le téléphone suffit pour rappeler.
   const manquants = champsManquants(donnees, ['adresse', 'prenom', 'telephone']);
@@ -67,6 +62,8 @@ async function contactRecu(request, env, donnees, humain) {
   if (manquants.length || valeur('telephone').replace(/\D/g, '').length < 9 || (emailSaisi && !emailValide(emailSaisi))) {
     return reponse(request, { ok: false, message: 'Merci de compléter vos coordonnées.' }, 400);
   }
+  const auDela = await refuserAuDela(request, env, tri, valeur('telephone'));
+  if (auDela) return auDela;
   const nomComplet = [valeur('prenom'), valeur('nom')].filter(Boolean).join(' ');
   const lignes = [
     ['Adresse', valeur('adresse')],
@@ -79,7 +76,7 @@ async function contactRecu(request, env, donnees, humain) {
     ['Page d’origine', valeur('origine')],
     ['Accord pour être recontacté', valeur('accordRappel') === 'oui' ? 'Oui' : 'Non'],
     ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
-    ligneControle(humain),
+    tri.mention,
   ];
   // Journal et lien « appelé » : sans base liée, la demande part comme avant, sans lien.
   const id = await noterDemande(env, {
@@ -87,22 +84,25 @@ async function contactRecu(request, env, donnees, humain) {
     adresse: valeur('adresse'), commune: communeDepuis(valeur('adresse'), valeur('secteur')),
   });
   const lien = await lienDemande(env, id);
-  await envoyerEmail(env, {
-    sujet: `ESTIMATION COMMENCÉE · ${valeur('adresse')} · ${nomComplet} · ${valeur('telephone')}`,
+  const ecrit = await envoyerEmail(env, {
+    sujet: `${tri.objet}ESTIMATION COMMENCÉE · ${valeur('adresse')} · ${nomComplet} · ${valeur('telephone')}`,
     html: gabaritNotification('Estimation commencée : coordonnées reçues. Le détail du bien suit s’il termine.', lignes, lien ? { texte: 'Noter l’appel', url: lien } : undefined),
     repondreA: valeur('email') || undefined,
     expediteur: expediteurNotifications(env),
   }).catch(() => null);
-  await envoyerSmsAgence(env, texteSms(`${humain ? '' : 'Non verifie. '}Estimation commencée : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}`, lien), humain);
+  const sonne = await envoyerSmsAgence(env, texteSms(`${tri.sms}Estimation commencée : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}`, lien), tri.humain);
+  // Ni email ni SMS : le navigateur renvoie ces coordonnées à l'étape suivante.
+  if (!ecrit && !sonne) return nonParvenue(request);
   return reponse(request, { ok: true, message: 'Coordonnées reçues' });
 }
 
 export async function onRequestPost({ request, env, data }) {
-  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
-    if (String(donnees.get('etape') || '') === 'contact') return await contactRecu(request, env, donnees, humain);
+    const tri = trierVendeur(request, donnees, data);
+    if (tri.refus) return tri.refus;
+    if (String(donnees.get('etape') || '') === 'contact') return await contactRecu(request, env, donnees, tri);
+    const { humain } = tri;
 
     // Étage et ascenseur n'existent que pour un appartement : le formulaire les retire pour une maison.
     const type = String(donnees.get('type') || 'Appartement').trim();
@@ -128,6 +128,9 @@ export async function onRequestPost({ request, env, data }) {
     if (String(donnees.get('accordRappel') || '') !== 'oui') {
       return reponse(request, { ok: false, message: 'Merci de cocher la case qui nous permet de vous recontacter au sujet de votre estimation.' }, 400);
     }
+
+    const auDela = await refuserAuDela(request, env, tri, donnees.get('telephone'));
+    if (auDela) return auDela;
 
     const valeur = (champ) => String(donnees.get(champ) || '').trim();
     const prenom = valeur('prenom');
@@ -165,25 +168,28 @@ export async function onRequestPost({ request, env, data }) {
       ['Message', valeur('message')],
       ['Accord pour être recontacté', valeur('accordRappel') === 'oui' ? 'Oui' : 'Non'],
       ['Lettre des prix (2 fois par an)', valeur('consentement') === 'oui' ? 'Oui' : 'Non'],
-      ligneControle(humain),
+      tri.mention,
     ];
 
     const { libelle, vendeur } = priorite(valeur('proprietaire'), valeur('horizon'));
+
+    // Contrôle non passé : les coordonnées acceptées sont réservées, et rendues si rien ne part, pour un nouvel essai.
+    if (!humain) tri.ligne ||= await prendreSuite(env, valeur('telephone'));
 
     // Même ligne que l'étape « contact » du même téléphone dans les 24 heures, sinon une nouvelle.
     const id = await noterDemande(env, {
       genre: 'estimation', etape: 'complete', prenom, telephone: valeur('telephone'), email,
       adresse: valeur('adresse'), commune: communeDepuis(valeur('adresse'), valeur('secteur')),
-      horizon: valeur('horizon'), proprietaire: valeur('proprietaire'),
+      horizon: valeur('horizon'), proprietaire: valeur('proprietaire'), ligne: tri.ligne?.id,
     });
     const lien = await lienDemande(env, id);
 
-    await envoyerEmail(env, {
-      sujet: `${libelle} · Estimation · ${valeur('adresse')} · ${valeur('fourchette') || valeur('horizon') || 'horizon non précisé'}`,
+    const ecrit = await envoyerEmail(env, {
+      sujet: `${tri.objet}${libelle} · Estimation · ${valeur('adresse')} · ${valeur('fourchette') || valeur('horizon') || 'horizon non précisé'}`,
       html: gabaritNotification(`Nouvelle demande d’estimation : ${libelle}`, lignes, lien ? { texte: 'Noter l’appel', url: lien } : undefined),
       repondreA: email || undefined,
       expediteur: expediteurNotifications(env),
-    });
+    }).catch(() => null);
 
     /*
      * Un SMS pour chaque demande, vendeur ou non. Du 3 au 26 novembre 2026, seul un projet de vente
@@ -191,7 +197,7 @@ export async function onRequestPost({ request, env, data }) {
      * un appel. Le libellé en tête du SMS dit déjà la priorité. Depuis le 18 décembre 2026, le SMS
      * tient en 160 signes avec le lien « appelé » : le détail du bien est dans l'email et sur la page du lien.
      */
-    await envoyerSmsAgence(env, texteSms(`${humain ? '' : 'Non verifie. '}${libelle} : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}, ${valeur('surface')} m2, ${valeur('pieces')} p.${vendeur ? '' : ' A qualifier.'}`, lien), humain);
+    const sonne = await envoyerSmsAgence(env, texteSms(`${tri.sms}${libelle} : ${nomComplet} ${valeur('telephone')}, ${valeur('adresse')}, ${valeur('surface')} m2, ${valeur('pieces')} p.${vendeur ? '' : ' A qualifier.'}`, lien), humain);
 
     await embaser(env, {
       email: email || undefined,
@@ -210,6 +216,12 @@ export async function onRequestPost({ request, env, data }) {
       },
       listes: liste(env, 'vendeurs'),
     }, humain);
+
+    // Ni email ni SMS à l'agence : « demande enregistrée » serait faux.
+    if (!ecrit && !sonne) {
+      await rendreSuite(env, tri);
+      return nonParvenue(request);
+    }
 
     /*
      * La fourchette vue à l'écran, redonnée dans l'email du vendeur : seulement si elle a la

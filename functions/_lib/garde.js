@@ -68,6 +68,14 @@ export async function compterPartout(env, cle, dureeSecondes, garderSecondes = 2
   }
 }
 
+/** Efface la fenêtre en cours d'un compteur, quand ce qu'il comptait n'a finalement pas eu lieu. */
+export async function oublier(env, cle, dureeSecondes) {
+  try {
+    const db = await base(env);
+    if (db) await db.prepare('DELETE FROM compteurs WHERE cle = ? AND fenetre = ?').bind(cle, Math.floor(Date.now() / 1000 / dureeSecondes)).run();
+  } catch { /* le compteur reste : rien de plus ne partira avant la fenêtre suivante */ }
+}
+
 /* ---------------------------------------------------------------- Envois bloqués */
 
 const JOUR = 86400;
@@ -145,6 +153,46 @@ export async function sansPreuveAdmis(env, reserve = 'autres') {
   if ((await compter(`sans-preuve-${reserve}`, 3600)) > heure) return false;
   if ((await compterPartout(env, `sans-preuve-${reserve}`, 3600)) > heure) return false;
   return (await compterPartout(env, `sans-preuve-${reserve}-jour`, 86400)) <= jour;
+}
+
+/** Numéro du jour à Paris, qui change à minuit heure de l'agence, hiver comme été. */
+function jourDeParis() {
+  const parties = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(new Date()).map((p) => [p.type, p.value]));
+  return Date.UTC(Number(parties.year), Number(parties.month) - 1, Number(parties.day)) / (JOUR * 1000);
+}
+
+/**
+ * Contacts à vérifier (accord de Samy du 30 décembre 2026) : cinq par jour pour tout le site, estimation et rappel
+ * réunis. Les deux seuls cas admis sont décrits dans functions/_lib/demandes.js. Un contact est un numéro de
+ * téléphone, connu ici par son `empreinte` : il compte une fois, et peut envoyer ses coordonnées, sa demande
+ * complète, et un nouvel essai de chacune. Le jour est celui de Paris : les places reviennent à minuit.
+ *
+ * Une seule instruction compte et décide, pour que vingt envois simultanés ne passent pas ensemble. Sans base, rien
+ * ne garantit le nombre : la porte reste fermée et le visiteur est invité à appeler.
+ *
+ * Renvoie « admis », « plein » (cinq autres contacts aujourd'hui) ou « ferme ».
+ */
+const CONTACTS_PAR_JOUR = 5;
+const ENVOIS_PAR_CONTACT = 4;
+
+export async function placeAVerifier(env, empreinte) {
+  try {
+    const db = empreinte && (await base(env));
+    if (!db) return 'ferme';
+    const jour = jourDeParis();
+    const cle = `a-verifier:${empreinte}`;
+    const ligne = await db.prepare(`INSERT INTO compteurs (cle, fenetre, total, expire_le) SELECT ?, ?, 1, ?
+      WHERE EXISTS (SELECT 1 FROM compteurs WHERE cle = ? AND fenetre = ?)
+        OR (SELECT COUNT(*) FROM compteurs WHERE cle GLOB 'a-verifier:*' AND fenetre = ?) < ?
+      ON CONFLICT(cle, fenetre) DO UPDATE SET total = total + 1 RETURNING total`)
+      .bind(cle, jour, Math.floor(Date.now() / 1000) + 2 * JOUR, cle, jour, jour, CONTACTS_PAR_JOUR).first();
+    if (!ligne) return 'plein';
+    return Number(ligne.total) <= ENVOIS_PAR_CONTACT ? 'admis' : 'ferme';
+  } catch (erreur) {
+    console.error('Contacts à vérifier : base indisponible', String(erreur && erreur.message ? erreur.message : erreur).slice(0, 200));
+    return 'ferme';
+  }
 }
 
 /* ---------------------------------------------------------------- Texte libre dans un email */

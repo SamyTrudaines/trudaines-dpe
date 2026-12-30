@@ -806,6 +806,7 @@ verifier(
   brevoLib.telephoneInternational('06 01 02 03 04') === '+33601020304' &&
     brevoLib.telephoneInternational('+33 6 01 02 03 04') === '+33601020304' &&
     brevoLib.telephoneInternational('0033601020304') === '+33601020304' &&
+    ['+33 (0)6 01 02 03 04', '0033 (0)6 01 02 03 04'].every((n) => brevoLib.telephoneInternational(n) === '+33601020304') &&
     brevoLib.telephoneInternational('12345') === ''
 );
 
@@ -1607,6 +1608,347 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     verifier('rappel demandé sous le champ email : l’agence le sait, sans texte libre', parcours.join() === 'dit,rien,rien', parcours.join());
   }
 
+  /* ------------------------------------------------------------------ Contacts à vérifier ----
+   *
+   * Accord de Samy du 30 décembre 2026 : cinq contacts par jour, estimation et rappel réunis, dans deux cas seulement.
+   * L'horloge est réglée : les heures de SMS, la limite d'une heure et le changement de jour ne dépendent pas de
+   * l'heure à laquelle ces essais sont lancés.
+   */
+  {
+    const VraieDate = Date;
+    const regler = (iso) => {
+      const fixe = VraieDate.parse(iso);
+      globalThis.Date = class extends VraieDate { constructor(...a) { if (a.length) super(...a); else super(fixe); } static now() { return fixe; } };
+    };
+    const estimer = await module('estimation');
+    const rappeler = await module('rappel');
+    const complete = { ...envois.estimation, horodatage: '1' };
+    const coordonnees = { ...complete, etape: 'contact' };
+    const rappel = { ...envois.rappel, horodatage: '1' };
+    const numero = (n) => `06 11 22 33 ${String(n).padStart(2, '0')}`;
+    const envoyer = (corps, champs = {}, jeton = '') => traverser(corps === rappel ? '/api/rappel' : '/api/estimation', corps === rappel ? rappeler : estimer, { corps: { ...corps, ...champs }, jeton });
+    const avecChamp = (corps, telephone, champs = {}) => envoyer(corps, { controle: 'Trudaines', telephone, ...champs }, 'valable');
+    const lire = async (r) => `${r.status} ${(await r.clone().json()).message}`;
+    const invite = (texte) => /^429 .*06 20 46 59 12/.test(texte) && !/Reçu|reçue|enregistrée/.test(texte);
+    const alertes = () => versAgence().filter((a) => a.corps.subject.startsWith('Contacts à vérifier'));
+    const transmis = () => versAgence().filter((a) => !alertes().includes(a));
+    // Les deux tables n'existent qu'après une première écriture.
+    const table = (nom, filtre = '1') => (d1.sqlite.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(nom) ? d1.sqlite.prepare(`SELECT * FROM ${nom} WHERE ${filtre}`).all() : []);
+    const places = () => table('compteurs', "cle LIKE 'a-verifier:%'");
+    const demandes = () => table('demandes');
+    const depart = (iso = '2027-01-12T10:00:00Z', supplement) => { regler(iso); neuf(supplement); envoisBrevo.length = 0; };
+
+    /* Cas du champ caché : l'agence seule, avec une mention. */
+    for (const [nom, corps] of [['estimation', complete], ['coordonnées', coordonnees], ['rappel', rappel]]) {
+      depart();
+      const r = await avecChamp(corps, numero(1));
+      const fiches = envoisBrevo.filter((a) => a.url.endsWith('/contacts'));
+      verifier(`${nom} : champ caché rempli chez un visiteur vérifié, transmis à l'agence seule avec une mention`,
+        r.status === 200 && transmis().length === 1 && transmis()[0].corps.subject.startsWith('À VÉRIFIER · ') && /champ caché du formulaire était rempli/.test(transmis()[0].corps.htmlContent)
+          && versDehors().length === 0 && enListe().length === 0 && fiches.every((c) => c.corps.updateEnabled === false && !('OPT_IN' in c.corps.attributes))
+          && smsPartis().length === 1 && smsPartis()[0].corps.content.startsWith('A verifier. ') && places().length === 1, `${r.status} · ${smsPartis()[0]?.corps.content}`);
+
+      depart();
+      const ecartes = [];
+      for (const champs of [{ prenom: 'CharlestotNZ' }, { prenom: 'Вам', nom: 'перевод' }, { prenom: 'PRESTALGO', nom: 'PRESTALGO' }, { duree: '300' }]) ecartes.push(await lire(await avecChamp(corps, numero(1), champs)));
+      const lien = await avecChamp(corps, numero(1), { nom: 'voir www.exemple.test' });
+      verifier(`${nom} : champ caché rempli, les contrôles d'un envoi non vérifié s'appliquent, sans prendre de place`,
+        ecartes.every(invite) && lien.status === 400 && envoisBrevo.length === 0 && places().length === 0, [...ecartes.map((e) => e.slice(0, 3)), lien.status].join());
+
+      const refuses = [];
+      for (const jeton of ['', 'perime', 'forge']) {
+        depart();
+        refuses.push(`${(await envoyer(corps, { controle: 'robot' }, jeton)).status}/${envoisBrevo.length}`);
+      }
+      verifier(`${nom} : champ caché rempli sans preuve d'humain, toujours refusé`, refuses.join() === '403/0,403/0,403/0', refuses.join());
+    }
+
+    /* Une fiche incomplète ne prend pas de place. */
+    depart();
+    const incomplets = [(await avecChamp(complete, '06 12 34')).status, (await avecChamp(coordonnees, '')).status, (await avecChamp(rappel, '12')).status, (await avecChamp(complete, numero(1), { email: 'claire@' })).status];
+    verifier('contacts à vérifier : une demande incomplète ne prend pas de place', incomplets.every((s) => s === 400) && places().length === 0, incomplets.join());
+
+    /* Le même numéro, écrit de plusieurs façons, sur les deux formulaires : un contact. */
+    depart();
+    const ecritures = [(await avecChamp(coordonnees, '06 11 22 33 01')).status, (await avecChamp(complete, '+33 6 11 22 33 01')).status, (await avecChamp(rappel, '+33 (0)6.11.22.33.01')).status, (await avecChamp(rappel, '0033611223301')).status];
+    verifier('contacts à vérifier : le même numéro écrit de quatre façons compte une fois', ecritures.every((s) => s === 200) && places().length === 1 && transmis().length === 4, `${places().length} place`);
+    const cinquieme = await lire(await avecChamp(rappel, '06 11 22 33 01'));
+    verifier('contacts à vérifier : quatre envois au plus pour un même numéro, sans alerte', invite(cinquieme) && transmis().length === 4 && alertes().length === 0, cinquieme.slice(0, 3));
+
+    /* Cinq contacts par jour, estimation et rappel réunis. */
+    depart();
+    const cinq = [];
+    for (let i = 1; i <= 5; i++) cinq.push((await avecChamp(i % 2 ? coordonnees : rappel, numero(i))).status);
+    const sixieme = await lire(await avecChamp(rappel, numero(6)));
+    const septieme = await lire(await avecChamp(complete, numero(7)));
+    const suiteConnue = await avecChamp(complete, '+33 6 11 22 33 01');
+    verifier('contacts à vérifier : cinq par jour en tout, le sixième est invité à appeler', cinq.join() === '200,200,200,200,200' && invite(sixieme) && invite(septieme) && places().length === 5 && !demandes().some((d) => /11223306|11223307/.test(d.telephone)), sixieme);
+    verifier('contacts à vérifier : un contact déjà compté termine sa demande', suiteConnue.status === 200 && transmis().length === 6);
+    const alerte = JSON.stringify(alertes()[0]?.corps || '');
+    verifier('contacts à vérifier : une seule alerte à Samy, sans donnée personnelle',
+      alertes().length === 1 && alertes()[0].corps.to[0].email === env.NOTIFICATION_EMAIL && versDehors().length === 0 && !/Claire|Martin|0?6 ?11 ?22|inconnue@|Trudaine,/.test(alerte), alertes()[0]?.corps.subject);
+    const compteurs = JSON.stringify(table('compteurs'));
+    verifier('contacts à vérifier : ni numéro, ni nom, ni email dans les compteurs', !/6112233|11 22 33|Claire|Martin|@/.test(compteurs) && Object.fromEntries(await gardeLib.blocagesRecents(environnement))['Plafond des envois non vérifiés atteint'] === 2);
+
+    /* Un visiteur vérifié et normal n'est jamais plafonné, même quand les cinq places sont prises. */
+    const normaux = [];
+    for (let i = 20; i < 32; i++) normaux.push((await envoyer(i % 2 ? complete : rappel, { telephone: numero(i) }, 'valable')).status);
+    verifier('visiteurs vérifiés : douze demandes de plus le même jour, toutes transmises', normaux.every((s) => s === 200) && transmis().length === 18 && places().length === 5, `${transmis().length - 6} transmises`);
+
+    regler('2027-01-12T11:59:00Z');
+    await avecChamp(rappel, numero(8));
+    const memeTranche = alertes().length;
+    regler('2027-01-12T18:01:00Z');
+    for (const n of [8, 9]) await avecChamp(rappel, numero(n));
+    verifier('contacts à vérifier : une alerte au plus par tranche de six heures', memeTranche === 1 && alertes().length === 2, `${memeTranche} puis ${alertes().length}`);
+    regler('2027-01-13T10:00:00Z');
+    verifier('contacts à vérifier : les places reviennent le lendemain', (await avecChamp(rappel, numero(6))).status === 200);
+
+    /* Vingt envois au même instant. */
+    depart();
+    const rafale = await Promise.all(Array.from({ length: 20 }, (_, i) => avecChamp(i % 2 ? complete : rappel, numero(i))));
+    const recus = await Promise.all(rafale.map(lire));
+    verifier('vingt contacts au même instant : cinq transmis, quinze invités à appeler, une alerte',
+      recus.filter((r) => r.startsWith('200')).length === 5 && recus.filter(invite).length === 15 && transmis().length === 5 && places().length === 5 && alertes().length === 1, `${transmis().length} transmis, ${alertes().length} alerte`);
+    depart();
+    const doubles = await Promise.all(Array.from({ length: 20 }, () => avecChamp(rappel, numero(1))));
+    verifier('vingt envois du même numéro au même instant : une place, quatre transmis', places().length === 1 && doubles.filter((r) => r.status === 200).length === 4 && transmis().length === 4 && alertes().length === 0);
+
+    /* Base muette : le nombre ne peut plus être garanti, la porte reste fermée. Un visiteur vérifié passe comme avant. */
+    const panne = { prepare: () => { throw new Error('D1 indisponible'); }, batch: async () => { throw new Error('D1 indisponible'); } };
+    for (const [nom, base] of [['absente', undefined], ['en panne', panne]]) {
+      depart('2027-01-12T10:00:00Z', { WINWIN_DB: base });
+      const ferme = await lire(await avecChamp(complete, numero(1)));
+      const rien = envoisBrevo.length;
+      const normal = await envoyer(complete, { telephone: numero(2) }, 'valable');
+      verifier(`base ${nom} : contact à vérifier invité à appeler, visiteur vérifié transmis`, invite(ferme) && rien === 0 && normal.status === 200 && transmis().length === 1 && versDehors().length === 1, `${ferme.slice(0, 3)} · ${normal.status}`);
+    }
+
+    /* Contrôle bloqué, réserve des vendeurs pleine entre les coordonnées et la demande complète. */
+    depart();
+    const premiers = [];
+    for (let i = 1; i <= 5; i++) premiers.push((await envoyer(coordonnees, { telephone: numero(i) })).status);
+    const nouveau = await envoyer(coordonnees, { telephone: numero(6) });
+    const renvoi = await envoyer(coordonnees, { telephone: numero(1) });
+    const inconnu = await envoyer(complete, { telephone: numero(6) });
+    const parRappel = await envoyer(rappel, { telephone: numero(1) });
+    const pieges = [(await envoyer(complete, { telephone: numero(1), controle: 'x' })).status, (await envoyer(complete, { telephone: numero(1) }, 'forge')).status, (await envoyer(complete, { telephone: numero(1), prenom: 'CharlestotNZ' })).status];
+    verifier('réserve des vendeurs pleine : inconnu, coordonnées renvoyées, rappel, champ caché, jeton forgé et prénom de robot restent refusés',
+      premiers.join() === '200,200,200,200,200' && [nouveau, renvoi, inconnu, parRappel].every((r) => r.status === 403) && pieges.join() === '403,403,403' && transmis().length === 5 && places().length === 0, pieges.join());
+    envoisBrevo.length = 0;
+    const suites = [];
+    for (let i = 1; i <= 4; i++) suites.push((await envoyer(complete, { telephone: `+33 6 11 22 33 0${i}` })).status);
+    verifier('réserve des vendeurs pleine : la demande complète d’un vendeur déjà connu arrive à l’agence seule, avec une mention',
+      suites.join() === '200,200,200,200' && transmis().length === 4 && transmis().every((a) => a.corps.subject.startsWith('À VÉRIFIER · ') && /coordonnées avaient été acceptées dans l’heure/.test(a.corps.htmlContent))
+        && smsPartis().every((s) => s.corps.content.startsWith('A verifier. ')) && versDehors().length === 0 && enListe().length === 0 && places().length === 4 && demandes().filter((d) => d.etape === 'complete').length === 4, suites.join());
+    const rejouee = await envoyer(complete, { telephone: numero(1) });
+    verifier('réserve des vendeurs pleine : la même demande complète ne se rejoue pas', rejouee.status === 403 && transmis().length === 4, String(rejouee.status));
+    const melange = [(await avecChamp(rappel, numero(30))).status, await lire(await avecChamp(rappel, numero(31))), await lire(await envoyer(complete, { telephone: numero(5) }))];
+    verifier('les deux cas partagent les cinq places du jour', melange[0] === 200 && invite(melange[1]) && invite(melange[2]) && places().length === 5 && alertes().length === 1, melange.map((m) => String(m).slice(0, 3)).join());
+
+    depart();
+    await envoyer(coordonnees, { telephone: numero(1) });
+    regler('2027-01-12T11:02:00Z');
+    for (let i = 2; i <= 6; i++) await envoyer(coordonnees, { telephone: numero(i) });
+    const tardif = await envoyer(complete, { telephone: numero(1) });
+    verifier('réserve des vendeurs pleine : des coordonnées de plus d’une heure ne suffisent plus', tardif.status === 403 && places().length === 0, String(tardif.status));
+
+    /* Les réserves d'avant n'ont pas bougé. */
+    const parHeure = {};
+    for (const reserve of ['vendeurs', 'autres']) {
+      depart();
+      parHeure[reserve] = [];
+      for (const heure of [10, 11, 12, 13, 14]) {
+        regler(`2027-01-12T${heure}:00:00Z`);
+        let admis = 0;
+        for (let i = 0; i < 8; i++) if (await gardeLib.sansPreuveAdmis(environnement, reserve)) admis++;
+        parHeure[reserve].push(admis);
+      }
+    }
+    verifier('réserves inchangées : vendeurs 5 par heure et 15 par jour, autres 3 et 10', parHeure.vendeurs.join() === '5,5,5,0,0' && parHeure.autres.join() === '3,3,3,1,0', JSON.stringify(parHeure));
+
+    /* Brevo refuse l'email et le SMS : le visiteur est invité à appeler. Une seule des deux voies suffit. */
+    const fetchPlein = globalThis.fetch;
+    const enPanne = (motif, reponse) => { globalThis.fetch = async (url, options = {}) => (motif.test(String(url)) ? reponse() : fetchPlein(url, options)); };
+    const refusBrevo = () => new Response('panne', { status: 500 });
+    const injoignable = () => { throw new TypeError('fetch failed'); };
+    const bilan = {};
+    for (const [nom, motif, reponse] of [
+      ['refus', /\/(?:smtp\/email|transactionalSMS\/send)$/, refusBrevo], ['injoignable', /api\.brevo\.com/, injoignable],
+      ['email seul', /\/smtp\/email$/, refusBrevo], ['email injoignable', /\/smtp\/email$/, injoignable], ['sms seul', /\/transactionalSMS\/send$/, refusBrevo],
+    ]) {
+      bilan[nom] = [];
+      for (const corps of [coordonnees, complete, rappel]) {
+        depart();
+        enPanne(motif, reponse);
+        const lu = await lire(await envoyer(corps, { telephone: numero(1) }, 'valable'));
+        bilan[nom].push(/^503 .*06 20 46 59 12/.test(lu) && !/enregistrée|Reçu|reçue/.test(lu) ? 'appeler' : lu.slice(0, 3));
+      }
+    }
+    globalThis.fetch = fetchPlein;
+    verifier('Brevo en panne, email et SMS : le visiteur est invité à appeler', bilan.refus.join() === 'appeler,appeler,appeler' && bilan.injoignable.join() === 'appeler,appeler,appeler', JSON.stringify(bilan));
+    verifier('Brevo en panne à moitié : la demande arrive par l’autre voie', ['email seul', 'email injoignable', 'sms seul'].every((n) => bilan[n].join() === '200,200,200'));
+
+    /* Le visiteur réessaie : la table garde une ligne par demande. */
+    const lignesApres = [];
+    for (const suite of [[coordonnees, complete, complete, complete], [complete, complete], [rappel, rappel, rappel]]) {
+      depart();
+      enPanne(/api\.brevo\.com/, injoignable);
+      for (const corps of suite.slice(0, -1)) await envoyer(corps, { telephone: numero(1) }, 'valable');
+      globalThis.fetch = fetchPlein;
+      const dernier = await envoyer(suite.at(-1), { telephone: '+33 6 11 22 33 01' }, 'valable');
+      lignesApres.push(`${dernier.status}/${demandes().length}/${demandes()[0].etape}`);
+    }
+    verifier('Brevo en panne puis nouvel essai : aucune ligne en double', lignesApres.every((l) => l === '200/1/complete'), lignesApres.join(' '));
+    d1.sqlite.prepare("UPDATE demandes SET appele_le = '2027-01-12T10:05:00.000Z', statut = 'appele'").run();
+    await envoyer(rappel, { telephone: numero(1) }, 'valable');
+    await envoyer(complete, { telephone: numero(1) }, 'valable');
+    await envoyer(complete, { telephone: numero(1), adresse: '3 rue Rodier, 75009 Paris' }, 'valable');
+    verifier('rappel redemandé après l’appel, ou second bien : une nouvelle ligne', demandes().length === 4 && demandes().filter((d) => d.statut === 'nouvelle').length === 3, `${demandes().length} lignes`);
+
+    /* Une demande complète par coordonnées acceptées, même si vingt arrivent ensemble : les SMS des vendeurs vérifiés restent. */
+    depart();
+    for (let i = 1; i <= 5; i++) await envoyer(coordonnees, { telephone: numero(i) });
+    const ensemble = await Promise.all(Array.from({ length: 20 }, (_, i) => envoyer(complete, { telephone: numero(1 + (i % 5)) })));
+    const sonneries = smsPartis().length;
+    await envoyer(rappel, { telephone: numero(40) }, 'valable');
+    verifier('réserve des vendeurs pleine : vingt demandes complètes au même instant, une par vendeur connu, et le SMS du vendeur vérifié suivant part',
+      ensemble.filter((r) => r.status === 200).length === 5 && transmis().length === 11 && sonneries === 10 && smsPartis().length === 11, `${sonneries} SMS, puis ${smsPartis().length}`);
+
+    /* Le jour est celui de Paris : ni à minuit UTC, ni à l'heure d'été, les places ne reviennent avant l'heure. */
+    const jours = [];
+    for (const [avant, apres, lendemain] of [['2027-01-12T23:10:00Z', '2027-01-13T22:50:00Z', '2027-01-13T23:10:00Z'], ['2027-07-12T22:10:00Z', '2027-07-13T21:50:00Z', '2027-07-13T22:10:00Z']]) {
+      depart(avant);
+      for (let i = 1; i <= 5; i++) await avecChamp(rappel, numero(i));
+      regler(apres);
+      jours.push((await avecChamp(rappel, numero(6))).status);
+      regler(lendemain);
+      jours.push((await avecChamp(rappel, numero(6))).status);
+    }
+    verifier('contacts à vérifier : cinq par jour de Paris, hiver comme été', jours.join() === '429,200,429,200', jours.join());
+
+    /* Noter un appel ne rajeunit pas les coordonnées ; les redonner, si. */
+    depart('2027-01-12T09:00:00Z');
+    await envoyer(coordonnees, { telephone: numero(1) });
+    regler('2027-01-12T14:00:00Z');
+    for (let i = 2; i <= 5; i++) await envoyer(coordonnees, { telephone: numero(i) });
+    const lienAppel = new URL(await (await import(new URL('../functions/_lib/demandes.js', import.meta.url).href)).lienDemande(environnement, demandes().find((d) => d.telephone.endsWith('01')).id));
+    const note = await traverser(lienAppel.pathname + lienAppel.search, demandesApi.onRequest, { corps: { statut: 'message' }, params: { chemin: [lienAppel.pathname.split('/').at(-1)] } });
+    await envoyer(coordonnees, { telephone: numero(6) });
+    const apresAppel = await envoyer(complete, { telephone: numero(1) });
+    regler('2027-01-12T15:05:00Z');
+    for (const n of [1, 7, 8, 9, 10]) await envoyer(coordonnees, { telephone: numero(n) });
+    const redonnees = await envoyer(complete, { telephone: numero(1) });
+    verifier('réserve des vendeurs pleine : noter l’appel ne rajeunit pas des coordonnées de cinq heures, les redonner si',
+      note.status === 303 && demandes().find((d) => d.telephone.endsWith('01')).statut === 'message' && apresAppel.status === 403 && redonnees.status === 200, `${apresAppel.status} puis ${redonnees.status}`);
+
+    /* Un numéro que personne ne peut composer ne prend pas de place, et le visiteur peut le corriger. */
+    depart();
+    const impossibles = [];
+    for (const faux of ['000000000', '0000000000', '111111111', '87868869324', '06 11 22 33 4', '06 12 34 56 78']) {
+      for (const corps of [rappel, coordonnees]) impossibles.push(await lire(await avecChamp(corps, faux)));
+    }
+    const corrige = await avecChamp(coordonnees, '06 11 22 33 44');
+    verifier('contacts à vérifier : un numéro impossible à composer ne prend pas de place, corrigé il passe',
+      impossibles.every((i) => /^400 .*numéro de téléphone semble incomplet.*06 20 46 59 12/.test(i)) && corrige.status === 200 && places().length === 1 && transmis().length === 1, `${impossibles.length} refusés`);
+
+    /* Le numéro d'un vendeur vérifié, envoyé par quelqu'un d'autre sans preuve : sa ligne reste intacte. */
+    for (const [nom, corps] of [['rappel', rappel], ['estimation', complete]]) {
+      depart();
+      await envoyer(corps, { prenom: 'Odile', email: 'odile@example.com', telephone: numero(1) }, 'valable');
+      await envoyer(corps, { prenom: 'Autre', email: 'autre@example.com', telephone: numero(1) });
+      const gardee = demandes().find((d) => d.prenom === 'Odile');
+      verifier(`${nom} : la ligne d'un vendeur vérifié n'est pas réécrite par un envoi au même numéro sous un autre prénom`, demandes().length === 2 && gardee?.email === 'odile@example.com', `${demandes().length} lignes`);
+    }
+
+    /* Second bien du même vendeur dans la journée : ses nouvelles coordonnées attendent leur demande complète. */
+    depart('2027-01-12T09:00:00Z');
+    await envoyer(coordonnees, { telephone: numero(1) });
+    await envoyer(complete, { telephone: numero(1) });
+    regler('2027-01-12T14:00:00Z');
+    const autreBien = { telephone: numero(1), adresse: '3 rue Rodier, 75009 Paris' };
+    await envoyer(coordonnees, autreBien);
+    for (let i = 2; i <= 5; i++) await envoyer(coordonnees, { telephone: numero(i) });
+    const second = [(await envoyer(complete, autreBien)).status, (await envoyer(complete, autreBien)).status];
+    const sesLignes = demandes().filter((d) => d.telephone.endsWith('01'));
+    verifier('réserve des vendeurs pleine : la demande complète d’un second bien arrive, une fois', second.join() === '200,403' && places().length === 1 && sesLignes.length === 2 && sesLignes.every((d) => d.etape === 'complete'), second.join());
+
+    /* Contrôle bloqué et Brevo en panne un instant : le nouvel essai passe, une fois, sans ligne en double ni heure prolongée. */
+    for (const [nom, dejaPleine] of [['pleine avant', true], ['pleine après', false]]) {
+      depart();
+      await envoyer(coordonnees, { telephone: numero(1) });
+      const remplir = async () => { for (let i = 2; i <= 5; i++) await envoyer(coordonnees, { telephone: numero(i) }); };
+      if (dejaPleine) await remplir();
+      enPanne(/api\.brevo\.com/, injoignable);
+      regler('2027-01-12T10:50:00Z');
+      const essais = [await lire(await envoyer(complete, { telephone: numero(1) }))];
+      globalThis.fetch = fetchPlein;
+      if (!dejaPleine) await remplir();
+      envoisBrevo.length = 0;
+      const memoire = demandes().find((d) => d.telephone.endsWith('01'));
+      for (let i = 0; i < 2; i++) essais.push(await lire(await envoyer(complete, { telephone: numero(1) })));
+      verifier(`contrôle bloqué, Brevo en panne puis rétabli, réserve ${nom} : le nouvel essai arrive une fois, à vérifier`,
+        /^503 .*06 20 46 59 12/.test(essais[0]) && essais[1].startsWith('200') && essais[2].startsWith('403') && transmis().length === 1 && transmis()[0].corps.subject.startsWith('À VÉRIFIER · ') && versDehors().length === 0
+          && memoire.etape === 'commencee' && memoire.maj_le === '2027-01-12T10:00:00.000Z' && demandes().filter((d) => d.telephone.endsWith('01')).length === 1, essais.map((e) => e.slice(0, 3)).join());
+    }
+
+    /* Alerte refusée par Brevo : elle repart au contact suivant, et reste unique. */
+    depart();
+    for (let i = 1; i <= 5; i++) await avecChamp(rappel, numero(i));
+    enPanne(/\/smtp\/email$/, refusBrevo);
+    await avecChamp(rappel, numero(6));
+    globalThis.fetch = fetchPlein;
+    const perdue = alertes().length;
+    for (const n of [7, 8]) await avecChamp(rappel, numero(n));
+    verifier('contacts à vérifier : une alerte que Brevo refuse repart au contact suivant, une seule fois', perdue === 0 && alertes().length === 1, `${perdue} puis ${alertes().length}`);
+
+    /* Un visiteur vérifié dont l'envoi est écarté le sait ; rien de plus n'est transmis. L'outil de recette garde sa réponse. */
+    const ecartes = [];
+    for (const [nom, corps, champs] of [['estimation', complete, { prenom: 'AnneSO' }], ['estimation', coordonnees, { prenom: 'AnneSO' }], ['rappel', rappel, { prenom: 'AnneSO' }], ['contact', envois.contact, { controle: 'Trudaines' }], ['visite', envois.visite, { controle: 'Trudaines' }]]) {
+      depart();
+      const lu = await lire(await traverser(`/api/${nom}`, await module(nom), { corps: { ...corps, horodatage: '1', ...champs }, jeton: 'valable' }));
+      ecartes.push(invite(lu) && envoisBrevo.length === 0 && places().length === 0);
+    }
+    depart();
+    const recette = await lire(await envoyer(rappel, { societe: 'robot' }, 'valable'));
+    verifier('visiteur vérifié dont l’envoi est écarté : invité à appeler, rien de transmis', ecartes.every(Boolean) && recette === '200 Reçu' && envoisBrevo.length === 0, ecartes.join());
+
+    /* Contact et visite : même franchise quand Brevo est en panne, et une seule des deux voies suffit. */
+    const autres = [];
+    for (const nom of ['contact', 'visite']) {
+      for (const [motif, reponse] of [[/\/(?:smtp\/email|transactionalSMS\/send)$/, refusBrevo], [/api\.brevo\.com/, injoignable], [/\/smtp\/email$/, injoignable]]) {
+        depart();
+        enPanne(motif, reponse);
+        const lu = await lire(await traverser(`/api/${nom}`, await module(nom), { corps: { ...envois[nom], horodatage: '1' }, jeton: 'valable' }));
+        globalThis.fetch = fetchPlein;
+        autres.push(/^503 .*06 20 46 59 12/.test(lu) ? 'appeler' : lu.slice(0, 3));
+      }
+    }
+    verifier('contact et visite, Brevo en panne : le visiteur est invité à appeler, sauf si le SMS est parti', autres.join() === 'appeler,appeler,200,appeler,appeler,200', autres.join());
+
+    /* Aucun compteur ne se lit ni ne s'augmente par une simple adresse. */
+    const portes = [];
+    for (const nom of ['estimation', 'rappel']) portes.push(Object.keys(await import(new URL(`../functions/api/${nom}.js`, import.meta.url).href)).join());
+    verifier('estimation et rappel : un envoi seulement, aucune lecture', portes.join(' ') === 'onRequestPost onRequestPost', portes.join(' '));
+
+    globalThis.Date = VraieDate;
+  }
+
+  const signe = await traverser('/api/demandes/abcdefghjkmn?s=AAAAAAAAAAAAAAAA', demandesApi.onRequest, { corps: { statut: 'appele' }, params: { chemin: ['abcdefghjkmn'] } });
+  verifier('lien signé : la garde laisse passer, la signature décide', signe.status === 403 && /Lien non valide/.test(await signe.text()));
+
+  globalThis.fetch = fetchAvant;
+  for (const [n, f] of muets) console[n] = f;
+  if (cachesAvant) Object.defineProperty(globalThis, 'caches', cachesAvant); else delete globalThis.caches;
+}
+
+/* Connecteur : un envoi démesuré ou un lot sans fin est refusé, une question normale passe. */
+{
+  const { onRequest } = await import(new URL('../functions/mcp.js', import.meta.url).href);
+  const poser = (corps) => onRequest({ request: new Request('https://www.trudaines.com/mcp', { method: 'POST', body: corps }), env: {} });
+  const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
+  const [normale, lot, enorme, lotCourt] = [await poser(JSON.stringify(ping)), await poser(JSON.stringify(Array(21).fill(ping))), await poser(`"${'a'.repeat(70000)}"`), await poser(JSON.stringify([ping, ping]))];
+  verifier('connecteur : question normale 200, lot de 21 et envoi de 70 Ko refusés', normale.status === 200 && lotCourt.status === 200 && lot.status === 413 && enorme.status === 413, [normale, lotCourt, lot, enorme].map((r) => r.status).join());
 }
 
 /* ============================================================ Le formulaire d'estimation dans le navigateur ====
@@ -1626,6 +1968,7 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
       });
       this.elements = new Proxy({}, { get: (_, cle) => this.querySelectorAll(`[name="${String(cle)}"]`)[0] });
     }
+    get action() { return this.attributs.action; }
     getAttribute(nom) { return this.attributs[nom] ?? null; }
     setAttribute(nom, valeur) { this.attributs[nom] = String(valeur); }
     hasAttribute(nom) { return nom in this.attributs; }
@@ -1663,18 +2006,19 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
       b('fieldset', { 'data-etape': '' }, champ('adresse', { required: '', value: adresse }), champ('type', { type: 'radio', checked: '', value: 'Appartement', 'data-categorie': 'appartement' }), b('button', { type: 'button', 'data-suivant': '' })),
       b('fieldset', { 'data-etape': '', 'data-envoi-contact': '' }, b('p', { 'data-apercu-ventes': '', hidden: '' }), champ('prenom', { required: '' }), champ('telephone', { required: '' }), champ('email', { required: '' }),
         b('button', { type: 'button', 'data-vers-rappel': '' }), b('button', { type: 'button', 'data-precedent': '' }), b('button', { type: 'button', 'data-suivant': '' })),
-      b('fieldset', { 'data-etape': '' }, champ('proprietaire', { type: 'radio', required: '' }), b('button', { type: 'submit' }), b('textarea', { name: 'message' })));
+      b('fieldset', { 'data-etape': '' }, champ('proprietaire', { type: 'radio', required: '' }), b('button', { type: 'submit' }), b('textarea', { name: 'message' })), b('p', { 'data-erreur': '', hidden: '' }));
     const rappel = b('form', { action: '/api/rappel', 'data-trudaines': '', 'data-voie-formulaire': 'rappel', hidden: '' },
       champ('parcours'), champ('prenom', { required: '' }), champ('telephone', { required: '' }), champ('adresse'), b('button', { type: 'submit' }));
     const onglets = ['en-ligne', 'rappel'].map((voie) => b('button', { 'data-voie': voie, 'aria-pressed': String(voie === 'en-ligne') }));
     const bloc = b('div', { 'data-choix-estimation': '' }, ...onglets, enLigne, rappel);
     const document = b('document', {}, bloc);
     const appelsPage = [];
-    const fenetre = { addEventListener() {}, location: { search: '' }, fetch: true };
+    const mesures = [];
+    const fenetre = { addEventListener() {}, location: { search: '' }, fetch: true, trudainesEvent: (nom) => mesures.push(nom) };
     const contexte = { window: fenetre, document, setTimeout: (f) => setTimeout(f, 0), clearTimeout, URLSearchParams, FormData: class { set() {} }, fetch: (url, options) => { appelsPage.push([String(url), options || {}]); return reseau(String(url)); } };
     for (const nom of ['formulaires', 'choix-estimation', 'fourchette-formulaire']) vm.runInNewContext(source(`public/js/${nom}.js`), contexte);
     document.emettre('DOMContentLoaded');
-    return { enLigne, rappel, onglets, etapes: enLigne.querySelectorAll('[data-etape]'), appelsPage };
+    return { enLigne, rappel, onglets, etapes: enLigne.querySelectorAll('[data-etape]'), appelsPage, mesures };
   }
   const visible = (p) => p.etapes.findIndex((e) => !e.hidden) + 1;
   const entree = (cible) => cible.emettre('keypress', { key: 'Enter' }).defaultPrevented;
@@ -1708,6 +2052,25 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
     const direct = monter('Rue Lepic, 75018 Paris');
     direct.onglets[1].click();
     verifier('onglet « Être rappelé » sans rien saisir : la rue de la page n’est pas donnée pour l’adresse du bien', direct.rappel.elements.adresse.value === '', direct.rappel.elements.adresse.value);
+  }
+  {
+    /* Coordonnées non transmises : le visiteur le lit dès l'écran suivant. Elles repartent une fois, et le message tombe si elles arrivent. */
+    const suivre = async (...reponses) => {
+      const p = monter('12 rue Lepic, 75018 Paris', async (url) => (url === '/api/estimation' ? new Response(JSON.stringify({ ok: reponses[0] === 200, message: `message ${reponses[0]}` }), { status: reponses.shift() }) : new Response(null, { status: 204 })));
+      const zone = p.enLigne.querySelector('[data-erreur]');
+      const lus = [];
+      p.etapes[0].querySelector('[data-suivant]').click();
+      for (const [nom, valeur] of [['prenom', 'Claire'], ['telephone', '06 11 22 33 01'], ['email', 'claire@example.com']]) p.enLigne.elements[nom].value = valeur;
+      for (let i = 0; i < 2; i++) {
+        p.etapes[1].querySelector('[data-suivant]').click();
+        await new Promise((r) => setTimeout(r, 30));
+        lus.push(zone.hidden ? '-' : zone.textContent.replace('message ', ''));
+        p.etapes[1].querySelector('[data-precedent]').click();
+      }
+      return `${lus.join('/')} ×${p.mesures.filter((m) => m === 'estimation_contact').length}`;
+    };
+    const vus = [await suivre(200), await suivre(429, 429), await suivre(503, 200), await suivre(400, 200), await suivre(403, 200), await suivre(403, 403)];
+    verifier('coordonnées non transmises : dit dès l’écran suivant, effacé si elles arrivent, vendeur compté une fois', vus.join(' ') === '-/- ×1 429/429 ×1 503/- ×1 400/- ×1 -/- ×1 -/403 ×1', vus.join(' '));
   }
   {
     const rue = JSON.parse(source('src/data/rues.json')).rues.find((r) => r.slug === 'rue-lepic-18');

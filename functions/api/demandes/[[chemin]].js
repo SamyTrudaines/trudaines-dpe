@@ -86,8 +86,8 @@ async function enregistrer(request, env, id, signature) {
   const note = borner(String(donnees?.get('note') || ''), 1000);
   const maintenant = new Date().toISOString();
   const resultat = await db.prepare(
-    'UPDATE demandes SET statut = ?, note = ?, appele_le = COALESCE(appele_le, ?), maj_le = ? WHERE id = ?'
-  ).bind(statut, note, maintenant, maintenant, id).run();
+    'UPDATE demandes SET statut = ?, note = ?, appele_le = COALESCE(appele_le, ?) WHERE id = ?'
+  ).bind(statut, note, maintenant, id).run();
   if (resultat?.meta && resultat.meta.changes === 0) return message('Demande introuvable', 'Cette demande n’existe pas ou plus.', 404);
   return new Response(null, { status: 303, headers: { Location: `/api/demandes/${id}?s=${encodeURIComponent(signature)}&fait=1`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 }

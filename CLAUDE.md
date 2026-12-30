@@ -85,7 +85,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   Demandes ») pour que Gmail les signale, repli sur l'expéditeur habituel si Brevo le refuse (`expediteurNotifications`,
   `functions/_lib/brevo.js`). Chaque demande est notée dans la table `demandes` de la base D1 `WINWIN_DB`
   (`functions/_lib/demandes.js`, créée seule ; sans base, la demande passe sans journal) ; une estimation complète reprend
-  la ligne « commencée » du même téléphone dans les 24 heures, et des coordonnées renvoyées (page rechargée) aussi. SMS (160 signes, sans accents) et emails portent le lien signé
+  la ligne « commencée » du même téléphone dans les 24 heures, et des coordonnées renvoyées (page rechargée) aussi ; un second bien a sa
+  propre ligne. `maj_le` date le dernier envoi du visiteur, jamais le clic « appelé ». SMS (160 signes, sans accents) et emails portent le lien signé
   `/api/demandes/<id>?s=<HMAC>` (secret `DEMANDES_SECRET`, à défaut dérivé de la clé Brevo) : la page montre la demande, le
   numéro à toucher et quatre boutons (Appelé, Rendez-vous pris, Message laissé, Pas vendeur) qui datent le premier contact.
   Rien ne s'écrit en GET (les aperçus de liens visitent les adresses). Relevé par semaine sur `/api/demandes/releve`
@@ -180,7 +181,16 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   preuve d'humain, c'est-à-dire un jeton Turnstile valable et neuf (`functions/_middleware.js`, `functions/_lib/garde.js`).
   Deux exceptions seulement, listées dans le filtre : les liens signés, et les portes des vendeurs et acquéreurs (`estimation`,
   `rappel`, `contact`, `visite`, WinWin), où une demande sans preuve arrive à l'agence signalée « contrôle anti-robot non
-  passé », dans deux réserves séparées pour tout le site : vendeurs 5 par heure et 15 par jour, autres 3 et 10. Règle absolue : sans `humain: true`, `envoyerEmail`, `courrier` et
+  passé », dans deux réserves séparées pour tout le site : vendeurs 5 par heure et 15 par jour, autres 3 et 10. Contacts à
+  vérifier (accord de Samy du 30 décembre 2026) : une réserve de plus, 5 contacts par jour (de Paris) pour tout le site, estimation
+  et rappel réunis ; un contact est un numéro de téléphone que l'on peut composer, compté une fois, quatre envois au plus. Elle sert
+  dans deux cas seulement : visiteur vérifié dont le champ caché s'est rempli (les autres contrôles des envois non vérifiés
+  s'appliquent), et demande complète d'un vendeur au contrôle bloqué, quand la réserve des vendeurs est pleine et que ses coordonnées
+  ont été acceptées dans l'heure (une seule par coordonnées acceptées, rendue si rien n'est parti). L'agence seule les reçoit
+  (« À vérifier », SMS « A verifier. »). Au-delà, le visiteur est invité à appeler et Samy reçoit au plus un email d'alerte par
+  tranche de six heures ; sans base, la réserve reste fermée. Si ni l'email ni le SMS à l'agence ne partent (contact et visite
+  compris), le visiteur est aussi invité à appeler, jamais « enregistrée » ; à l'étape des coordonnées, il le lit dès l'écran
+  suivant. Règle absolue : sans `humain: true`, `envoyerEmail`, `courrier` et
   `embaser` n'envoient rien à l'extérieur et n'inscrivent dans aucune liste. Aucun champ libre dans un email au visiteur :
   `saluer()` pour le prénom (deux mots au plus), `referenceValide()`, `nomDeRue()` (notre liste de rues, `functions/_lib/rues.js`),
   liste fermée des guides (`TITRES` de `guide.js`). Un email non parti ne s'annonce jamais « envoyé ». Toute fonction ajoutée
