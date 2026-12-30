@@ -46,8 +46,8 @@ export const secteurs: Secteur[] = [
     arrondissement: '75009',
     nom: 'Paris 9e',
     nomLong: '9e arrondissement de Paris',
-    /* Le prix dans le titre : sur « estimation appartement paris 9 », Google classe surtout des pages de prix au m² (22/12/2026). */
-    titre: `Estimation appartement Paris 9 : ${prix(Math.round(arrondissements['75009'].mediane / 10) * 10)} le m² | Trudaines`,
+    /* « Estimation immobilière » d'abord : c'est la recherche la plus vue de cette page (Search Console, 23/11 au 18/12/2026). Le prix reste au titre, comme dans le 17e et le 18e. */
+    titre: `Estimation immobilière Paris 9 : ${prix(Math.round(arrondissements['75009'].mediane / 10) * 10)}/m² | Trudaines`,
     description:
       "Estimation immobilière gratuite à Paris 9e : visite, ventes signées de votre rue, avis de valeur écrit sous 24 heures.",
     titreAgence: 'Agence immobilière premium Paris 9e, Trudaine | Trudaines',
