@@ -1,13 +1,15 @@
 # Envoi postal des courriers de la veille des légataires par Merci Facteur
-# (scripts/legataires-envoi.mjs). Il part aussi chaque lundi après la veille
-# (legataires.yml) ; ce workflow sert à le relancer à la main. En essai, le PDF arrive à Samy
-# sans envoi ni facture et feuille intacte ; en réel, les lettres sont transmises et les avis marqués.
+# (scripts/legataires-envoi.mjs) : le mardi, au lendemain de la veille (legataires.yml),
+# ou à la main. En essai, le PDF arrive à Samy sans envoi ni facture et la feuille reste
+# intacte ; en réel, les lettres sont transmises et les avis marqués.
 #
 # La feuille se lit par la même fédération sans clé que le relevé Search Console, qui
 # n'accepte que main. Le journal, public, ne montre que des nombres.
 name: Légataires universels, envoi postal
 
 on:
+  schedule:
+    - cron: '23 5 * * 2'
   workflow_dispatch:
     inputs:
       mode:
@@ -20,11 +22,16 @@ permissions:
   contents: read
   id-token: write
 
+# Jamais deux envois à la fois : ils liraient les mêmes avis.
+concurrency:
+  group: legataires-envoi
+  cancel-in-progress: false
+
 jobs:
   envoyer:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -39,7 +46,7 @@ jobs:
           workload_identity_provider: projects/1043190760192/locations/global/workloadIdentityPools/github/providers/depot
           service_account: releve-search-console@trudaines-511314.iam.gserviceaccount.com
           token_format: access_token
-          access_token_lifetime: 900s
+          access_token_lifetime: 3600s
           access_token_scopes: https://www.googleapis.com/auth/spreadsheets
 
       - name: Envoi postal
@@ -49,5 +56,5 @@ jobs:
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           MERCIFACTEUR_URL: ${{ secrets.MERCIFACTEUR_URL }}
           MERCIFACTEUR_CLE: ${{ secrets.MERCIFACTEUR_CLE }}
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ inputs.mode || 'reel' }}
         run: node scripts/legataires-envoi.mjs
