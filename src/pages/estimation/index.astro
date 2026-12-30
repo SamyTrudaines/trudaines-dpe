@@ -8,13 +8,45 @@ import { estimationsQuartiers } from '../../data/estimations-quartiers';
 import { getCollection } from 'astro:content';
 import Avis from '../../components/Avis.astro';
 import Faq from '../../components/Faq.astro';
-import { site } from '../../data/site';
-import { avisCommentés, agrégatAvis, preuveAvis } from '../../lib/avis';
-const preuve = await preuveAvis();
+import { site, honoraires } from '../../data/site';
+import donneesParis from '../../data/prix-arrondissements.json';
+import { lieuBien, nombre } from '../../lib/format';
+import { avisCommentés, agrégatAvis } from '../../lib/avis';
 
 const quartiers = (await getCollection('quartiers')).sort((a, b) => a.data.ordre - b.data.ordre);
 const avis = await avisCommentés(3);
 const agregatAvis = await agrégatAvis();
+
+/*
+ * Cette page répond pour tout Paris (décembre 2026) ; le 9e, le 18e et les autres secteurs ont la leur. Tous les
+ * prix sont lus dans prix-arrondissements.json, et un montant ne se coupe jamais en fin de ligne.
+ */
+const compte = (valeur: number) => nombre(valeur).replace(/ /g, '\u00a0');
+const euros = (valeur: number) => `${compte(valeur)}\u00a0€`;
+const court = (code: string) => lieuBien(code).replace('Paris ', '');
+const { paris } = donneesParis;
+const prixArrondissements = Object.entries(donneesParis.arrondissements)
+  .map(([code, a]) => ({
+    code,
+    ...a,
+    trois: a.typologies.find((t) => t.pieces === 3)?.prix ?? 0,
+    href: secteurs.filter((s) => s.arrondissement === code).map((s) => `/estimation/${s.slug}`)[0],
+  }))
+  .sort((a, b) => a.code.localeCompare(b.code));
+const extremes = (valeur: (a: (typeof prixArrondissements)[number]) => number) => {
+  const tries = prixArrondissements.filter((a) => valeur(a) > 0).sort((a, b) => valeur(a) - valeur(b));
+  return { bas: tries[0], haut: tries[tries.length - 1] };
+};
+const auM2 = extremes((a) => a.mediane);
+const troisPieces = extremes((a) => a.trois);
+const dixHuitieme = prixArrondissements.find((a) => a.code === '75018')!;
+/* Les arrondissements où l'agence se déplace pour visiter : ceux des pages d'estimation. */
+const deplacements = new Intl.ListFormat('fr-FR', { type: 'conjunction' }).format(
+  secteurs.map((s) => s.arrondissement).sort().map(court),
+);
+/* Tarif de l'avis de valeur sans vente dans les trois mois, lu dans le barème : « 300 € TTC, intégralement déduits... ». */
+const tarifAvis = honoraires.avisDeValeur[0].taux.replace(' €', '\u00a0€');
+const montantAvis = tarifAvis.split(',')[0];
 
 const etapes = [
   {
@@ -35,7 +67,7 @@ const etapes = [
   {
     titre: "L'avis de valeur écrit",
     texte:
-      "Vous recevez un document daté et signé : fourchette de valeur, prix de mise en marché conseillé, comparables cités, points forts et points faibles, calendrier prévisionnel. Il est à vous, sans contrepartie.",
+      "Vous recevez un document daté et signé : fourchette de valeur, prix de mise en marché conseillé, comparables cités, points forts et points faibles, calendrier prévisionnel. Il est à vous, même si vous vendez avec une autre agence.",
   },
 ];
 
@@ -79,12 +111,14 @@ const livrable = [
 ];
 
 /* Les questions posées avant de demander une estimation : affichées sous les inquiétudes, déclarées avec elles. */
-const principaux = secteurs.filter((x) => ['paris-9', 'paris-18', 'paris-17'].includes(x.slug)).map((x) => x.nom);
-const autres = secteurs.filter((x) => !['paris-9', 'paris-18', 'paris-17'].includes(x.slug)).map((x) => x.nom);
 const questions = [
   {
+    question: "Combien vaut un appartement à Paris selon l'arrondissement ?",
+    reponse: `De ${euros(auM2.bas.mediane)} le m² dans le ${court(auM2.bas.code)} à ${euros(auM2.haut.mediane)} dans le ${court(auM2.haut.code)}, en médiane, et ${euros(paris.mediane)} pour tout Paris, sur les ventes signées de ${donneesParis.periode} (base DVF). Un trois pièces s'est vendu de ${euros(troisPieces.bas.trois)} dans le ${court(troisPieces.bas.code)} à ${euros(troisPieces.haut.trois)} dans le ${court(troisPieces.haut.code)}, toujours en médiane. L'écart est grand aussi à l'intérieur d'un arrondissement : dans le 18e, huit ventes sur dix se sont faites entre ${euros(dixHuitieme.d1)} et ${euros(dixHuitieme.d9)} le m². Votre rue, votre étage et l'état du bien comptent donc autant que l'arrondissement.`,
+  },
+  {
     question: 'Combien coûte une estimation chez Trudaines ?',
-    reponse: "Rien quand vous envisagez de vendre : l'estimation en ligne et l'avis de valeur écrit sont gratuits et sans engagement, et vous gardez le document même si vous vendez ailleurs. Si vous voulez seulement connaître la valeur de votre bien, sans projet de vente avec l'agence, l'avis de valeur écrit est facturé 300 € TTC, déduit de nos honoraires si vous nous confiez finalement la vente.",
+    reponse: `L'estimation en ligne est gratuite et sans engagement. L'avis de valeur écrit, remis sous 24 heures après la visite, est offert si vous vendez dans les trois mois. Sinon, il coûte ${tarifAvis}. Dans tous les cas, vous gardez le document, même si vous vendez avec une autre agence.`,
   },
   {
     question: 'ChatGPT peut-il estimer mon appartement ?',
@@ -100,7 +134,7 @@ const questions = [
   },
   {
     question: 'Sur quels quartiers intervenez-vous ?',
-    reponse: `Surtout ${principaux.join(', ')} : Trudaine, Martyrs, Saint-Georges et la Nouvelle Athènes dans le 9e nord ; Montmartre, Abbesses, Lamarck et Jules-Joffrin dans le 18e ; Batignolles, Cardinet et Épinettes dans le 17e. Aussi ${autres.join(', ')}. Notre bureau est au ${site.adresse.rue}, ${site.adresse.codePostal} Paris.`,
+    reponse: `L'estimation en ligne couvre tout Paris. Pour la visite et l'avis de valeur écrit, Trudaines, agence immobilière indépendante et premium, se déplace dans tout Paris, et publie les prix rue par rue des ${deplacements} arrondissements. Surtout Trudaine, Martyrs, Saint-Georges et la Nouvelle Athènes dans le 9e ; Montmartre, Abbesses, Lamarck et Jules-Joffrin dans le 18e ; Batignolles, Cardinet et Épinettes dans le 17e. Notre bureau est au ${site.adresse.rue}, ${site.adresse.codePostal} Paris.`,
   },
 ];
 
@@ -120,15 +154,15 @@ const donnees = [
     serviceType: "Estimation et avis de valeur d'un bien immobilier",
     provider: { '@id': 'https://www.trudaines.com/#agence' },
     areaServed: secteurs.map((s) => s.nom),
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', description: "Avis de valeur écrit, remis après visite sous 24 heures, sans engagement" },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', description: `Estimation en ligne immédiate et gratuite. Avis de valeur écrit sous 24 heures après visite, offert si le bien est vendu dans les trois mois, ${montantAvis} sinon` },
   },
 ];
 ---
 <Layout
   filArianeMasqueMobile
   ancreEstimation="#avis-de-valeur"
-  titre="Estimation appartement Paris 9e et 18e, avis sous 24 h | Trudaines"
-  description={`Estimation immobilière gratuite à Paris 7e, 9e, 10e, 16e, 17e et 18e : visite, ventes signées, avis de valeur écrit sous 24 h. ${preuve}`}
+  titre="Estimation immobilière Paris : prix signés et avis sous 24 h"
+  description={`Estimation immobilière à Paris : ${euros(paris.mediane)} le m² en médiane sur ${compte(paris.ventes)} ventes signées. En ligne et gratuite, ou avis de valeur écrit après visite.`}
   filAriane={[{ nom: 'Estimation' }]}
   donnees={donnees}
 >
@@ -137,8 +171,11 @@ const donnees = [
       <div class="lg:col-start-1 lg:row-start-1">
         <p class="surtitre hidden sm:block">Estimation</p>
         <h1 class="titre-1 sm:mt-6">Estimation immobilière à Paris, en ligne ou après visite</h1>
+        <p class="mt-2 leading-snug sm:mt-3" id="reponse-courte">
+          Prix médian à Paris : {euros(paris.mediane)} le{'\u00a0'}m², de {euros(auM2.bas.mediane)} dans le {court(auM2.bas.code)} à {euros(auM2.haut.mediane)} dans le {court(auM2.haut.code)}, ventes signées.
+        </p>
       </div>
-      {/* Sur téléphone, le formulaire suit directement le titre : l'adresse se saisit sans défiler. */}
+      {/* Sur téléphone, une seule phrase sépare le titre du formulaire : l'adresse se saisit sans défiler. */}
       <div class="lg:col-start-2 lg:row-start-1 lg:row-span-2">
         <FormulaireEstimation identifiant="avis-de-valeur" />
       </div>
@@ -149,9 +186,10 @@ const donnees = [
           une fourchette de prix.
         </p>
         <ul class="mt-10 space-y-4 text-sm">
+          <li class="flex gap-3"><span aria-hidden="true" class="text-[color:var(--color-nuit)]">·</span> Offert si vous vendez dans les trois mois, {montantAvis} sinon. L'estimation en ligne, elle, est gratuite.</li>
           <li class="flex gap-3"><span aria-hidden="true" class="text-[color:var(--color-nuit)]">·</span> Un document que vous gardez, même si vous vendez ailleurs ou plus tard.</li>
-          <li class="flex gap-3"><span aria-hidden="true" class="text-[color:var(--color-nuit)]">·</span> Aucune signature le jour de la visite.</li>
-          <li class="flex gap-3"><span aria-hidden="true" class="text-[color:var(--color-nuit)]">·</span> Rappel sous 24 heures ouvrées par Samy Santamarina. Sans frais.</li>
+          <li class="flex gap-3"><span aria-hidden="true" class="text-[color:var(--color-nuit)]">·</span> Aucune signature le jour de la visite. Rappel sous 24 heures ouvrées par Samy Santamarina.</li>
+          <li class="flex gap-3"><span aria-hidden="true" class="text-[color:var(--color-nuit)]">·</span> Nous visitons dans tout Paris, surtout dans le 9e et le 18e.</li>
         </ul>
         <BoutonCreneau
           class="mt-10"
@@ -162,6 +200,26 @@ const donnees = [
     </div>
   </CadreMoulure>
 
+  <section class="section filet" aria-labelledby="prix-signes">
+    <div class="conteneur">
+      <h2 id="prix-signes" class="titre-2">Prix signés par arrondissement</h2>
+      <p class="mt-3 max-w-3xl">
+        Prix médian au m² de {compte(paris.ventes)} appartements vendus de {donneesParis.periode}, base DVF de la DGFiP.
+        L'estimation repart ensuite des ventes de votre rue.
+      </p>
+      <ul class="mt-4 grid grid-cols-2 gap-x-3 text-sm md:grid-cols-4 lg:grid-cols-5">
+        {prixArrondissements.map((a) => (
+          <li class="flex items-baseline justify-between gap-1 border-t border-[color:var(--color-trait)] py-1">
+            {a.href ? <a href={a.href} class="lien-souligne">{lieuBien(a.code)}</a> : <span>{lieuBien(a.code)}</span>}
+            <span class="whitespace-nowrap font-medium">{euros(a.mediane)}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-4 max-w-3xl">
+        <a href="/prix-immobilier#par-arrondissement" class="lien-souligne" data-evt="estimation_prix_arrondissements">Voir les fourchettes, le prix d'un deux et d'un trois pièces et l'évolution sur un an</a>
+      </p>
+    </div>
+  </section>
 
   <section class="section filet" aria-labelledby="livrable">
     <div class="conteneur">
@@ -223,6 +281,7 @@ const donnees = [
   <section class="section filet" aria-labelledby="secteurs">
     <div class="conteneur">
       <h2 id="secteurs" class="titre-2">Estimation par arrondissement</h2>
+      <p class="mt-3 max-w-3xl">Les six arrondissements dont nous publions les prix rue par rue.</p>
       <div class="mt-12 grid gap-10 md:grid-cols-3">
         {secteurs.map((s) => (
           <div class="bloc">

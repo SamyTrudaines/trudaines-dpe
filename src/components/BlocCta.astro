@@ -1,4 +1,6 @@
 ---
+import { honoraires } from '../data/site';
+
 interface Props {
   titre?: string;
   texte?: string;
@@ -11,9 +13,11 @@ interface Props {
   evtGuide?: string;
   evtRdv?: string;
 }
+/* L'estimation en ligne et le guide sont gratuits ; l'avis de valeur écrit l'est seulement pour une vente dans les trois mois. */
+const tarifAvis = honoraires.avisDeValeur[0].taux.split(',')[0].replace(' €', '\u00a0€');
 const {
   titre = 'Trois façons de commencer',
-  texte = "Une estimation, le guide des prix ou un rendez-vous. Gratuit et sans engagement.",
+  texte = `Une estimation en ligne gratuite, le guide des prix ou un rendez-vous. L'avis de valeur écrit est offert si vous vendez dans les trois mois, ${tarifAvis} sinon.`,
   hrefEstimer = '/estimation',
   hrefGuide = '/guides',
   libelleGuide = 'Recevoir le guide des prix',

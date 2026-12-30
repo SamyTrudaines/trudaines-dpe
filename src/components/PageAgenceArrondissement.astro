@@ -115,6 +115,9 @@ const services = [
       <p class="mt-10">
         <a href={`/prix-immobilier#arr-${code}`} class="lien-souligne">Toutes les voies du {numero}</a>
       </p>
+      <p class="mt-4">
+        Vous hésitez entre plusieurs agences ? <a href={`/choisir-son-agence-immobiliere-paris#${slug}`} class="lien-souligne">Faites votre classement des trois agences du {numero}</a>.
+      </p>
       {estimationsQuartiers.some((q) => q.secteur === slug) && (
         <p class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
           {estimationsQuartiers.filter((q) => q.secteur === slug).map((q) => (

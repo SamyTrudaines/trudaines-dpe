@@ -1,0 +1,120 @@
+---
+import donneesParis from '../data/prix-arrondissements.json';
+import { secteurs } from '../data/secteurs';
+import { lieuBien, nombre } from '../lib/format';
+import type { Typologie } from '../lib/rues';
+
+/**
+ * Prix au m² des vingt arrondissements : médiane, huit ventes sur dix, prix d'un deux et d'un trois
+ * pièces, évolution sur un an. Tout est lu dans prix-arrondissements.json (scripts/prix-arrondissements.py),
+ * même période et même méthode que rues.json.
+ *
+ * Un seul tableau pour tous les écrans : six colonnes sur ordinateur ; sur téléphone, chaque ligne se
+ * range en trois colonnes sur deux étages, sans défilement de côté à 360 px. Les rôles ARIA gardent la
+ * lecture en tableau, que l'affichage en grille ferait perdre à certains navigateurs.
+ */
+type Mesure = { ventes: number; mediane: number; d1: number; d9: number };
+type Prix = Mesure & { typologies: Typologie[]; semestres: Record<string, Mesure> };
+
+/* Un montant ne se coupe jamais en fin de ligne. */
+const compte = (valeur: number) => nombre(valeur).replace(/ /g, '\u00a0');
+const euros = (valeur: number) => `${compte(valeur)}\u00a0€`;
+
+const paris = donneesParis.paris as Prix;
+const arrondissements = donneesParis.arrondissements as Record<string, Prix>;
+
+/* Le dernier semestre connu, comparé au même semestre un an plus tôt : la saison ne fausse pas l'écart. */
+const cles = Object.keys(paris.semestres).sort();
+const dernier = cles[cles.length - 1];
+const precedent = `${Number(dernier.slice(0, 4)) - 1}${dernier.slice(4)}`;
+const enClair = (cle: string) => `${cle.endsWith('S1') ? 'premier' : 'second'} semestre ${cle.slice(0, 4)}`;
+const pourcentage = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+const evolution = (p: Prix) => {
+  const avant = p.semestres[precedent];
+  const apres = p.semestres[dernier];
+  if (!avant || !apres) return 'non mesuré';
+  const ecart = (apres.mediane / avant.mediane - 1) * 100;
+  return Math.abs(ecart) < 0.05 ? 'stable' : `${pourcentage.format(ecart)}\u00a0%`;
+};
+const taille = (p: Prix, pieces: number) => {
+  const t = p.typologies.find((x) => x.pieces === pieces);
+  return t ? euros(t.prix) : 'non mesuré';
+};
+const ligne = (nom: string, p: Prix, href?: string) => ({
+  nom,
+  href,
+  mediane: euros(p.mediane),
+  fourchette: `${compte(p.d1)} à ${euros(p.d9)}`,
+  deux: taille(p, 2),
+  trois: taille(p, 3),
+  evolution: evolution(p),
+});
+
+/* Seuls les arrondissements où l'agence se déplace ont une page d'estimation. */
+const pageEstimation = (code: string) => {
+  const secteur = secteurs.find((s) => s.arrondissement === code);
+  return secteur && `/estimation/${secteur.slug}`;
+};
+const codes = Object.keys(arrondissements).sort();
+const lignes = [
+  ligne('Paris', paris),
+  ...codes.map((code) => ligne(lieuBien(code), arrondissements[code], pageEstimation(code))),
+];
+
+/* Là où peu de ventes font la médiane d'un semestre, l'évolution se lit avec prudence : le tableau le dit. */
+const SEUIL = 300;
+const fragiles = codes
+  .filter((code) => [precedent, dernier].every((s) => (arrondissements[code].semestres[s]?.ventes ?? 0) < SEUIL))
+  .map((code) => `le ${lieuBien(code).replace('Paris ', '')}`);
+const listeFragiles = new Intl.ListFormat('fr-FR', { type: 'conjunction' }).format(fragiles);
+
+/* Place de chaque case sur téléphone : colonne, puis étage. */
+const CASE = {
+  secteur: 'col-start-1 row-start-1',
+  evolution: 'col-start-1 row-start-2 text-sm md:text-right',
+  mediane: 'col-start-2 row-start-1 text-right',
+  fourchette: 'col-start-2 row-start-2 text-right text-sm',
+  deux: 'col-start-3 row-start-1 text-right text-sm',
+  trois: 'col-start-3 row-start-2 text-right text-sm',
+};
+const RANGEE = 'grid grid-cols-[5rem_minmax(0,1fr)_5.25rem] items-baseline gap-x-1 py-1 leading-snug border-b md:table-row md:py-0';
+const cellule = 'md:py-1.5 md:pl-3';
+const gris = 'text-[color:var(--color-ardoise)]';
+---
+<table role="table" class="block w-full text-left md:table">
+  <caption class="sr-only">Prix au m² des appartements vendus à Paris, par arrondissement, {donneesParis.periode}</caption>
+  <thead role="rowgroup" class="block md:table-header-group">
+    <tr role="row" class={`${RANGEE} border-[color:var(--color-encre)]`}>
+      <th role="columnheader" scope="col" class={`${CASE.secteur} text-sm font-semibold md:py-1.5`}>Secteur</th>
+      <th role="columnheader" scope="col" class={`${CASE.mediane} ${cellule} text-sm font-semibold`}>Prix au m²</th>
+      <th role="columnheader" scope="col" class={`${CASE.fourchette} ${cellule} font-normal`}>8 ventes sur 10</th>
+      <th role="columnheader" scope="col" class={`${CASE.deux} ${cellule} font-normal`}>2 pièces</th>
+      <th role="columnheader" scope="col" class={`${CASE.trois} ${cellule} font-normal`}>3 pièces</th>
+      <th role="columnheader" scope="col" class={`${CASE.evolution} ${cellule} font-normal`}>Sur un an</th>
+    </tr>
+  </thead>
+  <tbody role="rowgroup" class="block md:table-row-group">
+    {lignes.map((l) => (
+      <tr role="row" class={`${RANGEE} border-[color:var(--color-trait)]`}>
+        <th role="rowheader" scope="row" class={`${CASE.secteur} font-medium whitespace-nowrap md:py-1.5`}>
+          {l.href ? <a href={l.href} class="lien-souligne">{l.nom}</a> : l.nom}
+        </th>
+        <td role="cell" class={`${CASE.mediane} ${cellule} font-semibold`}>{l.mediane}</td>
+        <td role="cell" class={`${CASE.fourchette} ${cellule} ${gris}`}>{l.fourchette}</td>
+        <td role="cell" class={`${CASE.deux} ${cellule}`}>{l.deux}</td>
+        <td role="cell" class={`${CASE.trois} ${cellule}`}>{l.trois}</td>
+        <td role="cell" class={`${CASE.evolution} ${cellule} ${gris}`}>{l.evolution}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+<div class={`mt-3 max-w-3xl space-y-1 text-sm ${gris}`}>
+  <p>
+    Prix au m² : la médiane des ventes. 8 ventes sur 10 : du premier au neuvième décile. 2 et 3 pièces : prix de vente médian.
+  </p>
+  <p>
+    Sur un an : médiane du {enClair(dernier)} comparée à celle du {enClair(precedent)}. C'est un écart brut, qui ne
+    corrige ni la taille ni l'état des biens vendus.
+    {fragiles.length > 0 && ` Dans ${listeFragiles}, chacun de ces semestres compte moins de ${SEUIL} ventes : l'écart y est fragile.`}
+  </p>
+</div>

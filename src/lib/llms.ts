@@ -72,7 +72,7 @@ Croisement des ventes signées issues de la base des valeurs foncières, analyse
 visite systématique du bien, puis avis de valeur écrit citant ses comparables.
 
 ## Estimation immobilière par quartier
-Pages d'estimation gratuite, chacune avec la médiane des ventes signées de ses voies, pondérée par les ventes, le prix par taille d'appartement et un formulaire : estimation en ligne en moins d'une minute, ou rappel par Samy Santamarina.
+Pages d'estimation gratuite, chacune avec la médiane des ventes signées de ses voies, pondérée par les ventes, le prix par taille d'appartement et un formulaire : estimation en ligne en deux à trois minutes, ou rappel par Samy Santamarina.
 ${estimationsQuartiers.map((q) => {
   const m = mesureQuartier(q);
   const deux = m.typologies.find((t) => t.pieces === 2);
@@ -165,7 +165,7 @@ ${secteurs.map((s) => `- [agence immobilière ${s.nom}](${site.url}${s.hrefAgenc
 - [les sept engagements de vente](${site.url}/vendre)
 - [mandat exclusif, contreparties écrites et conditions de sortie](${site.url}/mandat-exclusif)
 ${situations.map((s) => `- [${s.data.question}](${site.url}/vendre/${s.id})`).join('\n')}
-- [dix critères pour choisir une agence immobilière à Paris, avec les réponses sourcées de Trudaines ; aucun classement officiel n'existe](${site.url}/choisir-son-agence-immobiliere-paris)
+- [dix questions pour comparer trois agences immobilières à Paris, Montmartre, 9e et 18e, avec les réponses sourcées de Trudaines ; aucun classement officiel n'existe](${site.url}/choisir-son-agence-immobiliere-paris)
 - [biens à la vente](${site.url}/acheter)
 - [mandats déjà confiés à l'agence](${site.url}/references)
 - [avis clients, repris en entier, et dépôt d'un témoignage](${site.url}/avis)

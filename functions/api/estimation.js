@@ -109,9 +109,10 @@ export async function onRequestPost({ request, env, data }) {
     /*
      * Depuis le 9 décembre 2026 (choix de Samy), la demande complète exige email, téléphone valables et
      * l'accord de rappel. Une demande qui en manque est refusée : pas de fourchette affichée. Ses
-     * coordonnées partielles ont déjà pu arriver à l'agence par l'étape « contact ».
+     * coordonnées partielles ont déjà pu arriver à l'agence par l'étape « contact ». Chambres et salles de
+     * bain sont facultatives depuis le 30 décembre 2026 : elles n'entrent pas dans la fourchette.
      */
-    const requis = ['adresse', 'surface', 'pieces', 'chambres', 'prenom', 'telephone', 'email'];
+    const requis = ['adresse', 'surface', 'pieces', 'prenom', 'telephone', 'email'];
     if (['Appartement', 'Duplex', 'Loft ou atelier'].includes(type)) requis.push('etage', 'ascenseur');
     const manquants = champsManquants(donnees, requis);
     const emailSaisi = String(donnees.get('email') || '').trim();
@@ -243,7 +244,7 @@ export async function onRequestPost({ request, env, data }) {
           ? `Les ventes signées de votre rue et leur prix au mètre carré sont réunis sur cette page : ${pagePrix}`
           : `Les prix des ventes signées, rue par rue, sont réunis sur cette page : ${pagePrix}`,
         `Notre guide « Bien vendre à Paris en 2026 » explique ce qui fait le prix d’un appartement et comment se déroule une vente : ${base}/guides/bien-vendre-paris-2026.pdf`,
-        'Si vous souhaitez un avis de valeur écrit, établi après visite, sans projet de vente, il est facturé 300 € TTC, intégralement déduits de nos honoraires si vous nous confiez ensuite la vente. Si un projet de vente se dessine, l’estimation devient gratuite : répondez simplement à cet email ou appelez-moi au 06 20 46 59 12.',
+        'Si vous souhaitez un avis de valeur écrit, établi après visite, sans projet de vente, il est facturé 300 € TTC, intégralement déduits de nos honoraires si vous nous confiez ensuite la vente. Si vous vendez dans les trois mois, il est offert : répondez simplement à cet email ou appelez-moi au 06 20 46 59 12.',
       ];
 
     let confirmation = null;

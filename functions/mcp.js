@@ -227,11 +227,11 @@ function appeler(nom, a, donnees) {
       const autres = quartiers.filter((x) => x.codePostal === (zone?.codePostal ?? cp)).map((x) => x.nom);
       const texte = [
         `${lieu}, les appartements se sont vendus ${euros(z.mediane)} le m² en médiane, sur ${z.ventes.toLocaleString('fr-FR').replace(/\s/g, ' ')} ventes signées de ${periode}.`,
-        !zone && secteur.d1 ? `Neuf ventes sur dix entre ${euros(secteur.d1)} et ${euros(secteur.d9)} le m².` : null,
+        !zone && secteur.d1 ? `Huit ventes sur dix entre ${euros(secteur.d1)} et ${euros(secteur.d9)} le m².` : null,
         tailles.length ? `Prix par taille : ${tailles.join(', ')}.` : null,
         `Source : ${source}. Détail : ${z.url}`,
         autres.length ? `Quartiers détaillés dans le même arrondissement : ${autres.join(', ')}.` : null,
-        `Estimation gratuite d'un appartement, en ligne ou après visite : ${agence.url}/estimation`,
+        `Estimation gratuite en ligne, ou avis de valeur écrit après visite : ${agence.url}/estimation`,
       ].filter(Boolean).join('\n');
       return { texte, donnees: { ...z, periode, source } };
     }

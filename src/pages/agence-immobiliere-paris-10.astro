@@ -7,6 +7,7 @@ import Banniere from '../components/Banniere.astro';
 import { ambiance } from '../data/ambiance';
 import { avisCommentés, agrégatAvis, preuveAvis } from '../lib/avis';
 import { getSecteur } from '../data/secteurs';
+import { estimationsQuartiers } from '../data/estimations-quartiers';
 import { arrondissements, periode } from '../lib/rues';
 const preuve = await preuveAvis();
 
@@ -81,6 +82,11 @@ const services = [
       </p>
       <p class="mt-10">
         <a href="/prix-immobilier" class="lien-souligne">Le prix au mètre carré, rue par rue</a>
+      </p>
+      <p class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+        {estimationsQuartiers.filter((q) => q.secteur === 'paris-10').map((q) => (
+          <a href={`/estimation/${q.secteur}/${q.slug}`} class="lien-souligne">Estimation appartement {q.nom}</a>
+        ))}
       </p>
     </div>
   </section>

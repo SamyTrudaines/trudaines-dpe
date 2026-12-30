@@ -31,7 +31,7 @@ faq:
   - question: "Les prix vont-ils baisser à Paris en 2027 ?"
     reponse: "Les avant-contrats annoncent 9 620 € le m² à Paris au quatrième trimestre 2026, soit une stabilisation. Pour 2027, les Notaires du Grand Paris n'attendent pas d'amélioration sensible de l'activité avant septembre, au mieux. Personne ne peut annoncer un prix à un an : ce qui se mesure, c'est que les biens au prix juste se vendent et que les autres attendent."
   - question: "Comment connaître le prix de ma rue ?"
-    reponse: "Les ventes signées sont publiques. Nous les avons réunies rue par rue, notamment pour le 9e, le 10e, le 17e et le 18e : prix médian, nombre de ventes, écart entre les rues voisines. L'estimation en ligne part de ces ventes et vous donne une fourchette en une minute."
+    reponse: "Les ventes signées sont publiques. Nous les avons réunies rue par rue, notamment pour le 9e, le 10e, le 17e et le 18e : prix médian, nombre de ventes, écart entre les rues voisines. L'estimation en ligne part de ces ventes et vous donne une fourchette en deux à trois minutes."
 ---
 
 ## Combien vaut le mètre carré à Paris fin 2026 ?
@@ -112,7 +112,7 @@ Les acheteurs ont repris la main sur la négociation, à condition d'arriver arm
 
 ## Combien vaut votre appartement aujourd'hui ?
 
-Vous envisagez de vendre dans le 9e, le 10e, le 17e ou le 18e ? Commencez par l'[estimation en ligne](/estimation) : une minute, et une fourchette tirée des ventes signées de votre rue. L'avis de valeur écrit suit la visite, sous 24 heures, offert si vous envisagez de vendre. Vous préférez en parler : appelez le 06 20 46 59 12.
+Vous envisagez de vendre dans le 9e, le 10e, le 17e ou le 18e ? Commencez par l'[estimation en ligne](/estimation) : deux à trois minutes, et une fourchette tirée des ventes signées de votre rue. L'avis de valeur écrit suit la visite, sous 24 heures, offert si vous envisagez de vendre. Vous préférez en parler : appelez le 06 20 46 59 12.
 
 Pour aller plus loin : [les prix rue par rue à Montmartre, dans le haut du 9e et aux Batignolles](/panorama/prix-montmartre-9e-batignolles-automne-2026) et [le bilan du 2e trimestre 2026](/panorama/prix-immobilier-paris-2e-trimestre-2026).
 

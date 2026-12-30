@@ -106,8 +106,8 @@
   }
 
   /*
-   * Aperçu montré juste après l'adresse, avant toute question de contact : le nombre de
-   * ventes signées sur lesquelles l'estimation va s'appuyer. Jamais le prix.
+   * Aperçu montré juste après l'adresse, en tête de l'écran des coordonnées et avant ses champs : le
+   * nombre de ventes signées sur lesquelles l'estimation va s'appuyer. Jamais le prix.
    */
   function apercu(form) {
     var zone = form.querySelector('[data-apercu-ventes]');
@@ -116,24 +116,31 @@
     if (!enAppartement(form)) {
       zone.dataset.adresse = '';
       zone.textContent = 'Les ventes que nous mesurons rue par rue sont des appartements : pour une maison, un immeuble ou un local, ' +
-        'Samy Santamarina estime votre bien sur place, gratuitement.';
+        'Samy Santamarina estime votre bien sur place.';
       zone.hidden = false;
       return;
     }
     if (zone.dataset.adresse === adresse) return;
     zone.dataset.adresse = adresse;
+    /* La ligne prend sa place tout de suite : les champs du dessous ne bougent pas sous le doigt du visiteur. */
+    zone.textContent = 'Recherche des ventes signées de votre rue...';
+    zone.hidden = false;
+    var situee = true;
     geocoder(adresse).then(function (lieu) {
+      situee = Boolean(lieu);
       return lieu ? reference(lieu) : null;
     }).then(function (res) {
       if (zone.dataset.adresse !== adresse) return;
+      /* Adresse non retrouvée, ou service des adresses muet : on n'affirme rien. */
+      if (!situee) { zone.hidden = true; return; }
       var rue = res && res.rue;
       var secteur = res && res.zone;
       if (rue) {
         zone.innerHTML = '<strong>' + echapper(rue.n) + (secteur ? ', ' + echapper(secteur.n) : '') + '</strong> : ' + nombreVentes(rue.v) +
-          ' ventes d\'appartements signées de ' + echapper(res.periode) + '. Votre estimation part de ces ventes.';
+          '\u00a0ventes d\'appartements signées de ' + echapper(res.periode) + '. Votre estimation part de ces ventes.';
       } else if (secteur) {
         zone.innerHTML = '<strong>' + echapper(secteur.n) + '</strong> : ' + nombreVentes(secteur.v) +
-          ' ventes d\'appartements signées de ' + echapper(res.periode) + '. Votre estimation part de ces ventes ; ' +
+          '\u00a0ventes d\'appartements signées de ' + echapper(res.periode) + '. Votre estimation part de ces ventes ; ' +
           'la visite l\'affine rue par rue.';
       } else {
         zone.textContent = 'Nous mesurons les ventes de Paris et des Hauts-de-Seine : pour cette adresse, Samy Santamarina vous rappelle pour une estimation sur place.';

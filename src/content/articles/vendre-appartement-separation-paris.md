@@ -77,6 +77,6 @@ Une séparation se confie rarement à une agence trouvée au hasard. Elle se con
 
 ## Tourner la page, sereinement
 
-Une séparation ferme un chapitre. La vente de l'appartement peut être le premier acte du suivant, à condition d'être menée avec méthode et respect. Pour un échange confidentiel, demandez à être rappelé, ou commencez par une [estimation en ligne](/estimation) : une minute, et un premier repère de prix pour votre adresse.
+Une séparation ferme un chapitre. La vente de l'appartement peut être le premier acte du suivant, à condition d'être menée avec méthode et respect. Pour un échange confidentiel, demandez à être rappelé, ou commencez par une [estimation en ligne](/estimation) : deux à trois minutes, et un premier repère de prix pour votre adresse.
 
 *Sources : code civil, articles 215, 515-5, 815 et 1424 ; code général des impôts, article 746 ; Demandes de valeurs foncières (DVF), DGFiP. Photo : Christian Lue, Unsplash.*

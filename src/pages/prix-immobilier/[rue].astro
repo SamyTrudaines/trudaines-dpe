@@ -12,7 +12,7 @@ import { rues, arrondissements, periode, ventesMinimum, libellePieces, voisines,
 import { quartierDeRue, ruesVoisines, memeVoie, distance, position as positionDeRue } from '../../lib/quartiers';
 import { agencesLocales } from '../../data/agences-locales';
 import { evt, referencesProches, guidePertinent, dureeEnMois } from '../../lib/entonnoir';
-import { site } from '../../data/site';
+import { site, honoraires } from '../../data/site';
 import { secteurs } from '../../data/secteurs';
 import { ambianceDeVoie } from '../../data/ambiance';
 import { regardsRues, dateRegards } from '../../data/regards-rues';
@@ -62,6 +62,7 @@ const suiteAgence: Record<string, string> = {
   montmartre: 'installée au 2 rue Livingstone, au pied de la Butte.',
   trudaine: 'qui a vendu rue Turgot, en mandat exclusif, un quatre-pièces à rénover.',
   'saint-georges': 'de la Nouvelle Athènes à la rue des Martyrs.',
+  batignolles: 'qui suit les ventes signées rue par rue.',
   'paris-9': 'qui suit les ventes signées rue par rue.',
   'paris-18': 'installée au 2 rue Livingstone, au pied de la Butte.',
 };
@@ -76,6 +77,10 @@ const references = referencesProches(archives, { quartier: quartier?.data.nom, c
 const guide = guidePertinent(await getCollection('guides'), rue.codePostal);
 
 const euros = (valeur: number) => `${nombre(valeur)} €`;
+/* Règle de l'avis de valeur écrit, avec le tarif du barème de site.ts : jamais « gratuit » tout court. */
+const regleAvis = `offert si vous vendez dans les trois mois, ${honoraires.avisDeValeur[0].taux.split(',')[0].replace(' €', '\u00a0€')} sinon`;
+/* La rue de la page, posée d'avance dans l'entrée du haut et dans le formulaire : tous les boutons la gardent. */
+const adresseRue = `${rue.nom}, ${rue.codePostal} Paris`;
 
 /* Lecture du positionnement, construite à partir des chiffres de la rue. */
 const position =
@@ -148,14 +153,14 @@ const regard = regardsRues[rue.slug] ?? [];
     aux recherches du nom de la rue, celles d'un passant plus que d'un propriétaire. Prix médian
     ajouté : un chiffre signé se clique plus qu'une promesse.
   */ `Prix au m² ${rue.nom}, ${rue.arrondissement} : ${euros(Math.round(rue.mediane / 10) * 10)} | Trudaines`}
-  description={`Combien vaut un appartement ${rue.nom.replace(/^(Rue|Avenue|Boulevard|Place|Square|Villa|Passage|Impasse|Cité|Quai|Allée)\b/, (m) => m.toLowerCase())} ? ${euros(rue.mediane)} le m² en médiane sur ${rue.ventes} ventes signées depuis 2024, prix par taille, estimation en une minute.`}
+  description={`Combien vaut un appartement ${rue.nom.replace(/^(Rue|Avenue|Boulevard|Place|Square|Villa|Passage|Impasse|Cité|Quai|Allée)\b/, (m) => m.toLowerCase())} ? ${euros(rue.mediane)} le m² en médiane sur ${rue.ventes} ventes signées depuis 2024, prix par taille, estimation en ligne.`}
   filAriane={quartier
     ? [{ nom: 'Quartiers', href: '/quartiers' }, { nom: quartier.data.nom, href: `/quartiers/${quartier.id}` }, { nom: rue.nom }]
     : [{ nom: 'Prix par rue', href: '/prix-immobilier' }, { nom: rue.nom }]}
   donnees={donnees}
   ctaProps={{
     titre: 'Parlons de votre bien',
-    texte: "Un avis de valeur écrit, le guide des prix ou un rendez-vous. Gratuit et sans engagement.",
+    texte: `L'estimation en ligne et le guide des prix sont gratuits. L'avis de valeur écrit est ${regleAvis}.`,
     hrefEstimer: `#estimation-${rue.slug}`,
     hrefGuide: '#livre-blanc',
     libelleGuide: 'Recevoir le livre blanc',
@@ -178,7 +183,7 @@ const regard = regardsRues[rue.slug] ?? [];
   <section class="section pb-0 pt-6 md:pt-8" aria-label="Les chiffres de la rue">
     <div class="conteneur">
       <p class="chapo max-w-4xl">{chapo}</p>
-      <EntreeEstimation cible={`estimation-${rue.slug}`} adresse={`${rue.nom}, ${rue.codePostal} Paris`} libelle={`Votre appartement ${nomEnPhrase} : son prix en moins d'une minute`} />
+      <EntreeEstimation cible={`estimation-${rue.slug}`} adresse={adresseRue} libelle={`Votre appartement ${nomEnPhrase} : son prix en deux à trois minutes`} />
       <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-[color:var(--color-trait)] py-6 lg:grid-cols-4 lg:gap-x-8">
         <div class="col-span-2 lg:col-span-1">
           <dt class="surtitre">Prix médian au m²</dt>
@@ -217,7 +222,7 @@ const regard = regardsRues[rue.slug] ?? [];
       {/* Le visiteur lit le prix de sa rue puis repart : la proposition d'estimation vient juste après le chiffre. */}
       <div class="mt-8 flex flex-col gap-4 border-l-2 border-[color:var(--color-or)] pl-5 sm:flex-row sm:items-center sm:justify-between">
         <p class="max-w-xl">
-          Votre appartement est {nomEnPhrase} ? La médiane ne dit pas son prix : votre estimation en moins d'une minute, ou un avis de valeur écrit sous 24 h. Gratuit et sans engagement.
+          Votre appartement est {nomEnPhrase} ? La médiane ne dit pas son prix. L'estimation en ligne est gratuite et prend deux à trois minutes. L'avis de valeur écrit, remis sous 24 heures après la visite, est {regleAvis}.
         </p>
         <a href={`#estimation-${rue.slug}`} class="bouton shrink-0" data-evt={evt('rue', 'vers_estimation', contexte)}>Estimer mon appartement</a>
       </div>
@@ -380,6 +385,7 @@ const regard = regardsRues[rue.slug] ?? [];
           secteur={secteur?.slug ?? 'paris-9'}
           quartier={quartier?.data.nom ?? ''}
           origine={`${rue.nom}, ${lieu}`}
+          adresse={adresseRue}
           evt={evt('rue', 'estimation', contexte)}
           evtCreneau={evt('rue', 'creneau', contexte)}
           donnee={donneeEstimation}

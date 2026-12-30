@@ -76,6 +76,6 @@ Nous vendons surtout dans le 9e, de Trudaine-Maubeuge à Saint-Georges, dans le 
 
 ## Commencer par le prix
 
-Avant de fixer une date de départ, il faut connaître la valeur de l'appartement. Une [estimation en ligne](/estimation) donne en une minute une fourchette tirée des ventes signées de votre rue. L'avis de valeur écrit, après visite, est offert si vous envisagez de vendre. Et si vous préférez en parler, demandez à être rappelé.
+Avant de fixer une date de départ, il faut connaître la valeur de l'appartement. Une [estimation en ligne](/estimation) donne en deux à trois minutes une fourchette tirée des ventes signées de votre rue. L'avis de valeur écrit, après visite, est offert si vous envisagez de vendre. Et si vous préférez en parler, demandez à être rappelé.
 
 *Sources : code général des impôts, article 150 U ; BOFiP, BOI-RFPI-PVI-10-40-10 ; décret n° 2020-1422 du 20 novembre 2020 instaurant la procuration notariée à distance ; code de la construction et de l'habitation, article L271-1. Photo : Madalozzo, Unsplash.*
