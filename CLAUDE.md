@@ -260,6 +260,12 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   Session d'un an pour un prescripteur, de trente jours pour l'agence. Liens de connexion comptés par membre.
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
 
+- Veille des légataires universels (`scripts/legataires.mjs`, lundi, `.github/workflows/legataires.yml`) : avis légaux de Paris vers
+  l'onglet `legataires` de la feuille privée, puis lettres signées au notaire et aux ayants droit (`scripts/legataires-envoi.mjs`),
+  transmises au lien d'automatisation Merci Facteur (secrets GitHub `MERCIFACTEUR_URL` et `MERCIFACTEUR_CLE`, 1,48 € HT la lettre).
+  Sans ces secrets, Samy reçoit seulement le PDF. La colonne statut fait foi : une lettre « envoyée » ne repart jamais. Aucun nom
+  ni adresse dans le dépôt ni dans les journaux, publics. Un particulier s'écrit par courrier, jamais par email.
+
 ## Vérifications avant chaque envoi
 `npm run build`, `npm run check`, `npm run verifier`, `npm run test-formulaires`,
 `npm run test-mise-en-ligne`, `npm run verifier-mobile`, `npm run verifier-flux`.

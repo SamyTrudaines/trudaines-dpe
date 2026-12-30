@@ -17,8 +17,9 @@
  * journal de GitHub Actions, qui ne montre que des nombres. Les avis vont dans
  * l'onglet « legataires » de la feuille Google privée de Samy (la même que le
  * relevé Search Console, partagée avec le compte de service) et dans un email
- * à Samy, avec pour chaque avis des arrondissements visés les deux courriers
- * prêts à imprimer : au notaire, et aux ayants droit à l'adresse du défunt.
+ * à Samy, avec pour chaque avis des arrondissements visés les deux courriers :
+ * au notaire, et aux ayants droit à l'adresse du défunt. L'envoi postal suit dans
+ * scripts/legataires-envoi.mjs.
  * Courrier postal seulement : la prospection par email d'un particulier exige
  * son accord préalable.
  *
@@ -104,6 +105,37 @@ export function lignesDeListe(html) {
   });
 }
 
+const VOIE =
+  /\b\d+(?:\s*[-,/]\s*\d+)?(?:\s*(?:bis|ter|quater))?\s*,?\s+(?:rue|avenue|boulevard|bd|place|quai|cours|chemin|route|impasse|square|allée|esplanade|passage|villa|faubourg)\s[^,.;()]{2,50}?(?=\s*(?:,|\.|;|\(|$|\sà\s|\sréférence\b|\sCRPCEN\b))/gi;
+const ORDINAUX = ['premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième', 'septième', 'huitième', 'neuvième', 'dixième', 'onzième', 'douzième', 'treizième', 'quatorzième', 'quinzième', 'seizième', 'dix-septième', 'dix-huitième', 'dix-neuvième', 'vingtième'];
+
+/**
+ * Adresse de l'étude quand la phrase sur l'opposition ne la donne pas : la voie imprimée la plus
+ * proche après une mention du notaire chargé de la succession, avec sa ville et son code postal.
+ */
+export function adresseEtude(texte, notaire) {
+  const nom = (notaire ?? '').replace(/^(?:ma[îi]tre|me)\.?\s+/i, '').split(',')[0].trim().split(/\s+/).at(-1);
+  if (!nom || nom.length < 3) return null;
+  const plat = texte.replace(/\s+/g, ' ');
+  for (const mention of [...plat.matchAll(new RegExp(nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'))].reverse()) {
+    // La mention s'arrête au notaire suivant : l'adresse d'un confrère ne compte pas.
+    const suite = plat.slice(mention.index + nom.length, mention.index + nom.length + 380).split(/\s(?:Ma[îi]tre|MA[ÎI]TRE|Me)\s+[A-ZÀ-Ý]/)[0];
+    for (const voie of suite.matchAll(VOIE)) {
+      const avant = suite.slice(0, voie.index);
+      const apres = suite.slice(voie.index + voie[0].length, voie.index + voie[0].length + 40);
+      const lieu =
+        apres.match(/^\s*,?\s*à\s+([^,(]{2,40}?)\s*\((\d{5})\)/) ?? avant.match(/\s(?:à|au)\s+([^,(]{2,40}?)\s*\((\d{5})\)[\s,]*$/i);
+      const arrondissement = avant.match(/\bparis\s*\(?\s*(\d{1,2})\s*(?:er|ème|eme|è|e)\b[^,]{0,20}[\s,]*$/i)?.[1];
+      const ordinal = avant.match(/\bparis\s*\(\s*([a-zè-]+)\s+arrondissement\s*\)[\s,]*$/i)?.[1]?.toLowerCase();
+      const rang = arrondissement ? Number(arrondissement) : ORDINAUX.indexOf(ordinal) + 1;
+      const adresse_notaire = voie[0].replace(/\s+/g, ' ').trim();
+      if (lieu) return { adresse_notaire, ville_notaire: `${lieu[2]} ${/^paris/i.test(lieu[1]) ? 'Paris' : lieu[1].trim()}` };
+      if (rang >= 1 && rang <= 20) return { adresse_notaire, ville_notaire: `750${String(rang).padStart(2, '0')} Paris` };
+    }
+  }
+  return null;
+}
+
 /** Champs d'un avis (page d'annonces-legales.fr ou texte du JSS), tels qu'imprimés ; vide quand le texte ne les donne pas. */
 export function lireAvis(html) {
   const bloc = html.includes('class="ad-text-wrapper">')
@@ -127,6 +159,7 @@ export function lireAvis(html) {
     ...plat.matchAll(/(M(?:a[îi]tre|e)\.?\s[^,]{3,60}?),[^.]{0,250}?si[èe]ge est\s+(?:à|au)\s+([^,(]{2,60})(?:\s*\(([^)]{2,40})\))?(?:\s*,?\s*(\d+(?:\s*bis|\s*ter)?\s*,?\s*[^,.]{3,80}))?/gi),
   ].sort((a, b) => a.index - b.index);
   const charge = notaires.at(-1);
+  const etude = charge?.[4] ? null : adresseEtude(plat, charge?.[1]);
   return {
     legs: /l[ée]gataire\s+(?:à titre\s+)?universel|legs\s+universel/i.test(plat),
     defunt: defunt.trim(),
@@ -138,6 +171,7 @@ export function lireAvis(html) {
       ? `${charge[3]} ${/^paris/i.test(charge[2]) ? 'Paris' : charge[2].trim()}`
       : [charge?.[2], charge?.[3]].filter(Boolean).map((v) => v.trim()).join(' '),
     adresse_notaire: charge?.[4]?.replace(/[.\s]+$/, '') ?? '',
+    ...etude,
     crpcen: plat.match(/CRPCEN\s*(?:n°|:)?\s*:?\s*(\d{5})/i)?.[1] ?? '',
     texte: plat.slice(0, 2000),
   };
@@ -278,11 +312,13 @@ export function ventesDeLaRue(a) {
 /** La phrase sur les ventes : chiffrée quand la rue est connue, sinon la source seule. */
 function preuve(a) {
   const v = ventesDeLaRue(a);
-  if (!v) return "Elle s'appuie sur les ventes enregistrées par les services fiscaux (DVF) dans la rue et ses voisines.";
-  return `Elle s'appuie sur les ${v.ventes} ventes signées ${v.nom} de ${v.periode}, dont le relevé est en ligne sur ${v.lien}.`;
+  if (!v) return "Il s'appuie sur les ventes enregistrées par les services fiscaux (DVF) dans la rue et ses voisines.";
+  return `Il s'appuie sur les ${v.ventes} ventes signées ${v.nom} de ${v.periode}, dont le relevé est en ligne sur ${v.lien}.`;
 }
 
 const EN_LETTRES = { 2: 'deux', 3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six' };
+/** Conditions de l'avis de valeur (CLAUDE.md) : offert si le bien se vend dans les trois mois, 300 € TTC sinon. */
+const CONDITIONS = "L'avis de valeur est offert si le bien est vendu dans les trois mois. Sinon, il coûte 300 € TTC.";
 const POLITESSE_NOTAIRE = 'Je vous prie de croire, Maître, à mes sentiments respectueux.';
 const CLES =
   "Le légataire vit souvent loin et découvre l'appartement. Il peut me laisser les clés : visites et diagnostics se font sans lui, et votre étude reçoit un dossier complet pour l'avant-contrat.";
@@ -295,9 +331,9 @@ export function lettreNotaire(a) {
     `Objet : succession ${de(a.defunt || 'votre client')}${a.adresse ? `, ${a.adresse}` : ''}`,
     'Maître,',
     `L'avis de saisine paru le ${dateLongue(a.publication)} dans ${a.journal} concerne une personne domiciliée ${ou || 'dans mon secteur'}. Si l'appartement fait partie de la succession, la déclaration en demandera la valeur vénale au jour du décès.`,
-    `Je peux vous la remettre sous huit jours, datée et motivée. ${preuve(a)}`,
+    `Je peux visiter le bien et vous remettre un avis de valeur écrit 24 heures après. ${preuve(a)}`,
     CLES,
-    "L'avis de valeur est offert si le légataire envisage de vendre. S'il vous semble utile, donnez-lui simplement mon numéro : 06 20 46 59 12.",
+    `${CONDITIONS} S'il vous semble utile, donnez mon numéro au légataire : 06 20 46 59 12.`,
     POLITESSE_NOTAIRE,
     SIGNATURE,
   ].join('\n\n');
@@ -313,9 +349,9 @@ export function lettreNotaireGroupee(liste) {
     `Objet : successions ${liste.map((x) => `${de(x.defunt || 'votre client')}${x.adresse ? `, ${x.adresse}` : ''}`).join(' et ')}`,
     'Maître,',
     `Votre étude a publié ${EN_LETTRES[liste.length] ?? liste.length} avis de saisine pour des personnes domiciliées dans mon secteur : ${liste.map((x) => `${rue(x.adresse ?? '') || 'adresse non précisée'} (${dateLongue(x.publication)})`).join(', ')}. Quand l'appartement fait partie de la succession, la déclaration en demandera la valeur vénale au jour du décès.`,
-    `Je peux vous les remettre sous huit jours, datées et motivées, appuyées sur les ventes enregistrées par les services fiscaux (DVF) dans chaque rue.${preuves.length ? ` Les relevés sont en ligne : ${preuves.map((v) => `${v.lien} (${v.ventes} ventes)`).join(', ')}.` : ''}`,
+    `Je peux visiter les biens et vous remettre pour chacun un avis de valeur écrit 24 heures après. Il s'appuie sur les ventes enregistrées par les services fiscaux (DVF) dans la rue.${preuves.length ? ` Les relevés sont en ligne : ${preuves.map((v) => `${v.lien} (${v.ventes} ventes)`).join(', ')}.` : ''}`,
     "Les légataires vivent souvent loin et découvrent les lieux. Ils peuvent me laisser les clés : visites et diagnostics se font sans eux, et votre étude reçoit des dossiers complets pour les avant-contrats.",
-    "L'avis de valeur est offert au légataire qui envisage de vendre. S'il vous semble utile, donnez-leur simplement mon numéro : 06 20 46 59 12.",
+    `${CONDITIONS} S'il vous semble utile, donnez mon numéro aux légataires : 06 20 46 59 12.`,
     POLITESSE_NOTAIRE,
     SIGNATURE,
   ].join('\n\n');
@@ -335,6 +371,7 @@ export function lettreAyantsDroit(a) {
         : 'à partir des ventes réellement signées dans la rue et ses voisines.'
     }`,
     "Si vous habitez loin de Paris, vous pouvez me confier les clés. Je m'occupe des visites sur place et je vous appelle à chaque étape.",
+    "L'avis de valeur écrit est offert si vous vendez dans les trois mois. Sinon, il coûte 300 € TTC.",
     'Rien ne presse. Le jour où vous voudrez en parler, je suis au 06 20 46 59 12.',
     'Bien à vous,',
     SIGNATURE,
@@ -363,7 +400,7 @@ function message(avis) {
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#ffffff;font-family:Helvetica,Arial,sans-serif">
 <div style="max-width:680px;margin:0 auto;padding:32px 24px;color:#1d1d1b;font-size:15px;line-height:1.6">
   <p>${prioritaires.length} avis dans le 9e, le 10e, le 17e ou le 18e, ${avis.length - prioritaires.length} ailleurs dans Paris.${essai ? ' Essai : rien n’est écrit dans la feuille.' : ' Tout est dans l’onglet « legataires » de la feuille.'}</p>
-  <p>Courrier postal seulement, sur papier à en-tête. Une fois posté, note « notaire écrit » dans la colonne statut.</p>
+  <p>Les lettres prêtes à poster arrivent dans un second email. Pour écarter une succession, écris « à écarter » dans sa colonne statut.</p>
   ${fiches}
   ${autres ? `<h2 style="margin:36px 0 8px;font-family:Georgia,serif;font-size:18px">Ailleurs</h2><ul>${autres}</ul>` : ''}
 </div></body></html>`;
