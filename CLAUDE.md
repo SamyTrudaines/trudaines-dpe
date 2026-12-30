@@ -254,6 +254,18 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   brune, aucun aplat noir et aucun vert, titres en Bodoni Moda. Chaque personne présentée est une fenêtre (`fenetre`, `facade` dans
   `public/winwin/app.js`) dont les volets s'ouvrent avec l'affaire. Les messages prêts (`messagePret`) disent toujours que
   l'agence remercie l'apporteur, et partent de la main de la personne, jamais seuls.
+  Textes réduits au plus court (Samy, 23 décembre 2026) : on y dit « Trudaines », jamais « Trudaines Immobilier », « commission », jamais
+  « prime ». Consultants (stagiaires, collaborateurs) : colonne `role` = `consultant`, posée par Samy dans Agence > Apporteurs. Le
+  consultant d'un apporteur est le premier en remontant la chaîne des invitations (`consultantDe`), Samy sinon : son prénom
+  s'affiche, il reçoit l'alerte en plus de Samy, ne voit que son réseau et ne touche ni aux prix, ni aux étapes à partir de l'acte,
+  ni à la commission d'invitation.
+  Invitation au nom de la personne : `winwin.trudaines.com/pour/<prénom>` (aperçu WhatsApp par `invitationNommee`, `functions/_middleware.js`),
+  image `public/winwin/invitation.jpg`.
+  Montants à quatre chiffres sans espace (1500 €), au-delà avec (10 000 €).
+  Le jeu (Samy, 30 décembre 2026, « un peu comme sur Wise ») : chaque personne présentée ouvre une fenêtre, trois fenêtres ouvrent un étage,
+  cinq étages un immeuble (`immeuble`, `avancee`, `jeuDesVolets` dans `app.js`). Toute personne présentée compte, même si son projet s'arrête.
+  Ni confettis, ni badges, ni classement entre apporteurs ; aucun cadeau annoncé que Samy n'ait décidé.
+  `www.winwin.trudaines.com` renvoie en 301 vers `winwin.trudaines.com` ; elle s'ouvre par le mode `adresse` de `scripts/mise-en-ligne`.
   Sécurité : inscription, recommandation express et lien de connexion passent par la même garde que les formulaires. Deux preuves
   par compte (table `preuves`) : « humain », et « adresse » quand le titulaire a ouvert un lien reçu dans sa boîte. Sans la seconde,
   rien ne part vers cette adresse, sauf réponse immédiate à une preuve d'humain ; le premier lien ouvert ferme les sessions d'avant.
