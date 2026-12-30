@@ -7,6 +7,9 @@ export const DOMAINE = 'trudaines.com';
 export const HOTE_SITE = 'www.trudaines.com';
 export const URL_SITE = `https://${HOTE_SITE}`;
 
+/* Seules adresses que le mode « adresse » peut ouvrir, en plus du site. Chacune renvoie ailleurs par functions/_middleware.js. */
+export const ADRESSES_ANNEXES = ['www.winwin'];
+
 export const PROJET_PAGES = 'trudaines-dpe';
 export const CIBLE_PAGES = 'trudaines-dpe.pages.dev';
 export const BRANCHE_PRODUCTION = 'main';
