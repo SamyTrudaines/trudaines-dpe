@@ -81,7 +81,7 @@ export const STATUTS = [
   ['compromis', 'Compromis signé'],
   ['acte_signe', 'Acte signé'],
   ['honoraires_percus', 'Honoraires perçus'],
-  ['prescripteur_paye', 'Prime versée'],
+  ['prescripteur_paye', 'Commission versée'],
   ['perdu', 'Sans suite'],
 ];
 export const libelleStatut = (s) => (STATUTS.find(([v]) => v === s) || [s, s])[1];
@@ -173,6 +173,39 @@ export function estAdmin(env, email) {
   return liste.includes(String(email || '').toLowerCase());
 }
 
+/** Admin par l'adresse email, consultant par le choix de l'administrateur (colonne role), apporteur sinon. */
+export const roleDe = (env, user) => (estAdmin(env, user.email) ? 'admin' : user.role === 'consultant' ? 'consultant' : 'prescripteur');
+
+/**
+ * Le consultant qui suit une personne : lui-même s'il en est un, sinon le premier consultant en
+ * remontant la chaîne des invitations. Personne : l'agence, donc Samy, et la fonction rend null.
+ */
+export function consultantParmi(users, user) {
+  const parId = new Map(users.map((u) => [u.id, u]));
+  const vus = new Set();
+  for (let u = user; u && !vus.has(u.id); u = parId.get(u.parrain_id)) {
+    if (u.role === 'consultant') return u;
+    vus.add(u.id);
+  }
+  return null;
+}
+export async function consultantDe(db, user) {
+  const vus = new Set();
+  for (let u = user; u && !vus.has(u.id);) {
+    if (u.role === 'consultant') return u;
+    vus.add(u.id);
+    u = u.parrain_id ? await db.prepare('SELECT * FROM users WHERE id = ?').bind(u.parrain_id).first() : null;
+  }
+  return null;
+}
+
+/** Une invitation ne rapporte qu'à un apporteur : ni à un consultant de l'agence, ni sans invitant. */
+export async function invitantRemunere(db, user) {
+  if (!user || !user.parrain_id) return false;
+  const parrain = await db.prepare('SELECT role FROM users WHERE id = ?').bind(user.parrain_id).first();
+  return Boolean(parrain) && parrain.role !== 'consultant';
+}
+
 /* ---------------------------------------------------------------- Session */
 
 /** L'agence voit tous les prescripteurs et tous leurs contacts : sa session dure un mois, celle d'un prescripteur un an. */
@@ -193,9 +226,9 @@ export async function utilisateurCourant(request, env, db) {
     'SELECT u.*, s.expire_le AS session_expire FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.jeton = ? AND s.expire_le > ?'
   ).bind(await empreinte(jeton), Date.now()).first();
   if (!ligne) return null;
-  ligne.role = estAdmin(env, ligne.email) ? 'admin' : 'prescripteur';
+  ligne.role = roleDe(env, ligne);
   // Session d'agence ouverte pour un an avant le 29 décembre 2026 : elle ne vaut plus, un nouveau lien la remplace.
-  if (ligne.role === 'admin' && ligne.session_expire > Date.now() + (SESSION_AGENCE_JOURS + 1) * JOUR) return null;
+  if (ligne.role !== 'prescripteur' && ligne.session_expire > Date.now() + (SESSION_AGENCE_JOURS + 1) * JOUR) return null;
   return ligne;
 }
 
@@ -235,7 +268,7 @@ export async function confirmerAdresse(db, userId) {
 
 /* ---------------------------------------------------------------- Emails */
 
-const euros = (n) => `${Math.round(n).toLocaleString('fr-FR').replace(/[  ]/g, ' ')} €`;
+const euros = (n) => `${Math.abs(n) < 9999.5 ? Math.round(n) : Math.round(n).toLocaleString('fr-FR').replace(/\s/g, '\u00a0')}\u00a0€`;
 export { euros };
 
 function gabarit({ titre, paragraphes = [], bouton, lignes = [], signature = true }) {
@@ -255,8 +288,7 @@ function gabarit({ titre, paragraphes = [], bouton, lignes = [], signature = tru
     ${action}
     ${signature ? SIGNATURE : ''}
     <p style="margin:32px 0 0;padding-top:24px;border-top:1px solid #e3e3e0;font-size:11px;line-height:1.7;color:#6f6156">
-      Trudaines Immobilier, 2 rue Livingstone, 75018 Paris · 06 20 46 59 12<br>
-      Carte professionnelle CPI 9201 2024 000 000 114
+      Trudaines (Miga SASU) · Carte pro CPI 9201 2024 000 000 114
     </p>
   </div></body></html>`;
 }
@@ -278,10 +310,10 @@ const PLAFOND_EXTERNES_JOUR = 100;
  * Vers l'extérieur, rien ne part sans `autorise` (preuve d'humain à cet instant, ou adresse prouvée) ou `agence` (geste de
  * Samy depuis son espace) : un appel qui l'oublie n'envoie rien.
  */
-export async function courrier(env, db, { genre, a, sujet, repondreA, autorise = false, agence = false, ...contenu }) {
+export async function courrier(env, db, { genre, a, sujet, repondreA, equipe = false, autorise = false, agence = false, ...contenu }) {
   const destinataire = a || AGENCE(env);
   // Un email adressé à un administrateur suit la même règle qu'une alerte : jamais expédié depuis sa propre adresse.
-  const interne = !a || estAdmin(env, a);
+  const interne = !a || equipe || estAdmin(env, a);
   const sujetPropre = borner(sujet, 140).replace(/[<>]/g, '');
   const noter = (etat, detail = '') =>
     db.prepare('INSERT INTO emails (genre, destinataire, sujet, etat, detail, cree_le) VALUES (?,?,?,?,?,?)')

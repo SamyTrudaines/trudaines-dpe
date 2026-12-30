@@ -6,6 +6,7 @@ import Layout from '../../layouts/Layout.astro';
 import FormulaireVisite from '../../components/FormulaireVisite.astro';
 import FormulaireFiche from '../../components/FormulaireFiche.astro';
 import GalerieBien from '../../components/GalerieBien.astro';
+import VideoBien from '../../components/VideoBien.astro';
 import CarteBien from '../../components/CarteBien.astro';
 import AlerteExpress from '../../components/AlerteExpress.astro';
 import Avis from '../../components/Avis.astro';
@@ -125,6 +126,16 @@ const donnees = [
     numberOfRooms: d.pieces,
     floorSize: { '@type': 'QuantitativeValue', value: d.surface, unitCode: 'MTK' },
   },
+  ...(!archive && d.video ? [{
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: `Visite en vidéo : ${d.titre}`,
+    description: d.video.texte,
+    thumbnailUrl: new URL(d.video.affiche, site.url).href,
+    contentUrl: new URL(d.video.src, site.url).href,
+    uploadDate: `${d.video.date}T09:00:00+01:00`,
+    duration: `PT${d.video.secondes}S`,
+  }] : []),
 ];
 const avisFiche = await avisCommentés(3);
 const agregatAvisFiche = await agrégatAvis();
@@ -192,6 +203,9 @@ const agregatAvisFiche = await agrégatAvis();
               ni visite.
             </p>
           )}
+          {!archive && d.video && (
+            <p class="mt-6"><a href="#video" class="lien-souligne">Voir la visite en vidéo, {d.video.secondes} secondes</a></p>
+          )}
           {d.visiteVirtuelle && (
             <p class="mt-6">
               <a href={d.visiteVirtuelle} target="_blank" rel="noopener" class="lien-souligne">Ouvrir la visite virtuelle</a>
@@ -239,6 +253,7 @@ const agregatAvisFiche = await agrégatAvis();
         </aside>
 
         <div class="fiche-bas">
+          {!archive && d.video && <VideoBien video={d.video} titre={d.titre} />}
           <div class:list={['prose-trudaines max-w-[44rem]', { 'fiche-texte-ouvert': chapoRepete }]}>
             <h2 class="titre-2 mt-0">Le bien</h2>
             {!chapoRepete && <p class="chapo mt-6">{d.description}</p>}

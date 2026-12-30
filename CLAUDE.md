@@ -123,6 +123,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   par `scripts/photo-ouverture.mjs`, jamais agrandies ; largeurs dans `OUVERTURE` (`src/lib/images.ts`).
 - Fiche d'un bien : galerie en tête (`GalerieBien`), demande de visite dans une carte collante à côté des photos,
   barre mobile « Visiter ». Les photos actuelles portent un filigrane incrusté : à remplacer par les originaux.
+- Visite en vidéo d'un bien : champ `video` de la fiche, `VideoBien`, fichier H.264 de 720 px dans `public/videos` (moins de 10 Mo,
+  métadonnées retirées), image d'attente dans `public/images/videos`. Servie par morceaux par `functions/videos/[fichier].js`,
+  sans quoi l'iPhone ne la lit pas : ne jamais exclure `/videos/*` de `public/_routes.json`. Relire les sous-titres avant
+  publication : ni nom, ni adresse exacte.
 - Notes de travail en bas des fiches (commentaires HTML) : retirées des pages par `scripts/retirer-notes.mjs` après `astro build`, mais
   le dépôt est public : jamais de nom, d'adresse exacte ni de numéro de DPE (il mène à l'adresse). Bien occupé : dire « vendu loué » dans
   `mention`, et écarter ou recadrer les photos montrant les effets personnels des locataires.
@@ -260,11 +264,33 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   brune, aucun aplat noir et aucun vert, titres en Bodoni Moda. Chaque personne présentée est une fenêtre (`fenetre`, `facade` dans
   `public/winwin/app.js`) dont les volets s'ouvrent avec l'affaire. Les messages prêts (`messagePret`) disent toujours que
   l'agence remercie l'apporteur, et partent de la main de la personne, jamais seuls.
+  Textes réduits au plus court (Samy, 23 décembre 2026) : on y dit « Trudaines », jamais « Trudaines Immobilier », « commission », jamais
+  « prime ». Consultants (stagiaires, collaborateurs) : colonne `role` = `consultant`, posée par Samy dans Agence > Apporteurs. Le
+  consultant d'un apporteur est le premier en remontant la chaîne des invitations (`consultantDe`), Samy sinon : son prénom
+  s'affiche, il reçoit l'alerte en plus de Samy, ne voit que son réseau et ne touche ni aux prix, ni aux étapes à partir de l'acte,
+  ni à la commission d'invitation.
+  Invitation au nom de la personne : `winwin.trudaines.com/pour/<prénom>` (aperçu WhatsApp par `invitationNommee`, `functions/_middleware.js`),
+  image `public/winwin/invitation.jpg`.
+  Montants à quatre chiffres sans espace (1500 €), au-delà avec (10 000 €).
+  Le jeu (Samy, 30 décembre 2026, « un peu comme sur Wise ») : chaque personne présentée ouvre une fenêtre, trois fenêtres ouvrent un étage,
+  cinq étages un immeuble (`immeuble`, `avancee`, `jeuDesVolets` dans `app.js`). Toute personne présentée compte, même si son projet s'arrête.
+  Ni confettis, ni badges, ni classement entre apporteurs ; aucun cadeau annoncé que Samy n'ait décidé.
+  `www.winwin.trudaines.com` renvoie en 301 vers `winwin.trudaines.com` ; elle s'ouvre par le mode `adresse` de `scripts/mise-en-ligne`.
   Sécurité : inscription, recommandation express et lien de connexion passent par la même garde que les formulaires. Deux preuves
   par compte (table `preuves`) : « humain », et « adresse » quand le titulaire a ouvert un lien reçu dans sa boîte. Sans la seconde,
   rien ne part vers cette adresse, sauf réponse immédiate à une preuve d'humain ; le premier lien ouvert ferme les sessions d'avant.
   Session d'un an pour un prescripteur, de trente jours pour l'agence. Liens de connexion comptés par membre.
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
+
+- Veille des légataires universels (`scripts/legataires.mjs`, lundi) : avis légaux de Paris vers
+  l'onglet `legataires` de la feuille privée, puis lettres signées au notaire et aux ayants droit (`scripts/legataires-envoi.mjs`, mardi),
+  transmises au lien d'automatisation Merci Facteur (secrets GitHub `MERCIFACTEUR_URL` et `MERCIFACTEUR_CLE`, 1,48 € HT la lettre).
+  Sans ces secrets, Samy reçoit seulement le PDF. La colonne statut fait foi : marquée « en cours » avant
+  l'envoi, une lettre « envoyée », « en cours » ou « à vérifier » ne repart jamais ; tout texte libre écarte l'avis. Aucun nom
+  ni adresse dans le dépôt ni dans les journaux, publics. Un particulier s'écrit par courrier, jamais par email.
+  Ton (Samy, 30 décembre 2026) : ultra diplomate, court, à la place de celui qui lit. Aux proches : condoléances, aucun tarif, aucune
+  relance, et pas avant deux mois après le décès. Première salve : tout Paris, avis parus depuis le 20 décembre 2026 (`SALVE`) ;
+  les avis plus anciens ne partent pas sans son accord.
 
 ## Vérifications avant chaque envoi
 `npm run build`, `npm run check`, `npm run verifier`, `npm run test-formulaires`,
