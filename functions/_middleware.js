@@ -27,6 +27,7 @@ const supprimee = () =>
 const ANCIENNE_FICHE = /^\/vente\/[^/]+\/[^/]+\/[^/]+\/?$/;
 
 import { suspect } from './_lib/brevo.js';
+import { coordonneesRecues } from './_lib/demandes.js';
 import { compter, estHumain, noterBlocage, reseau, sansPreuveAdmis, verdictTurnstile } from './_lib/garde.js';
 
 const HOTE_WINWIN = 'winwin.trudaines.com';
@@ -63,6 +64,9 @@ const refus = (message, statut) =>
  * Du 17 au 21 novembre 2026, un contrôle mal réglé avait fait refuser toutes les demandes. Sa demande
  * arrive donc à l'agence, signalée « contrôle non passé », mais aucun email ne part vers l'adresse
  * saisie et aucune liste ne la reçoit. Leur nombre est plafonné pour tout le site.
+ *
+ * Réserve des vendeurs pleine entre les coordonnées et la demande complète d'un même vendeur : la seconde est confiée
+ * aux contacts à vérifier (functions/_lib/demandes.js), cinq par jour au plus.
  */
 const SIGNEES = /^\/api\/(?:demandes\/[^/]+|inscription)$/;
 const TOLEREES = new Map([['/api/estimation', 'vendeurs'], ['/api/rappel', 'vendeurs'], ['/api/contact', 'autres'], ['/api/visite', 'autres']]);
@@ -144,6 +148,10 @@ async function controler(context, chemin) {
   if (tolere && !rappelable) return refus('Merci de compléter tous les champs obligatoires, dont votre téléphone.', 400);
   if (tolere && (await sansPreuveAdmis(env, TOLEREES.get(chemin)))) {
     console.warn(`Demande sans preuve d'humain (${verdict}) transmise à l'agence seule : ${chemin}`);
+    return null;
+  }
+  if (tolere && chemin === '/api/estimation' && donnees.get('etape') !== 'contact' && (await coordonneesRecues(env, donnees.get('telephone')))) {
+    context.data.aVerifier = true;
     return null;
   }
   console.warn(`Envoi refusé, preuve d'humain : ${verdict}, ${chemin}`);

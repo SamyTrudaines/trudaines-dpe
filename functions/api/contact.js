@@ -2,13 +2,14 @@ import {
   reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
   liste, gabaritNotification, gabaritClient, telephoneInternational, ligneControle, saluer,
 } from '../_lib/brevo.js';
-import { texteSms } from '../_lib/demandes.js';
+import { texteSms, inviterAAppeler, nonParvenue } from '../_lib/demandes.js';
 
 export async function onRequestPost({ request, env, data }) {
   const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
+    // Champ caché rempli chez un visiteur vérifié : rien n'est transmis, et il est invité à appeler.
+    if (suspect(donnees, humain)) return humain && String(donnees.get('controle') || '').trim() ? inviterAAppeler(request) : reponse(request, { ok: true, message: 'Reçu' });
 
     const manquants = champsManquants(donnees, ['prenom', 'nom', 'email', 'telephone', 'sujet', 'message']);
     if (manquants.length || !emailValide(donnees.get('email'))) {
@@ -37,9 +38,9 @@ export async function onRequestPost({ request, env, data }) {
         ligneControle(humain),
       ]),
       repondreA: email,
-    });
+    }).catch(() => null);
     // Quota d'emails épuisé : la demande arrive par SMS plutôt que de se perdre.
-    if (!notifiee) await envoyerSmsAgence(env, texteSms(`Message du site : ${valeur('prenom')} ${valeur('nom')} ${valeur('telephone')}, ${sujet}. L'email n'est pas parti.`), humain);
+    const sonne = !notifiee && await envoyerSmsAgence(env, texteSms(`Message du site : ${valeur('prenom')} ${valeur('nom')} ${valeur('telephone')}, ${sujet}. L'email n'est pas parti.`), humain);
 
     await embaser(env, {
       email,
@@ -53,6 +54,9 @@ export async function onRequestPost({ request, env, data }) {
       },
       listes: liste(env, listeCible),
     }, humain);
+
+    // Ni email ni SMS à l'agence : annoncer un envoi serait faux.
+    if (!notifiee && !sonne) return nonParvenue(request);
 
     await envoyerEmail(env, {
       destinataire: email,
