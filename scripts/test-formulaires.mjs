@@ -1191,6 +1191,14 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   fonctionAtteinte = false;
   const surWinwin = await gardeSite.onRequest({ request: new Request('https://winwin.trudaines.com/api/demandes/releve'), env: {}, next: suivant });
   verifier('relevé joignable depuis winwin.trudaines.com', surWinwin.status === 200 && fonctionAtteinte, `statut ${surWinwin.status}`);
+  const { readFileSync } = await import('node:fs');
+  const pageWinwin = readFileSync(new URL('../public/winwin/index.html', import.meta.url), 'utf8');
+  const inviter = (chemin) => gardeSite.onRequest({ request: new Request(`https://winwin.trudaines.com${chemin}`), env: { ASSETS: { fetch: async () => new Response(pageWinwin, { headers: { etag: 'x' } }) } }, next: suivant });
+  const nommee = await inviter('/pour/Zo%C3%A9?p=ABCD12');
+  const htmlNomme = await nommee.text();
+  const piegee = await inviter('/pour/%22%3E%3Cscript%3E');
+  verifier('invitation WinWin au nom de la personne, balises refusées',
+    nommee.status === 200 && htmlNomme.includes('content="Zoé, une invitation pour vous"') && !nommee.headers.get('etag') && piegee.status === 302, `${nommee.status} · ${piegee.status}`);
 
   verifier(
     'SMS : accents retirés, lien jamais coupé, 160 signes',

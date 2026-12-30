@@ -116,6 +116,21 @@ async function contenuInterdit(request) {
 
 const HOTE_WINWIN = 'winwin.trudaines.com';
 
+/* Invitation au nom d'une personne (/pour/Claire) : WhatsApp montre « Claire, une invitation pour vous ». */
+const PRENOM_INVITE = /^\p{L}[\p{L}' -]{0,23}$/u;
+async function invitationNommee(context, chemin) {
+  let prenom = '';
+  try { prenom = decodeURIComponent(chemin.slice('/pour/'.length)); } catch { /* Adresse abîmée. */ }
+  if (!PRENOM_INVITE.test(prenom)) return Response.redirect(`https://${HOTE_WINWIN}/`, 302);
+  const page = await context.env.ASSETS.fetch(new Request(new URL('/winwin/', context.request.url)));
+  const titre = `${prenom.charAt(0).toUpperCase()}${prenom.slice(1)}, une invitation pour vous`;
+  const html = (await page.text()).replace(/(<meta property="og:title" content=")[^"]*/, (_, debut) => debut + titre);
+  const entetes = new Headers(page.headers);
+  for (const nom of ['etag', 'content-length', 'last-modified']) entetes.delete(nom);
+  entetes.set('Cache-Control', 'no-cache');
+  return new Response(html, { status: page.status, headers: entetes });
+}
+
 export async function onRequest(context) {
   const { method, url } = context.request;
   const chemin = new URL(url).pathname;
@@ -126,6 +141,7 @@ export async function onRequest(context) {
   // Le relevé des demandes (/api/demandes/releve) lit la session WinWin : il s'ouvre aussi sur cet hôte.
   if (new URL(url).hostname === HOTE_WINWIN && !chemin.startsWith('/api/winwin/') && !chemin.startsWith('/api/demandes/')) {
     if (chemin === '/') return context.env.ASSETS.fetch(new Request(new URL('/winwin/', url), context.request));
+    if (chemin.startsWith('/pour/')) return invitationNommee(context, chemin);
     return Response.redirect(`https://www.trudaines.com${chemin}`, 302);
   }
   // L'application WinWin a ses propres limites, par action : un prescripteur connecté envoie plus de six requêtes.

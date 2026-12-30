@@ -204,6 +204,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   consultant d'un apporteur est le premier en remontant la chaîne des invitations (`consultantDe`), Samy sinon : son prénom
   s'affiche, il reçoit l'alerte en plus de Samy, ne voit que son réseau et ne touche ni aux prix, ni aux étapes à partir de l'acte,
   ni à la commission d'invitation.
+  Invitation au nom de la personne : `winwin.trudaines.com/pour/<prénom>` (aperçu WhatsApp par `invitationNommee`, `functions/_middleware.js`),
+  image `public/winwin/invitation.jpg`.
   Montants à quatre chiffres sans espace (1500 €), au-delà avec (10 000 €).
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
 

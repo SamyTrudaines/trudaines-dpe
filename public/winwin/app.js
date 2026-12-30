@@ -3,9 +3,9 @@
   'use strict';
 
   const RACINE = location.pathname.startsWith('/winwin') ? '/winwin/' : '/';
-  const ADRESSE = location.origin + RACINE;
+  const ADRESSE = /\.trudaines\.com$/.test(location.hostname) ? 'https://winwin.trudaines.com/' : location.origin + RACINE;
   const racine = document.getElementById('app');
-  const etat = { user: null, config: null, invitation: false, espace: null, flux: null, merci: null, conseiller: null, parrain: null };
+  const etat = { user: null, config: null, invitation: false, espace: null, flux: null, merci: null, conseiller: null, parrain: null, pour: '' };
   const debut = Date.now();
 
   /* ------------------------------------------------------------ Outils */
@@ -234,31 +234,41 @@
   const PROJETS = { vente: (tu) => tu('ton projet de vente', 'votre projet de vente'), achat: (tu) => tu('ta recherche d\'appartement', 'votre recherche d\'appartement'), gestion: (tu) => tu('la location de ton bien', 'la location de votre bien') };
 
   /* Demander l'accord de la personne avant de donner son numéro. */
-  const demanderAccord = (type) => (tu, prenom) => `${bonjourA(prenom)}, pour ${PROJETS[type](tu)}, j'aimerais ${tu('te', 'vous')} présenter ${agent().prenom}, de Trudaines. ${tu('Es-tu', 'Êtes-vous')} d'accord pour que je lui donne ${tu('ton', 'votre')} numéro ? En toute transparence, l'agence me remercie si cela se fait.`;
+  const demanderAccord = (type) => (tu, prenom) => `${bonjourA(prenom)}, pour ${PROJETS[type](tu)}, j'ai pensé à ${agent().prenom}, de Trudaines. ${tu('Tu veux', 'Voulez-vous')} bien que je lui donne ${tu('ton', 'votre')} numéro ? Je ${tu('te', 'vous')} le dis franchement : l'agence me remercie si l'affaire se fait.`;
 
   /* Annoncer l'appel : on décroche plus volontiers à un numéro que l'on attend. */
   const annoncerAppel = (tu, prenom) => `${bonjourA(prenom)}, ${agent().prenom}, de Trudaines, ${tu('t\'appelle', 'vous appelle')} de ma part sous 24 heures. Son numéro : ${telAgent()}.`;
 
+  /* L'invitation porte le prénom de la personne : winwin.trudaines.com/pour/Claire. Sans prénom, l'adresse simple. */
+  const PRENOM = /^\p{L}[\p{L}' -]{0,23}$/u;
+  const lienPour = (prenom, code) => {
+    const nom = (prenom || '').trim().replace(/’/g, '\'');
+    return `${ADRESSE}${PRENOM.test(nom) ? `pour/${encodeURIComponent(nom)}` : ''}${code ? `?p=${code}` : ''}`;
+  };
+
   /* Ce qu'un apporteur écrit à la personne qu'il invite, selon ce qui les lie. */
-  function invitations(lien) {
+  function invitations() {
+    const fin = (p) => `une commission à la signature, ${gainRecommandation()}.${estConsultant() ? '' : ' J\'en reçois une aussi, autant le dire.'}\n${lienPour(p, etat.user.code)}`;
     const qui = () => `${agent().prenom}, de Trudaines`;
-    const fin = `Une commission à la signature, ${gainRecommandation()}.${estConsultant() ? '' : ' En toute transparence, j\'en reçois une aussi.'}\n${lien}`;
     return [
-      ['Un ami', (tu) => `Bonjour, si quelqu'un autour de ${tu('toi', 'vous')} vend ou achète à Paris, ${tu('tu peux', 'vous pouvez')} le présenter à ${qui()}. ${fin}`, true],
-      ['Un voisin, un gardien', (tu) => `Bonjour, si quelqu'un dans l'immeuble pense à vendre ou à chercher un appartement, ${tu('tu peux', 'vous pouvez')} le présenter à ${qui()}, avec son accord. ${fin}`, false],
-      ['Un client', (tu) => `Bonjour, si un proche ${tu('te', 'vous')} parle de vendre ou d'acheter à Paris, ${tu('tu peux', 'vous pouvez')} le confier à ${qui()}. ${fin}`, false],
+      ['Un ami', (tu, p) => `${bonjourA(p)}, j'ai pensé à ${tu('toi', 'vous')}. Le jour où quelqu'un autour de ${tu('toi', 'vous')} vend ou cherche à Paris, ${tu('tu peux', 'vous pouvez')} le présenter à ${qui()}. L'agence fait le travail, et ${tu('tu touches', 'vous touchez')} ${fin(p)}`, true],
+      ['Un voisin, un gardien', (tu, p) => `${bonjourA(p)}, dans un immeuble, on sait souvent qui va partir. Si la personne est d'accord, ${tu('tu peux', 'vous pouvez')} la présenter à ${qui()}. Il y a pour ${tu('toi', 'vous')} ${fin(p)}`, false],
+      ['Un client', (tu, p) => `${bonjourA(p)}, si l'un de ${tu('tes', 'vos')} proches vend ou achète à Paris, je ${tu('te', 'vous')} recommande ${qui()}. Présenté par ${tu('toi', 'vous')}, il sera bien reçu, et ${tu('tu touches', 'vous touchez')} ${fin(p)}`, false],
     ];
   }
 
   /* Ce que l'agence écrit à son propre réseau, signé par la personne connectée. */
   function reseau() {
-    const moi = etat.user.prenom, lien = estConsultant() ? `${ADRESSE}?p=${etat.user.code}` : ADRESSE;
-    const fin = (tu) => `Trudaines ${tu('te', 'vous')} remercie par une commission à la signature.\n${lien}\n${moi}`;
+    const moi = etat.user.prenom;
+    const fin = (p, tu) => {
+      const lien = lienPour(p, estConsultant() ? etat.user.code : '');
+      return `${tu ? (lien.includes('/pour/') ? `J'ai mis ${tu('ton', 'votre')} nom dessus :\n` : 'Tout est là :\n') : ''}${lien}\n\n${moi}`;
+    };
     return [
-      !estConsultant() && ['Ancien client', (tu, p) => `${bonjourA(p)}, c'est ${moi}, de Trudaines. J'espère que tout va bien chez ${tu('toi', 'vous')}. Si un proche pense à vendre ou à acheter, ${tu('pourrais-tu', 'pourriez-vous')} me le présenter ? Je m'en occuperai comme pour ${tu('toi', 'vous')}. ${fin(tu)}`, false],
-      ['Ami', (tu, p) => `${bonjourA(p)}, c'est ${moi}. Comment ${tu('vas-tu', 'allez-vous')} ? Si ${tu('tu entends', 'vous entendez')} quelqu'un dire qu'il vend ou cherche à Paris, ${tu('peux-tu', 'pouvez-vous')} me le présenter ? ${fin(tu)}`, true],
-      ['Gardien, commerçant', (tu, p) => `${bonjourA(p)}, c'est ${moi}, de Trudaines. Si quelqu'un dans le quartier pense à partir, ${tu('pourrais-tu', 'pourriez-vous')} me le présenter, avec son accord ? J'en prendrai soin. ${fin(tu)}`, false],
-      ['Courtier, partenaire', (tu, p) => `${bonjourA(p)}, c'est ${moi}, de Trudaines. Quand l'un de ${tu('tes', 'vos')} clients doit vendre avant d'acheter, je peux m'en charger, et ${tu('te', 'vous')} présenter mes acquéreurs. Dix minutes au téléphone cette semaine, cela ${tu('t\'irait', 'vous irait')} ?\n${lien}\n${moi}`, false],
+      !estConsultant() && ['Ancien client', (tu, p) => `${bonjourA(p)}, c'est ${moi}, de Trudaines. J'espère que ${tu('tu vas', 'vous allez')} bien.\n\nUne bonne part de mes ventes me vient de clients qui ont parlé de moi à un ami. Je voulais les remercier autrement que par un coup de fil : si ${tu('tu me présentes', 'vous me présentez')} quelqu'un qui vend ou qui achète, une part de nos honoraires est pour ${tu('toi', 'vous')}.\n\n${fin(p, tu)}`, false],
+      ['Ami', (tu, p) => `${bonjourA(p)}, c'est ${moi}. ${tu('Tu connais', 'Vous connaissez')} du monde, et on écoute ${tu('ton', 'votre')} avis.\n\nLe jour où quelqu'un ${tu('te', 'vous')} dit qu'il vend ou qu'il cherche à Paris, ${tu('tu penses', 'vous pensez')} à moi ? Je m'en occupe moi-même, et une part de nos honoraires est pour ${tu('toi', 'vous')}.\n\n${fin(p, tu)}`, true],
+      ['Gardien, commerçant', (tu, p) => `${bonjourA(p)}, c'est ${moi}, de Trudaines. ${tu('Tu sais', 'Vous savez')} avant tout le monde qui s'en va dans le quartier.\n\nSi la personne est d'accord, ${tu('pourrais-tu', 'pourriez-vous')} me la présenter ? J'en prendrai soin, et une part de nos honoraires est pour ${tu('toi', 'vous')}.\n\n${fin(p, tu)}`, false],
+      ['Courtier', (tu, p) => `${bonjourA(p)}, c'est ${moi}, de Trudaines. ${tu('Tes', 'Vos')} clients doivent parfois vendre avant d'acheter, et les miens ont besoin d'un bon courtier.\n\nUn café cette semaine, dix minutes, cela ${tu('t\'irait', 'vous irait')} ? D'ici là, voici comment je remercie ceux qui m'envoient quelqu'un :\n${fin(p)}`, false],
     ].filter(Boolean);
   }
 
@@ -347,7 +357,8 @@
   async function accueil() {
     // Un lien d'invitation montre toujours la page d'accueil, même sur un téléphone déjà connecté à un espace.
     if (etat.user && !etat.invitation) return aller('/espace');
-    const invitation = etat.parrain && h('p', { class: 'invitation' }, `${etat.parrain} vous invite.`);
+    const nomme = etat.invitation && etat.pour;
+    const invitation = !nomme && etat.parrain && h('p', { class: 'invitation' }, `${etat.parrain} vous invite.`);
     const part = Math.round(etat.config.part * 100);
     const etapes = [
       ['Vous donnez un nom'],
@@ -358,8 +369,8 @@
       h('div', { class: 'ouverture' },
         h('img', { class: 'decor', src: '/winwin/moulure.webp', width: '1100', height: '1000', alt: '' }),
         h('section', { class: 'page ouverture-texte' }, invitation,
-          h('h1', null, 'Apport d\'affaires immobilier rémunéré'),
-          h('p', { class: 'accroche' }, `${part} % de nos honoraires pour vous.`),
+          h('h1', null, nomme ? [`${nomme},`, h('br'), `${etat.parrain || 'Samy'} a pensé à vous.`] : 'Apport d\'affaires immobilier rémunéré'),
+          h('p', { class: 'accroche' }, nomme ? `Un proche vend ou achète à Paris ? ${part}\u00a0% de nos honoraires sont pour vous.` : `${part}\u00a0% de nos honoraires pour vous.`),
           h('a', { class: 'btn plein', href: '#/recommander' }, 'Présenter quelqu\'un'))),
       h('section', { class: 'page bloc' }, h('h2', null, 'À qui pensez-vous ?'), moments()),
       simulateur(),
@@ -724,7 +735,9 @@
   /* ------------------------------------------------------------ Inviter */
 
   function inviter() {
-    const lien = `${ADRESSE}?p=${etat.user.code}`;
+    const prenom = champ('Son prénom', { id: 'iprenom', autocomplete: 'off' });
+    const lettre = messagePret({ choix: invitations(), prenom: () => prenom.entree.value });
+    prenom.entree.addEventListener('input', lettre.ecrire);
     const cercle = h('div');
     const dessinerCercle = (r) => cercle.replaceChildren(...(r.filleuls.length ? [h('h3', { class: 'page' }, 'Votre cercle'),
       facade(r.filleuls.map((f) => ({ dessin: fenetre({ ouverture: f.recos ? 1 : 0.35, initiale: majuscule(f.prenom), fleurs: f.recos ? 5 : 0 }), nom: f.prenom, detail: f.recos ? `${f.recos} présenté${f.recos > 1 ? 's' : ''}` : 'Pas encore lancé' })),
@@ -732,7 +745,7 @@
     afficher('/inviter',
       h('section', { class: 'page tete-suivi pile' }, h('h2', { class: 'grand' }, 'À qui en parler ?'),
         !estConsultant() && h('p', { class: 'doux' }, `${majuscules(gainInvitation())} pour vous, par affaire conclue.`)),
-      h('section', { class: 'page bloc serre colonne-lettre' }, messagePret({ choix: invitations(lien) })),
+      h('section', { class: 'page bloc serre colonne-lettre' }, h('div', { class: 'pile' }, prenom, lettre)),
       h('section', { class: 'cercle' }, cercle),
       h('section', { class: 'page bloc serre' }, h('div', { class: 'liste' }, rangee({ href: '#/recommander', nom: 'plus', titre: 'Présenter quelqu\'un' }))));
     if (etat.espace) dessinerCercle(etat.espace);
@@ -1019,6 +1032,11 @@
     if (code && /^[A-Za-z0-9]{4,12}$/.test(code)) {
       memoire('ww_parrain', code.toUpperCase());
       etat.invitation = true;
+    }
+    /* Invitation au nom de la personne : /pour/Claire. */
+    const pour = /^\/pour\/([^/]+)$/.exec(location.pathname);
+    if (pour) {
+      try { const nom = decodeURIComponent(pour[1]); if (PRENOM.test(nom)) { etat.pour = majuscules(nom); etat.invitation = true; } } catch { /* Adresse abîmée : l'accueil simple. */ }
     }
     const r = await charger();
     if (!etat.config) {
