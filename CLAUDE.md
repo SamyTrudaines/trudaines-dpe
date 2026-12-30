@@ -123,6 +123,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   par `scripts/photo-ouverture.mjs`, jamais agrandies ; largeurs dans `OUVERTURE` (`src/lib/images.ts`).
 - Fiche d'un bien : galerie en tête (`GalerieBien`), demande de visite dans une carte collante à côté des photos,
   barre mobile « Visiter ». Les photos actuelles portent un filigrane incrusté : à remplacer par les originaux.
+- Visite en vidéo d'un bien : champ `video` de la fiche, `VideoBien`, fichier H.264 de 720 px dans `public/videos` (moins de 10 Mo,
+  métadonnées retirées), image d'attente dans `public/images/videos`. Servie par morceaux par `functions/videos/[fichier].js`,
+  sans quoi l'iPhone ne la lit pas : ne jamais exclure `/videos/*` de `public/_routes.json`. Relire les sous-titres avant
+  publication : ni nom, ni adresse exacte.
 - Notes de travail en bas des fiches (commentaires HTML) : retirées des pages par `scripts/retirer-notes.mjs` après `astro build`, mais
   le dépôt est public : jamais de nom, d'adresse exacte ni de numéro de DPE (il mène à l'adresse). Bien occupé : dire « vendu loué » dans
   `mention`, et écarter ou recadrer les photos montrant les effets personnels des locataires.
