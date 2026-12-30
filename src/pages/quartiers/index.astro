@@ -7,8 +7,11 @@ import TableauPrix from '../../components/TableauPrix.astro';
 import { secteurs } from '../../data/secteurs';
 import { ruesDuQuartier } from '../../lib/quartiers';
 import { chiffresZone } from '../../lib/estimation-quartier';
+import { guidesQuartiers } from '../../data/guides-quartiers';
 
 const quartiers = (await getCollection('quartiers')).sort((a, b) => a.data.ordre - b.data.ordre);
+/* Même nombre de rues que sur la page du quartier : une voie écrite sous deux noms ne compte qu'une fois. */
+const nombreDeRues = (id: string) => chiffresZone(id)?.mesure.liste.length ?? ruesDuQuartier(id).length;
 const enLettres = ['', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'];
 const combien = enLettres[quartiers.length] ?? String(quartiers.length);
 ---
@@ -40,9 +43,14 @@ const combien = enLettres[quartiers.length] ?? String(quartiers.length);
           </h2>
           <p class="mt-4 text-[color:var(--color-ardoise)]">{q.data.chapo}</p>
           <p class="mt-4 text-sm">{chiffresZone(q.id)?.prix ?? q.data.prixMoyenM2}</p>
-          {ruesDuQuartier(q.id).length > 0 && (
+          {guidesQuartiers[q.id] && (
             <p class="mt-4 text-sm">
-              <a href={`/quartiers/${q.id}#rues`} class="lien-souligne">Le prix de ses {ruesDuQuartier(q.id).length} rues</a>
+              <a href={guidesQuartiers[q.id].lienEntrant.href} class="lien-souligne">{guidesQuartiers[q.id].lienEntrant.libelle}</a>
+            </p>
+          )}
+          {nombreDeRues(q.id) > 0 && (
+            <p class="mt-4 text-sm">
+              <a href={`/quartiers/${q.id}#rues`} class="lien-souligne">Le prix de ses {nombreDeRues(q.id)} rues</a>
             </p>
           )}
         </article>

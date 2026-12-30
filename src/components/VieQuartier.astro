@@ -1,0 +1,77 @@
+---
+import { lignesActuelles, type RubriqueGuide } from '../data/guides-quartiers';
+import { lierUnites as lier } from '../lib/format';
+
+/**
+ * Une rubrique de la vie d'un quartier (src/data/guides-quartiers.ts). Un récit se lit à
+ * droite de son titre ; des faits se rangent en trois colonnes sous le leur. Les sources
+ * datées ferment la rubrique.
+ *
+ * Aucune balise de style ni classe nouvelle : la feuille de style est écrite dans chaque
+ * page du site, un ajout ici changerait toutes les autres.
+ */
+interface Props {
+  rubrique: RubriqueGuide;
+  consulteLe: string;
+  /** Événement (data-evt) du clic vers une rue. */
+  evtRue: string;
+  /** Événement (data-evt) du clic de l'acheteur vers l'alerte. */
+  evtAcheteur: string;
+  /** Ancre du formulaire d'estimation de la page, et événement (data-evt) du clic du vendeur. */
+  ancreVendeur: string;
+  evtVendeur: string;
+}
+const { rubrique, consulteLe, evtRue, evtAcheteur, ancreVendeur, evtVendeur } = Astro.props;
+const lignes = lignesActuelles(rubrique);
+const externe = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {});
+---
+<section id={rubrique.id} class="section pb-0" aria-labelledby={`titre-${rubrique.id}`}>
+  <div class="conteneur">
+    <div class={rubrique.paragraphes ? 'grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-16' : 'max-w-3xl'}>
+      <h2 id={`titre-${rubrique.id}`} class="titre-2">{lier(rubrique.titre)}</h2>
+      {rubrique.paragraphes && (
+        <div class="space-y-3 text-[color:var(--color-ardoise)]">
+          {rubrique.paragraphes.map((p) => <p>{lier(p)}</p>)}
+        </div>
+      )}
+      {rubrique.intro?.map((p) => <p class="mt-4 text-[color:var(--color-ardoise)]">{lier(p)}</p>)}
+      {rubrique.liens && (
+        <p class="mt-4 flex flex-wrap gap-x-8 gap-y-2">
+          {rubrique.liens.map((l) => <a href={l.href} class="lien-souligne" {...externe(l.href)}>{l.libelle}</a>)}
+        </p>
+      )}
+    </div>
+    {lignes.length > 0 && (
+      <dl class="mt-8 grid gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+        {lignes.map((l) => (
+          <div class="border-t border-[color:var(--color-trait)] pt-3">
+            <dt class="titre-3">{l.lien ? <a href={l.lien} class="lien-souligne" data-evt={evtRue}>{l.nom}</a> : l.nom}</dt>
+            <dd class="mt-2 text-[color:var(--color-ardoise)]">
+              {/* L'espace après la valeur ne se voit pas : elle sépare les deux textes chez un lecteur sans feuille de style. */}
+              {l.valeur && <><span class="block font-semibold text-[color:var(--color-encre)]">{lier(l.valeur)}</span>{' '}</>}
+              {lier(l.texte)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )}
+    <slot />
+    {rubrique.appelVendeur && (
+      <p class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
+        <span>{lier(rubrique.appelVendeur)}</span>
+        <a href={ancreVendeur} class="bouton bouton-secondaire" data-evt={evtVendeur}>Faire estimer mon bien</a>
+      </p>
+    )}
+    {rubrique.appelAcheteur && (
+      <p class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
+        <span>{lier(rubrique.appelAcheteur)}</span>
+        <a href="#alerte-quartier-titre" class="bouton bouton-secondaire" data-evt={evtAcheteur}>Être prévenu en premier</a>
+      </p>
+    )}
+    <p class="mt-6 max-w-4xl text-sm text-[color:var(--color-ardoise)]">
+      Sources, consultées le {consulteLe}{'\u00a0'}: {rubrique.sources.map((s, i) => (
+        <>{i > 0 && ', '}<a href={s.url} class="lien-souligne" target="_blank" rel="noopener">{s.nom}</a>{s.date && ` (${s.date.replace(/ /g, '\u00a0')})`}</>
+      ))}.{rubrique.noteSources && ` ${lier(rubrique.noteSources)}`}
+    </p>
+  </div>
+</section>

@@ -4,6 +4,13 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'lo
 
 export const prix = (valeur: number) => prixFormat.format(valeur).replace(/ /g, ' ');
 export const nombre = (valeur: number) => nombreFormat.format(valeur).replace(/ /g, ' ');
+/** « 320 mètres », « 14 h », « 4 600 m² » : un nombre ne quitte pas son unité en fin de ligne, ni un signe double son mot. */
+export const lierUnites = (texte: string) =>
+  texte
+    .replace(/(\d) (?=(?:m²|m|mètres|minutes|kilomètre|h|%|€|ventes|\d{2,3})(?![\p{L}\d]))/gu, '$1\u00a0')
+    .replace(/ (?=[:;?!»])/g, '\u00a0');
+/** « Place d'Anvers » au milieu d'une phrase : « place d'Anvers ». */
+export const voieEnPhrase = (nom: string) => nom.charAt(0).toLowerCase() + nom.slice(1);
 export const dateFr = (valeur: Date) => dateFormat.format(valeur);
 export const dateIso = (valeur: Date) => valeur.toISOString().slice(0, 10);
 export const prixM2 = (prixBien: number, surface: number) =>

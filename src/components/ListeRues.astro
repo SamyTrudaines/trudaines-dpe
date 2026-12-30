@@ -18,10 +18,12 @@ interface Props {
   evtRue: string;
   /** Légende lue par les lecteurs d'écran. */
   legende: string;
+  /** Autre nom d'une rue, par slug : il se cherche, il ne s'affiche pas. */
+  autresNoms?: Record<string, string>;
   /** Où chercher quand aucune rue de la liste ne correspond. */
   vers: { href: string; libelle: string };
 }
-const { rues, identifiant, evtRue, legende, vers } = Astro.props;
+const { rues, identifiant, evtRue, legende, autresNoms = {}, vers } = Astro.props;
 const euros = (valeur: number) => `${nombre(valeur)} €`;
 ---
 <div id={identifiant}>
@@ -47,7 +49,7 @@ const euros = (valeur: number) => `${nombre(valeur)} €`;
       {rues.map((r, rang) => (
         <tr
           data-rue
-          data-nom={termesDeRecherche(r.nom)}
+          data-nom={termesDeRecherche(autresNoms[r.slug] ? `${r.nom} ${autresNoms[r.slug]}` : r.nom)}
           data-ordre={rang}
           data-prix={r.mediane}
           class="border-b border-[color:var(--color-trait)] hover:bg-[color:var(--color-papier)] focus-within:bg-[color:var(--color-or-clair)]"

@@ -23,7 +23,7 @@ import type { CollectionEntry } from 'astro:content';
  *   livreblanc_guide_prix_2026_9e_nord   même envoi, vu par livre blanc
  *
  * Les pages de rue suivent le même schéma avec le préfixe « rue » (rue_voisine,
- * rue_quartier, rue_estimer...), et le quartier de la rue pour contexte, ou
+ * rue_quartier, rue_vie vers la page qui raconte le quartier, rue_estimer...), et le quartier de la rue pour contexte, ou
  * « arr_09 » pour une rue qui n'appartient à aucun quartier.
  *
  * Google Analytics coupe un nom d'événement au-delà de 40 caractères et le perd

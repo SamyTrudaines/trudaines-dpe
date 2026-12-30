@@ -6,6 +6,7 @@ import { faqAgence } from '../lib/agence';
 import { llmsTexte, milliers } from '../lib/llms';
 import { distance } from '../lib/quartiers';
 import { faitsQuartier } from '../lib/estimation-quartier';
+import { guidesQuartiers, guideEnTexte } from '../data/guides-quartiers';
 
 /**
  * /llms-full.txt : /llms.txt suivi du texte intégral des pages éditoriales,
@@ -79,6 +80,7 @@ export const GET: APIRoute = async () => {
         '',
         q.data.chapo,
         ...faitsQuartier(q.id, q.data.faits).map((f) => `- ${f.titre} : ${f.valeur}`),
+        ...(guidesQuartiers[q.id] ? ['', guideEnTexte(guidesQuartiers[q.id])] : []),
         '',
         corps(q.body),
       ].join('\n')

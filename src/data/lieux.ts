@@ -22,7 +22,7 @@ export type Lieu = {
   /** Identifiant Wikidata. */
   wikidata: string;
   /** Type schema.org le plus précis ; Place par défaut. */
-  type?: 'AdministrativeArea' | 'Church' | 'Museum' | 'TrainStation' | 'Hospital' | 'Park';
+  type?: 'AdministrativeArea' | 'Church' | 'Museum' | 'TrainStation' | 'SubwayStation' | 'Hospital' | 'Park' | 'School';
 };
 
 export const lieux = {
@@ -48,6 +48,12 @@ export const lieux = {
   'avenue-trudaine': { nom: 'Avenue Trudaine', wikipedia: 'Avenue Trudaine', wikidata: 'Q2873862' },
   'place-d-anvers': { nom: "Place d'Anvers", wikipedia: "Place d'Anvers", wikidata: 'Q3390194' },
   'place-lino-ventura': { nom: 'Place Lino-Ventura', wikipedia: 'Place Lino-Ventura', wikidata: 'Q14629286' },
+  /* Repères du quartier Trudaine, relevés sur Wikidata le 30 décembre 2026, tous à moins de 500 m de son centre. */
+  'lycee-jacques-decour': { nom: 'Collège-lycée Jacques-Decour', wikipedia: 'Collège-lycée Jacques-Decour', wikidata: 'Q2983549', type: 'School' },
+  'square-d-anvers': { nom: "Square d'Anvers - Jean-Claude Carrière", wikipedia: "Square d'Anvers - Jean-Claude-Carrière", wikidata: 'Q3494871', type: 'Park' },
+  'cite-napoleon': { nom: 'Cité Napoléon', wikipedia: 'Cité Napoléon', wikidata: 'Q2974694' },
+  'station-anvers': { nom: 'Anvers, station de métro', wikipedia: 'Anvers (métro de Paris)', wikidata: 'Q612971', type: 'SubwayStation' },
+  'square-montholon': { nom: 'Square Montholon', wikipedia: 'Square Montholon', wikidata: 'Q528218', type: 'Park' },
   'rue-condorcet': { nom: 'Rue Condorcet', wikipedia: 'Rue Condorcet (Paris)', wikidata: 'Q3447510' },
   'rue-de-maubeuge': { nom: 'Rue de Maubeuge', wikipedia: 'Rue de Maubeuge', wikidata: 'Q3450870' },
   'rue-des-martyrs': { nom: 'Rue des Martyrs', wikipedia: 'Rue des Martyrs', wikidata: 'Q479113' },

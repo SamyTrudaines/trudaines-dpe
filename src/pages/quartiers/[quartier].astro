@@ -15,10 +15,15 @@ import { faqEnDonnees, phraseHonoraires } from '../../lib/agence';
 import { agencesLocales } from '../../data/agences-locales';
 import { secteurs } from '../../data/secteurs';
 import { estimationsQuartiers } from '../../data/estimations-quartiers';
-import { site } from '../../data/site';
-import { nombre, dateFr, dateIso } from '../../lib/format';
+import { honoraires, site } from '../../data/site';
+import { nombre, dateFr, dateIso, lierUnites, voieEnPhrase } from '../../lib/format';
 import { periode, ventesMinimum, millesime, typologiesDesRues } from '../../lib/rues';
 import PrixParTaille from '../../components/PrixParTaille.astro';
+import ReperesQuartier from '../../components/ReperesQuartier.astro';
+import VieQuartier from '../../components/VieQuartier.astro';
+import Avis from '../../components/Avis.astro';
+import { agrégatAvis, tousLesAvis } from '../../lib/avis';
+import { guidesQuartiers } from '../../data/guides-quartiers';
 import { mesureQuartier, chiffresZone, faitsQuartier } from '../../lib/estimation-quartier';
 import { zones, ruesDuQuartier, distance } from '../../lib/quartiers';
 import { arrondissementParCodePostal, donneesDeRattachement, lieuEnDonnees, rattachementsQuartiers } from '../../data/lieux';
@@ -35,6 +40,11 @@ const { quartier } = Astro.props;
 const { Content } = await render(quartier);
 const id = quartier.id;
 const nom = quartier.data.nom;
+/* La vie du quartier, quand elle est écrite (src/data/guides-quartiers.ts). Sans elle, la page ne change pas. */
+const vie = guidesQuartiers[id];
+const dansLeQuartier = vie?.dans ?? `à ${nom}`;
+/* Le nom écrit sur la page. `nom` reste la clé des biens et l'origine des formulaires. */
+const nomAffiche = vie?.nomAffiche ?? nom;
 const secteur = secteurs.find((s) => s.slug === quartier.data.secteur);
 /* La page d'estimation du même quartier, quand elle existe : le lien le plus utile après le prix. */
 const pageEstimation = estimationsQuartiers.find((q) => q.zone === id);
@@ -69,8 +79,9 @@ const lecture = /^(.+?€)\s*(.*)$/.exec(chiffres?.prix ?? quartier.data.prixMoy
 const prixMedian = lecture ? lecture[1] : chiffres?.prix ?? quartier.data.prixMoyenM2;
 const fourchette = chiffres?.fourchette ?? quartier.data.fourchette;
 /* Titre Google : la requête tapée (« prix m2 montmartre ») et le chiffre signé.
-   Le titreSeo du CMS reste le titre quand le quartier n'a pas de médiane calculée. */
-const titreGoogle = chiffres && lecture ? `Prix m² ${nom} : ${prixMedian}, rue par rue | Trudaines` : quartier.data.titreSeo;
+   Le titreSeo du CMS reste le titre quand le quartier a un guide, ou n'a pas de médiane calculée. */
+if (vie && quartier.data.titreSeo.length > 65) throw new Error(`Quartier ${id} : titreSeo de ${quartier.data.titreSeo.length} signes, 65 au plus`);
+const titreGoogle = vie ? quartier.data.titreSeo : chiffres && lecture ? `Prix m² ${nom} : ${prixMedian}, rue par rue | Trudaines` : quartier.data.titreSeo;
 const legendePrix = chiffres ? 'le m², médiane pondérée des rues' : lecture ? lecture[2] : '';
 
 const biens = (await getCollection('biens', (b) => b.data.quartier === nom && b.data.statut !== 'vendu' && !b.data.offMarket && !b.data.archive)).slice(0, 3);
@@ -85,47 +96,62 @@ const exemple = liste.length ? liste.reduce((a, b) => (b.ventes > a.ventes ? b :
 const identifiantListe = `rues-${id}`;
 const ancreArrondissement = `/prix-immobilier#arr-${codePostal}`;
 
+const voiePlusChere = liste.length ? liste.reduce((a, b) => (b.mediane > a.mediane ? b : a)) : null;
+const voieMoinsChere = liste.length ? liste.reduce((a, b) => (b.mediane < a.mediane ? b : a)) : null;
+
 /*
  * Réponse courte, en tête de page : la phrase qu'un assistant reprend telle
  * quelle quand on lui demande le prix du quartier. Chaque chiffre vient des
  * ventes signées, la source et la période sont dans la phrase, qui se suffit
  * hors de son contexte.
  */
-const donneeEstimation = liste.length
+const donneeEstimation = vie
+  ? vie.donneeEstimation
+  : liste.length
   ? `Dans ce quartier, la médiane va de ${euros(moinsChere)} à ${euros(plusChere)} le mètre carré d'une rue à l'autre. Dans la moitié des rues, huit ventes sur dix s'étalent même sur plus de ${euros(etendueMediane)} le mètre carré.`
   : '';
 const plusVendue = liste.length ? liste.reduce((a, b) => (b.ventes > a.ventes ? b : a)) : null;
-const ruePlusChere = liste.length ? liste.reduce((a, b) => (b.mediane > a.mediane ? b : a)) : null;
-const rueMoinsChere = liste.length ? liste.reduce((a, b) => (b.mediane < a.mediane ? b : a)) : null;
 /* Chaque chiffre reste attaché à sa base : la médiane du quartier à sa fourchette, les extrêmes aux ventes par rue. */
-const reponseCourte = chiffres
-  ? `À ${nom} (${arrondissement}), les appartements se sont vendus ${prixMedian} le m² en médiane pondérée des rues, sur ${nombre(ventes)} ventes signées de ${periode} dans ${liste.length} rues, source DVF de la DGFiP. Selon la rue, la médiane va de ${euros(moinsChere)} (${rueMoinsChere!.nom}) à ${euros(plusChere)} (${ruePlusChere!.nom}).`
+const reponsePrix = chiffres && vie
+  ? `Dans le quartier ${vie.nom} (${arrondissement}), les appartements se sont vendus ${prixMedian} le m² en médiane pondérée des rues, sur ${nombre(ventes)} ventes signées de ${periode} dans ${liste.length} rues, source DVF de la DGFiP. Le prix change d'une rue à l'autre : la page donne la médiane et le nombre de ventes de chacune.`
+  : chiffres
+  ? `À ${nom} (${arrondissement}), les appartements se sont vendus ${prixMedian} le m² en médiane pondérée des rues, sur ${nombre(ventes)} ventes signées de ${periode} dans ${liste.length} rues, source DVF de la DGFiP. Selon la rue, la médiane va de ${euros(moinsChere)} (${voieMoinsChere!.nom}) à ${euros(plusChere)} (${voiePlusChere!.nom}).`
   : liste.length
-  ? `À ${nom} (${arrondissement}), le prix médian des appartements vendus est de ${prixMedian} le m², fourchette observée ${fourchette}, source DVF de la DGFiP. Rue par rue, sur ${nombre(ventes)} ventes signées de ${periode} dans ${liste.length} rues, la médiane va de ${euros(moinsChere)} (${rueMoinsChere!.nom}) à ${euros(plusChere)} (${ruePlusChere!.nom}).`
+  ? `À ${nom} (${arrondissement}), le prix médian des appartements vendus est de ${prixMedian} le m², fourchette observée ${fourchette}, source DVF de la DGFiP. Rue par rue, sur ${nombre(ventes)} ventes signées de ${periode} dans ${liste.length} rues, la médiane va de ${euros(moinsChere)} (${voieMoinsChere!.nom}) à ${euros(plusChere)} (${voiePlusChere!.nom}).`
   : `À ${nom} (${arrondissement}), le prix médian des appartements vendus est de ${prixMedian} le m², fourchette observée ${fourchette}, d'après les ventes signées, source DVF de la DGFiP.`;
+
+/* Avec un guide, la tête de page dit d'abord où est le quartier ; le détail par rue passe dans les questions. */
+const reponseCourte = vie && chiffres
+  ? `${vie.situation} De ${periode}, les appartements s'y sont vendus ${prixMedian} le m² en médiane pondérée des rues, sur ${nombre(ventes)} ventes signées dans ${liste.length} rues, source DVF de la DGFiP.`
+  : reponsePrix;
 
 /* Date de révision de la page, millésime de la base et distance du bureau : les faits que les réponses citent. */
 const dateMaj = quartier.data.dateMaj;
 const urlPage = `${site.url}/quartiers/${id}`;
+/* Le tarif de l'avis de valeur sans vente, lu dans site.ts. */
+const tarifAvis = honoraires.avisDeValeur[0].taux.split(',')[0];
 const bureau = { lon: site.adresse.longitude, lat: site.adresse.latitude };
 const metresDuBureau = zone.centre ? Math.round(distance(bureau, zone.centre) / 10) * 10 : null;
 const distanceBureau = metresDuBureau === null ? '' : metresDuBureau >= 1000 ? `${(metresDuBureau / 1000).toFixed(1).replace('.', ',')} km` : `${nombre(metresDuBureau)} m`;
 const millesimeTexte = dateFr(new Date(millesime));
 
 const faq = [
+  ...(vie?.questions ?? []),
   {
-    question: `Quel est le prix au m² à ${nom} ?`,
-    reponse: reponseCourte,
+    question: `Quel est le prix au m² ${dansLeQuartier} ?`,
+    reponse: reponsePrix,
   },
-  ...(ruePlusChere && rueMoinsChere && ruePlusChere.slug !== rueMoinsChere.slug
+  ...(voiePlusChere && voieMoinsChere && voiePlusChere.slug !== voieMoinsChere.slug
     ? [
         {
-          question: `Quelle est la rue la plus chère de ${nom}, et la moins chère ?`,
-          reponse: `Sur les ventes de ${periode}, la médiane la plus haute est ${euros(ruePlusChere.mediane)} le m², ${ruePlusChere.nom} (${ruePlusChere.ventes} ventes), la plus basse ${euros(rueMoinsChere.mediane)} le m², ${rueMoinsChere.nom} (${rueMoinsChere.ventes} ventes). Une rue n'est publiée qu'à partir de ${ventesMinimum} ventes sur la période.`,
+          question: vie ? `Quelle est la rue la plus chère du quartier ${vie.nom}, et la moins chère ?` : `Quelle est la rue la plus chère de ${nom}, et la moins chère ?`,
+          reponse: vie
+            ? `Sur les ventes de ${periode}, la médiane la plus haute se trouve ${voieEnPhrase(voiePlusChere.nom)} : ${euros(voiePlusChere.mediane)} le m², sur ${voiePlusChere.ventes} ventes${voiePlusChere.ventes < 15 ? ' seulement' : ''}. La plus basse se trouve ${voieEnPhrase(voieMoinsChere.nom)} : ${euros(voieMoinsChere.mediane)} le m², sur ${voieMoinsChere.ventes} ventes. Une rue n'est publiée qu'à partir de ${ventesMinimum} ventes sur la période.`
+            : `Sur les ventes de ${periode}, la médiane la plus haute est ${euros(voiePlusChere.mediane)} le m², ${voiePlusChere.nom} (${voiePlusChere.ventes} ventes), la plus basse ${euros(voieMoinsChere.mediane)} le m², ${voieMoinsChere.nom} (${voieMoinsChere.ventes} ventes). Une rue n'est publiée qu'à partir de ${ventesMinimum} ventes sur la période.`,
         },
       ]
     : []),
-  ...(plusVendue
+  ...(plusVendue && !vie
     ? [
         {
           question: `Combien d'appartements se vendent à ${nom} ?`,
@@ -135,11 +161,14 @@ const faq = [
     : []),
   {
     question: `Pourquoi la médiane de ma rue n'est-elle pas le prix de mon appartement ?`,
-    reponse: liste.length
+    reponse: vie
+      ? `Parce que la base des valeurs foncières ne connaît ni l'étage, ni l'ascenseur, ni la vue, ni l'état du bien et de la copropriété. ${vie.exempleEcart} Seule une visite permet de situer votre appartement dans la fourchette de sa rue : c'est l'objet de l'avis de valeur écrit, remis sous 24 heures. Il est offert si vous vendez dans les trois mois, ${tarifAvis} sinon.`
+      : liste.length
       ? `Parce que la base des valeurs foncières ne connaît ni l'étage, ni l'ascenseur, ni la vue, ni l'état du bien et de la copropriété. ${donneeEstimation} Seule une visite permet de situer un appartement dans cette fourchette : c'est l'objet de l'avis de valeur écrit, remis sous 24 heures.`
       : `Parce que la base des valeurs foncières ne connaît ni l'étage, ni l'ascenseur, ni la vue, ni l'état du bien et de la copropriété. Seule une visite permet de situer un appartement dans sa fourchette : c'est l'objet de l'avis de valeur écrit, remis sous 24 heures.`,
   },
-  {
+  /* Choisir une agence, ses honoraires : la page agence du quartier y répond déjà quand il a un guide. */
+  ...(vie ? [] : [{
     question: `Combien coûte une agence immobilière pour vendre à ${nom} ?`,
     reponse: `Chez Trudaines, ${phraseHonoraires} Les honoraires ne sont dus que si la vente se fait. L'estimation écrite, elle, est sans frais si vous vendez dans les trois mois, sans engagement.`,
   },
@@ -148,10 +177,12 @@ const faq = [
     reponse: `Celle qui vous montre les ventes signées de votre rue avant de parler de prix. Trudaines Immobilier, agence indépendante et premium installée au ${site.adresse.rue}, ${site.adresse.codePostal} Paris, publie le prix de ${liste.length || 'chaque'} rues de ${nom} et remet un avis de valeur écrit après visite. Un seul interlocuteur, Samy Santamarina, de l'estimation à la signature.${
       distanceBureau ? ` Le bureau est à ${distanceBureau} du centre du quartier à vol d'oiseau.` : ''
     }`,
-  },
+  }]),
   {
-    question: `D'où viennent les prix publiés pour ${nom} ?`,
-    reponse: `Du fichier des demandes de valeurs foncières (DVF) de la direction générale des finances publiques, millésime du ${millesimeTexte} : ventes d'appartements signées de ${periode}, hors multilots, sans aucune annonce ni estimation dans le calcul. Une rue n'est publiée qu'à partir de ${ventesMinimum} ventes. Les prix sont recalculés à chaque parution de la base, en avril et en octobre.`,
+    question: `D'où viennent les prix publiés pour ${vie ? `le quartier ${vie.nom}` : nom} ?`,
+    reponse: `Du fichier des demandes de valeurs foncières (DVF) de la direction générale des finances publiques, millésime du ${millesimeTexte} : ventes d'appartements signées de ${periode}, hors multilots, sans aucune annonce ni estimation dans le calcul. Une rue n'est publiée qu'à partir de ${ventesMinimum} ventes. Les prix sont recalculés à chaque parution de la base, en avril et en octobre.${
+      vie ? " Quand une voie a changé de nom, le fichier l'écrit parfois sous deux noms : nous comptons ici la série la plus fournie. D'autres sites publient une moyenne, ou un autre périmètre : leurs chiffres peuvent différer sans être faux." : ''
+    }`,
   },
 ];
 
@@ -159,7 +190,7 @@ const donnees = [
   {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `Prix au mètre carré des rues de ${nom}, ${arrondissement}`,
+    name: `Prix au mètre carré des rues de ${nomAffiche}, ${arrondissement}`,
     numberOfItems: liste.length,
     itemListElement: liste.map((r, i) => ({
       '@type': 'ListItem',
@@ -173,9 +204,11 @@ const donnees = [
     '@context': 'https://schema.org',
     '@type': 'Place',
     '@id': `${urlPage}#lieu`,
-    name: `${nom}, ${arrondissement}`,
+    name: `${nomAffiche}, ${arrondissement}`,
+    ...(vie ? { alternateName: vie.autresNoms } : {}),
     url: urlPage,
     description: reponseCourte,
+    ...(vie && photo ? { image: `${site.url}${photo.src}` } : {}),
     ...(zone.centre
       ? {
           geo: {
@@ -188,7 +221,7 @@ const donnees = [
     containedInPlace: arrondissementParCodePostal[codePostal]
       ? { ...lieuEnDonnees(arrondissementParCodePostal[codePostal]), address: { '@type': 'PostalAddress', postalCode: codePostal, addressLocality: 'Paris', addressCountry: 'FR' } }
       : { '@type': 'AdministrativeArea', name: arrondissement, address: { '@type': 'PostalAddress', postalCode: codePostal, addressLocality: 'Paris', addressCountry: 'FR' } },
-    ...donneesDeRattachement(rattachementsQuartiers[id] ?? {}),
+    ...donneesDeRattachement(vie ? { ...rattachementsQuartiers[id], contient: [...(rattachementsQuartiers[id]?.contient ?? []), ...vie.lieux] } : rattachementsQuartiers[id] ?? {}),
   },
   faqEnDonnees(faq),
   /* La page elle-même, datée de sa dernière révision, à propos du lieu ci-dessus. */
@@ -199,19 +232,50 @@ const donnees = [
     url: urlPage,
     name: quartier.data.titreSeo,
     ...(dateMaj ? { dateModified: dateIso(dateMaj) } : {}),
+    ...(vie && photo ? { primaryImageOfPage: { '@type': 'ImageObject', url: `${site.url}${photo.src}`, width: 900, height: 1125, caption: photo.alt } } : {}),
     about: { '@id': `${urlPage}#lieu` },
     publisher: { '@id': `${site.url}/#agence` },
     isPartOf: { '@type': 'WebSite', name: site.nomLong, url: site.url },
   },
 ];
 
+/* Blocs placés plus haut quand le quartier a un guide : mêmes réglages aux deux endroits. */
+const reperes = { titre: vie ? 'Le quartier en bref' : `${nom} en bref`, chapo: quartier.data.chapo, faits: vie ? faitsQuartier(id, quartier.data.faits).map((f) => ({ ...f, valeur: lierUnites(f.valeur) })) : faitsQuartier(id, quartier.data.faits), photo, variantes: vie?.photo, note: vie?.distances };
+const typologies = pageEstimation ? mesureQuartier(pageEstimation).typologies : typologiesDesRues(liste);
+const ventesParTaille = typologies.reduce((somme, t) => somme + t.ventes, 0);
+const parTaille = {
+  typologies,
+  titre: `Prix d'un appartement selon sa taille ${dansLeQuartier}`,
+  source: `Pour chaque taille, médiane des rues du quartier pondérée par leurs ventes.${vie ? ` Ce n'est donc pas la médiane de toutes les ventes réunies. ${nombre(ventesParTaille)} des ${nombre(ventes)} ventes y figurent : une taille vendue moins de trois fois dans une rue n'est pas comptée, ni un groupe dont la surface et le prix ne concordent pas.` : ''}`,
+  espacees: Boolean(vie),
+};
+const preuves = { mandats: references.mandats, portee: references.portee, arrondissement, evt: evt('quartier', 'reference', id), evtToutes: evt('quartier', 'references', id) };
+const recherche = { identifiant: `recherche-${id}`, liste: identifiantListe, evtSaisie: evt('quartier', 'recherche', id), exemple: vie?.exempleRue ?? exemple };
+const sommaire = vie
+  ? [...vie.rubriques.map((r) => ({ href: `#${r.id}`, libelle: r.sommaire })), { href: '#rues', libelle: 'Prix des rues' }, { href: `#${vie.vendre.id}`, libelle: vie.vendre.sommaire }, { href: '#faq', libelle: 'Questions' }]
+  : [];
+/* Des avis de clients du secteur, choisis un par un ; un identifiant faux arrête la construction. */
+const tousAvis = vie ? await tousLesAvis() : [];
+const avisDuSecteur = (vie?.avis ?? []).map((cle) => {
+  const trouve = tousAvis.find((a) => a.id === cle);
+  if (!trouve) throw new Error(`Quartier ${id} : avis introuvable, ${cle}`);
+  return trouve;
+});
+const agregat = await agrégatAvis();
+const reglagesVie = {
+  consulteLe: vie?.consulteLe ?? '',
+  evtRue: evt('quartier', 'rue', id),
+  evtAcheteur: evt('quartier', 'chercher', id),
+  ancreVendeur: `#estimation-${id}`,
+  evtVendeur: evt('quartier', 'estimer', id),
+};
 ---
 <Layout
   ancreEstimation={`#estimation-${id}`}
   evtEstimation={evt('quartier', 'estimer', id)}
   titre={titreGoogle}
   description={quartier.data.descriptionSeo}
-  filAriane={[{ nom: 'Quartiers', href: '/quartiers' }, { nom }]}
+  filAriane={[{ nom: 'Quartiers', href: '/quartiers' }, { nom: nomAffiche }]}
   donnees={donnees}
   ctaProps={{
     titre: 'Parlons de votre bien',
@@ -225,17 +289,19 @@ const donnees = [
 >
   <section class="section pb-0 pt-4" aria-labelledby="titre-quartier">
     <div class="conteneur">
-      <p class="surtitre">{arrondissement}</p>
-      <h1 id="titre-quartier" class="titre-1 mt-2">{nom}</h1>
+      <p class="surtitre">{vie?.surtitre ?? arrondissement}</p>
+      <h1 id="titre-quartier" class="titre-1 mt-2">{vie?.h1 ?? nom}</h1>
       <p class="mt-2 max-w-2xl text-[color:var(--color-ardoise)]">
-        {liste.length > 0
+        {vie
+          ? `${vie.annonce}, et le prix de ${liste.length} rues d'après les ventes signées.`
+          : liste.length > 0
           ? `${liste.length} rues, d'après les ventes d'appartements signées de ${periode}.`
           : "Les prix au mètre carré du quartier, d'après les ventes d'appartements signées."}
         {dateMaj && <> Page mise à jour le <time datetime={dateIso(dateMaj)}>{dateFr(dateMaj)}</time>.</>}
       </p>
       {/* La réponse en une fois, lisible hors contexte : c'est elle qu'un assistant reprend. */}
-      <p class="chapo mt-6 max-w-3xl" id="reponse-courte">{reponseCourte}</p>
-      <EntreeEstimation cible={`estimation-${id}`} libelle={`Votre appartement à ${nom} : son prix en deux à trois minutes`} />
+      <p class="chapo mt-6 max-w-3xl" id="reponse-courte">{vie ? lierUnites(reponseCourte) : reponseCourte}</p>
+      <EntreeEstimation cible={`estimation-${id}`} libelle={`Votre appartement ${dansLeQuartier} : ${vie ? 'sa fourchette de prix' : 'son prix'} en deux à trois minutes`} />
       {estimationsLiees.length > 0 && (
         <p class="mt-3 text-sm">
           <span class="text-[color:var(--color-ardoise)]">Prix de chaque rue et prix selon la taille : </span>
@@ -260,14 +326,9 @@ const donnees = [
           </div>
         </dl>
 
-        {liste.length > 0 && (
+        {liste.length > 0 && !vie && (
           <div class="sm:col-span-3 sm:row-start-2 sm:mt-2">
-            <RechercheRue
-              identifiant={`recherche-${id}`}
-              liste={identifiantListe}
-              evtSaisie={evt('quartier', 'recherche', id)}
-              exemple={exemple}
-            />
+            <RechercheRue {...recherche} />
           </div>
         )}
 
@@ -280,18 +341,34 @@ const donnees = [
             <div class="border-t border-[color:var(--color-trait)] pt-2">
               <dt class="surtitre">D'une rue à l'autre</dt>
               <dd class="mt-2 text-sm text-[color:var(--color-ardoise)]">
-                De {euros(moinsChere)} à {euros(plusChere)} le m², médiane de chaque rue
+                {vie
+                  ? `De ${euros(moinsChere)} à ${euros(plusChere)} le m², médiane de chaque rue. Au plus haut : ${voieEnPhrase(voiePlusChere!.nom)}, sur ${voiePlusChere!.ventes} ventes.`
+                  : `De ${euros(moinsChere)} à ${euros(plusChere)} le m², médiane de chaque rue`}
               </dd>
             </div>
           )}
         </dl>
       </div>
+      {vie && (
+        <nav class="mt-8 border-t border-[color:var(--color-trait)] pt-4 lg:max-w-4xl" aria-label="Sommaire de la page">
+          <p class="surtitre">Sur cette page</p>
+          <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+            {sommaire.map((s) => <li><a href={s.href} class="lien-souligne inline-block py-1">{s.libelle}</a></li>)}
+          </ul>
+        </nav>
+      )}
     </div>
   </section>
 
-  <section id="rues" class="section pt-8" aria-labelledby="titre-rues">
+  {vie && <ReperesQuartier {...reperes} />}
+  {vie?.rubriques.map((r) => (
+    <VieQuartier rubrique={r} {...reglagesVie} />
+  ))}
+
+  <section id="rues" class={vie ? 'section filet' : 'section pt-8'} aria-labelledby="titre-rues">
     <div class="conteneur">
       <h2 id="titre-rues" class="titre-2">Le prix de chaque rue</h2>
+      {vie && <div class="mt-6"><RechercheRue {...recherche} /></div>}
 
       {liste.length > 0 ? (
         <div class="mt-4 max-w-3xl">
@@ -299,7 +376,8 @@ const donnees = [
             rues={liste}
             identifiant={identifiantListe}
             evtRue={evt('quartier', 'rue', id)}
-            legende={`Prix médian au m² et nombre de ventes de chaque rue de ${nom}, ventes de ${periode}`}
+            legende={`Prix médian au m² et nombre de ventes de chaque rue de ${nomAffiche}, ventes de ${periode}`}
+            autresNoms={vie?.nomsActuels}
             vers={{ href: ancreArrondissement, libelle: `Cherchez dans toutes les rues de ${arrondissement}` }}
           />
         </div>
@@ -316,6 +394,7 @@ const donnees = [
           Source : fichier des demandes de valeurs foncières (DVF) de la direction générale des finances publiques.
           Une rue n'est publiée qu'à partir de {ventesMinimum} ventes sur la période{liste.length > 0 ? `, ${nombre(ventes)} ventes au total ici` : ''}.
         </p>
+        {vie && <p>{lierUnites(vie.noteRues)}</p>}
         <details>
           <summary class="cursor-pointer text-[color:var(--color-encre)] underline decoration-[color:var(--color-or-fonce)] underline-offset-4">
             Comment les rues sont rattachées au quartier
@@ -336,34 +415,32 @@ const donnees = [
     </div>
   </section>
 
-  <section class="section filet" aria-labelledby="le-quartier">
-    <div class={`conteneur grid gap-16 lg:items-start ${photo ? 'lg:grid-cols-[1fr_1fr]' : 'max-w-4xl'}`}>
-      <div>
-        <p class="surtitre marque-filet">Le quartier</p>
-        <h2 id="le-quartier" class="titre-2 mt-6">{nom} en bref</h2>
-        <p class="chapo mt-6">{quartier.data.chapo}</p>
-        <dl class="mt-10 grid gap-6 sm:grid-cols-2">
-          {faitsQuartier(id, quartier.data.faits).map((f) => (
-            <div class="border-t border-[color:var(--color-trait)] pt-4">
-              <dt class="surtitre">{f.titre}</dt>
-              <dd class="mt-2 text-sm text-[color:var(--color-ardoise)]">{f.valeur}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      {photo && (
-        <div class="aspect-[4/5] bg-[color:var(--color-papier)]">
-          <img src={photo.src} alt={photo.alt} width="900" height="1125" loading="lazy" decoding="async" class="h-full w-full object-cover" />
-        </div>
-      )}
-    </div>
-  </section>
+  {!vie && <ReperesQuartier {...reperes} />}
+
+  {vie && <PrixParTaille {...parTaille} />}
 
   <section class="section filet">
     <div class="conteneur-texte prose-trudaines">
       <Content />
     </div>
   </section>
+
+  {vie && (
+    <VieQuartier rubrique={vie.vendre} {...reglagesVie}>
+      <div class="mt-10 grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-start lg:gap-16">
+        <div class="space-y-3 text-[color:var(--color-ardoise)]">
+          {vie.vendre.suite.map((p) => <p>{lierUnites(p)}</p>)}
+        </div>
+        <div class="border-t border-[color:var(--color-encre)] pt-4">
+          <p>{lierUnites(vie.vendre.appel)}</p>
+          <p class="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3">
+            <a href={`#estimation-${id}`} data-evt={evt('quartier', 'estimer', id)} class="bouton">Demander mon avis de valeur</a>
+            <a href="/mandat-exclusif" data-evt={evt('quartier', 'exclusif', id)} class="lien-souligne">Le mandat exclusif</a>
+          </p>
+        </div>
+      </div>
+    </VieQuartier>
+  )}
 
   {biens.length > 0 && (
     <section class="section filet">
@@ -394,13 +471,11 @@ const donnees = [
     </section>
   )}
 
-  <PrixParTaille
-    typologies={pageEstimation ? mesureQuartier(pageEstimation).typologies : typologiesDesRues(liste)}
-    titre={`Prix d'un appartement selon sa taille à ${nom}`}
-    source="Pour chaque taille, médiane des rues du quartier pondérée par leurs ventes."
-  />
+  {!vie && <PrixParTaille {...parTaille} />}
+  {vie && <ReferencesProches {...preuves} />}
+  {vie && <Avis avis={avisDuSecteur} agregat={agregat} titre={vie.titreAvis} />}
 
-  <Faq questions={faq} titre={`Questions sur l'immobilier à ${nom}`} />
+  <Faq questions={faq} titre={vie ? `Questions sur le quartier ${vie.nom}` : `Questions sur l'immobilier à ${nom}`} />
 
   <section class="section filet" aria-label="Estimation">
     <div class="conteneur">
@@ -411,19 +486,13 @@ const donnees = [
         origine={`Quartier ${nom}, ${arrondissement}`}
         evt={evt('quartier', 'estimation', id)}
         evtCreneau={evt('quartier', 'creneau', id)}
-        donnee={donneeEstimation}
+        donnee={vie ? lierUnites(donneeEstimation) : donneeEstimation}
         lienSecteur={pageEstimation ? { href: `/estimation/${pageEstimation.secteur}/${pageEstimation.slug}`, libelle: `Estimation appartement ${pageEstimation.nom}`, evt: evt('quartier', 'estimer', id) } : secteur ? { href: `/estimation/${secteur.slug}`, libelle: `Estimation ${secteur.nom}`, evt: evt('quartier', 'estimer', id) } : undefined}
       />
     </div>
   </section>
 
-  <ReferencesProches
-    mandats={references.mandats}
-    portee={references.portee}
-    arrondissement={arrondissement}
-    evt={evt('quartier', 'reference', id)}
-    evtToutes={evt('quartier', 'references', id)}
-  />
+  {!vie && <ReferencesProches {...preuves} />}
 
   {guide && (
     <LivreBlanc
@@ -436,7 +505,7 @@ const donnees = [
 
   <AlerteExpress
     id="alerte-quartier"
-    titre={`Vous cherchez à ${nom} ?`}
+    titre={vie?.titreAlerte ?? `Vous cherchez à ${nom} ?`}
     texte="Trois champs, et vous recevez chaque nouveau bien dès sa mise en vente."
     origine={`Quartier ${nom}`}
     evt={evt('quartier', 'alerte', id)}

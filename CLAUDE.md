@@ -201,6 +201,12 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   Robots bloqués, par motif, sur le relevé `/api/demandes/releve`. Pare-feu Cloudflare et réglages : `DEPLOIEMENT.md`, « Sécurité ».
 - Le dépôt est public : ne jamais écrire dans un commit, une pull request ou un fichier une faiblesse encore ouverte.
   La dire à Samy dans la conversation.
+- Vie d'un quartier (histoire, rues, écoles, métro, logements, travaux, vendre ici) : `src/data/guides-quartiers.ts`, facultatif,
+  Trudaine-Maubeuge en premier (30 décembre 2026). Rendu par `VieQuartier` et `ReperesQuartier` sur /quartiers/<id>, repris dans
+  /llms-full.txt ; un quartier sans guide garde sa page telle quelle. Chaque fait porte sa source et sa date, chaque prix se calcule
+  depuis rues.json, une ligne datée porte `retirerApres` et disparaît de la construction suivante. Titre Google : champ `titreSeo` de
+  la fiche `src/content/quartiers/<id>.md`, 65 signes au plus. La médiane par taille d'un quartier est une médiane de médianes de
+  rue : ne jamais l'écrire comme la médiane des ventes.
 - Regard de l'agence sur une rue : `src/data/regards-rues.ts`, affiché sur /prix-immobilier/<slug> sous « Ce que ces
   chiffres disent », sans aucun chiffre (les prix de la page viennent de rues.json).
 - Avis de valeur : écrit, remis sous 24 heures après la visite (choix de Samy du 26 novembre 2026, jamais « 48 h ») ; offert si le propriétaire vend

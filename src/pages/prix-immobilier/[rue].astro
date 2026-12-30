@@ -16,6 +16,7 @@ import { site, honoraires } from '../../data/site';
 import { secteurs } from '../../data/secteurs';
 import { ambianceDeVoie } from '../../data/ambiance';
 import { regardsRues, dateRegards } from '../../data/regards-rues';
+import { guidesQuartiers } from '../../data/guides-quartiers';
 import { estimationsQuartiers } from '../../data/estimations-quartiers';
 import { estimationsDeRue } from '../../lib/estimation-quartier';
 import SuiviRue from '../../components/SuiviRue.astro';
@@ -143,6 +144,9 @@ const chapo = `${euros(rue.mediane)} le mètre carré, prix médian des appartem
 const surtitre = quartier ? `${rue.arrondissement} · ${quartier.data.nom}` : rue.arrondissement;
 /* Texte de l'agence propre à la rue, s'il existe : rien n'est affiché sinon. */
 const regard = regardsRues[rue.slug] ?? [];
+/* La page de quartier raconte la vie autour de cette rue : lien posé seulement sur les rues que le guide nomme. */
+const guideDuQuartier = slugQuartier ? guidesQuartiers[slugQuartier] : undefined;
+const guideQuartier = guideDuQuartier?.ruesLiees.includes(rue.slug) ? guideDuQuartier : undefined;
 ---
 <Layout
   ancreEstimation={`#estimation-${rue.slug}`}
@@ -276,10 +280,11 @@ const regard = regardsRues[rue.slug] ?? [];
       )}
       <p class="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm">
         {quartier ? (
-          <a href={`/quartiers/${quartier.id}`} data-evt={evt('rue', 'quartier', contexte)} class="lien-souligne">Toutes les rues du quartier {quartier.data.nom}</a>
+          <a href={`/quartiers/${quartier.id}${guideDuQuartier ? '#rues' : ''}`} data-evt={evt('rue', 'quartier', contexte)} class="lien-souligne">Toutes les rues du quartier {quartier.data.nom}</a>
         ) : (
           <a href={ancreArrondissement} data-evt={evt('rue', 'quartier', contexte)} class="lien-souligne">Toutes les rues de {rue.arrondissement}</a>
         )}
+        {guideQuartier && <a href={guideQuartier.lienEntrant.href} data-evt={evt('rue', 'vie', contexte)} class="lien-souligne">{guideQuartier.lienEntrant.libelle}</a>}
         <a href="/prix-immobilier" class="lien-souligne">Toutes les voies mesurées</a>
       </p>
     </div>

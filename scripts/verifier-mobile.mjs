@@ -67,6 +67,7 @@ const pagesParDefaut = [
   '/references',
   '/quartiers',
   '/quartiers/martyrs-lorette',
+  '/quartiers/trudaine-maubeuge',
   '/prix-immobilier',
   '/prix-immobilier/rue-des-martyrs-09',
   '/contact',

@@ -1,0 +1,45 @@
+---
+/**
+ * « En bref » d'un quartier : le chapô, les faits de son fichier et sa photographie.
+ * `note` précise la méthode d'un quartier qui a un guide, sous les faits.
+ */
+interface Props {
+  titre: string;
+  chapo: string;
+  faits: { titre: string; valeur: string }[];
+  photo?: { src: string; alt: string };
+  variantes?: { avif: string; webp: string; tailles: string };
+  note?: string;
+}
+const { titre, chapo, faits, photo, variantes, note } = Astro.props;
+---
+<section class="section filet" aria-labelledby="le-quartier">
+    <div class={`conteneur grid gap-16 lg:items-start ${photo ? 'lg:grid-cols-[1fr_1fr]' : 'max-w-4xl'}`}>
+      <div>
+        <p class="surtitre marque-filet">Le quartier</p>
+        <h2 id="le-quartier" class="titre-2 mt-6">{titre}</h2>
+        <p class="chapo mt-6">{chapo}</p>
+        <dl class="mt-10 grid gap-6 sm:grid-cols-2">
+          {faits.map((f) => (
+            <div class="border-t border-[color:var(--color-trait)] pt-4">
+              <dt class="surtitre">{f.titre}</dt>
+              <dd class="mt-2 text-sm text-[color:var(--color-ardoise)]">{f.valeur}</dd>
+            </div>
+          ))}
+        </dl>
+        {note && <p class="mt-6 text-sm text-[color:var(--color-ardoise)]">{note}</p>}
+      </div>
+      {photo && (
+        <div class="aspect-[4/5] bg-[color:var(--color-papier)]">
+          {variantes ? (
+            <picture>
+              <source type="image/avif" srcset={variantes.avif} sizes={variantes.tailles} />
+              <img src={photo.src} srcset={variantes.webp} sizes={variantes.tailles} alt={photo.alt} width="900" height="1125" loading="lazy" decoding="async" class="h-full w-full object-cover" />
+            </picture>
+          ) : (
+            <img src={photo.src} alt={photo.alt} width="900" height="1125" loading="lazy" decoding="async" class="h-full w-full object-cover" />
+          )}
+        </div>
+      )}
+    </div>
+  </section>

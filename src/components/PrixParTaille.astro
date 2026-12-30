@@ -12,9 +12,12 @@ interface Props {
   /** Ce que mesure le tableau, dit en une phrase sous le titre. */
   source: string;
   identifiant?: string;
+  /** Colonnes de chiffres écartées et jamais coupées sur téléphone. */
+  espacees?: boolean;
 }
 
-const { typologies, titre, source, identifiant = 'prix-par-taille' } = Astro.props;
+const { typologies, titre, source, identifiant = 'prix-par-taille', espacees = false } = Astro.props;
+const chiffre = `py-3 ${espacees ? 'whitespace-nowrap pl-2 sm:pl-3 ' : ''}text-right`;
 ---
 {typologies.length > 1 && (
   <section class="section filet" aria-labelledby={identifiant}>
@@ -35,9 +38,9 @@ const { typologies, titre, source, identifiant = 'prix-par-taille' } = Astro.pro
           {typologies.map((t) => (
             <tr class="border-b border-[color:var(--color-trait)]">
               <td class="py-3">{libellePieces(t.pieces)}</td>
-              <td class="py-3 text-right">{nombre(t.surface)} m²</td>
-              <td class="py-3 text-right">{prix(t.mediane)}</td>
-              <td class="py-3 text-right">{prix(t.prix)}</td>
+              <td class={chiffre}>{nombre(t.surface)} m²</td>
+              <td class={chiffre}>{prix(t.mediane)}</td>
+              <td class={chiffre}>{prix(t.prix)}</td>
               <td class="hidden py-3 text-right sm:table-cell">{nombre(t.ventes)}</td>
             </tr>
           ))}

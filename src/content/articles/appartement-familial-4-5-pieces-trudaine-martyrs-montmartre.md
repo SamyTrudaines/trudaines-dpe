@@ -84,7 +84,7 @@ Une famille lit un plan avant de lire une surface. Ce qu'elle cherche : des cham
 
 ### Les écoles, les squares, le quotidien
 
-Dans le 9e nord, l'avenue Trudaine et son terre-plein planté, le square d'Anvers et le lycée Jacques-Decour structurent la vie des familles ; la rue des Martyrs fait le reste, à pied. Sur le versant Caulaincourt, ce sont le calme des rues résidentielles, les commerces de la rue Lamarck et de la rue Caulaincourt, la ligne 12. L'annonce le dit avec précision, et l'avis de valeur en tient compte quand les ventes comparables le montrent.
+Dans le 9e nord, l'avenue Trudaine et son terre-plein planté, le square d'Anvers et le lycée Jacques-Decour structurent la vie des familles ; la rue des Martyrs fait le reste, à pied. Les écoles, les crèches et les stations de métro sont détaillées sur notre page [du quartier Trudaine](/quartiers/trudaine-maubeuge). Sur le versant Caulaincourt, ce sont le calme des rues résidentielles, les commerces de la rue Lamarck et de la rue Caulaincourt, la ligne 12. L'annonce le dit avec précision, et l'avis de valeur en tient compte quand les ventes comparables le montrent.
 
 ### Les détails de caractère
 
