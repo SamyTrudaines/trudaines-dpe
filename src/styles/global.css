@@ -107,6 +107,17 @@
 }
 
 @layer base {
+  /*
+   * Échelle des textes (Samy, 29 décembre 2026 : l'accueil comptait dix-neuf tailles). Six marches : les
+   * trois titres, le chapô, le texte (1rem) et la légende. Une taille nouvelle se prend ici, jamais à côté.
+   */
+  :root {
+    --taille-1: clamp(1.92rem, 1.2rem + 2.48vw, 3.2rem);
+    --taille-2: clamp(1.44rem, 1rem + 1.52vw, 2.2rem);
+    --taille-3: clamp(1.12rem, 0.92rem + 0.68vw, 1.48rem);
+    --taille-chapo: clamp(1.04rem, 0.92rem + 0.4vw, 1.24rem);
+    --taille-legende: 0.9375rem;
+  }
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
@@ -175,12 +186,12 @@
     padding-inline: 1.5rem;
   }
 
-  .titre-1 { font-family: var(--font-titre); font-style: italic; font-weight: 400; font-size: clamp(1.92rem, 1.2rem + 2.48vw, 3.2rem); line-height: 1.18; letter-spacing: 0.005em; }
-  .titre-2 { font-family: var(--font-titre); font-style: italic; font-weight: 400; font-size: clamp(1.44rem, 1rem + 1.52vw, 2.2rem); line-height: 1.22; }
-  .titre-3 { font-family: var(--font-titre); font-style: italic; font-weight: 500; font-size: clamp(1.12rem, 0.92rem + 0.68vw, 1.48rem); line-height: 1.25; }
+  .titre-1 { font-family: var(--font-titre); font-style: italic; font-weight: 400; font-size: var(--taille-1); line-height: 1.18; letter-spacing: 0.005em; }
+  .titre-2 { font-family: var(--font-titre); font-style: italic; font-weight: 400; font-size: var(--taille-2); line-height: 1.22; }
+  .titre-3 { font-family: var(--font-titre); font-style: italic; font-weight: 500; font-size: var(--taille-3); line-height: 1.25; }
   .surtitre {
     font-family: var(--font-texte);
-    font-size: 0.9375rem;
+    font-size: var(--taille-legende);
     font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -190,7 +201,7 @@
     font-family: var(--font-titre);
     font-style: italic;
     font-weight: 500;
-    font-size: clamp(1.84rem, 1.28rem + 1.84vw, 2.72rem);
+    font-size: var(--taille-2);
     line-height: 1;
     color: var(--color-or-fonce);
   }
@@ -199,7 +210,7 @@
     font-family: var(--font-titre);
     font-style: normal;
     font-weight: 500;
-    font-size: clamp(1.04rem, 0.92rem + 0.4vw, 1.24rem);
+    font-size: var(--taille-chapo);
     line-height: 1.75;
     color: var(--color-encre);
   }
@@ -850,8 +861,8 @@ html.menu-ouvert { overflow: hidden; }
   display: block;
   font-family: var(--font-titre);
   font-style: italic;
-  font-weight: 600;
-  font-size: clamp(2.2rem, 1.68rem + 1.76vw, 3rem);
+  font-weight: 400;
+  font-size: var(--taille-2);
   line-height: 1;
   font-variant-numeric: lining-nums;
   color: var(--color-encre);
@@ -993,14 +1004,14 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
   margin-top: 1.25rem;
   font-family: var(--font-titre);
   font-style: italic;
-  font-weight: 600;
-  font-size: clamp(1.52rem, 1.04rem + 1.6vw, 2.4rem);
-  line-height: 1.08;
+  font-weight: 400;
+  font-size: var(--taille-2);
+  line-height: 1.22;
   color: var(--color-encre);
 }
 .vitrine-titre a { color: inherit; text-decoration: none; }
-.vitrine-faits { margin-top: 1.25rem; font-size: 0.95rem; color: var(--color-ardoise); }
-.vitrine-prix { margin-top: 0.5rem; font-size: 1.35rem; font-weight: 600; color: var(--color-encre); }
+.vitrine-faits { margin-top: 1.25rem; color: var(--color-ardoise); }
+.vitrine-prix { margin-top: 0.5rem; font-size: var(--taille-chapo); font-weight: 600; color: var(--color-encre); }
 .vitrine-actions {
   margin-top: 2rem;
   display: flex;
@@ -1024,9 +1035,9 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
 .vitrine-fleche:hover { border-color: var(--color-encre); }
 .vitrine-fleche svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
 .vitrine-compteur {
-  min-width: 4.5rem;
+  min-width: 5rem;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: var(--taille-legende);
   letter-spacing: 0.18em;
   font-variant-numeric: tabular-nums;
   color: var(--color-encre);
@@ -1040,36 +1051,91 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
   transform: scaleX(var(--part, 0));
   transition: transform 0.5s ease;
 }
+/*
+ * Vignettes sur une seule ligne, toute la largeur du conteneur (Samy, 29 décembre 2026) : jamais de seconde
+ * rangée, la bande défile vers la droite quand les biens dépassent. Cinq lignes communes à toutes (photo,
+ * commune, quartier, prix, surface) : les prix restent à la même hauteur, même si un nom passe à la ligne.
+ */
 .vitrine-vignettes { display: none; }
 @media (min-width: 1024px) {
   .vitrine-vignettes {
     display: grid;
-    grid-template-columns: repeat(var(--colonnes), minmax(0, 1fr));
-    gap: 1.5rem;
-    margin-top: 2rem;
-    max-width: 62%;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(11.5rem, 1fr);
+    grid-template-rows: repeat(5, auto);
+    column-gap: 1.5rem;
+    margin-top: 1.5rem;
+    /* Deux ou trois biens : des vignettes, pas des panneaux. */
+    max-width: calc(var(--biens) * 17rem);
+    padding-bottom: 0.75rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-trait) transparent;
   }
 }
+.vitrine-vignettes > li,
 .vitrine-vignettes button {
   display: grid;
-  gap: 0.5rem;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.vitrine-vignettes button {
   width: 100%;
   padding: 0.75rem 0 0;
   border: 0;
   border-top: 2px solid transparent;
   background: none;
   text-align: left;
-  opacity: 0.55;
+  line-height: 1.5;
+  font-size: var(--taille-legende);
+  color: var(--color-ardoise);
   cursor: pointer;
-  transition: opacity 0.2s ease, border-color 0.2s ease;
+  transition: border-color 0.2s ease;
 }
-.vitrine-vignettes button:hover,
-.vitrine-vignettes button[aria-current='true'] { opacity: 1; }
+.vitrine-vignettes button:focus-visible { outline-offset: -2px; box-shadow: none; }
 .vitrine-vignettes button[aria-current='true'] { border-top-color: var(--color-or); }
-.vitrine-vignettes img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
-.vitrine-vignette-lieu { font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-ardoise); }
-.vitrine-vignette-prix { font-size: 0.9rem; font-weight: 600; color: var(--color-encre); }
-.vitrine-vignette-surface { margin-top: -0.25rem; font-size: 0.8rem; color: var(--color-ardoise); }
+/* Seule la photo s'efface : le texte garde son contraste, un prix grisé se lit mal. */
+.vitrine-vignettes img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; margin-bottom: 0.75rem; opacity: 0.6; transition: opacity 0.2s ease; }
+.vitrine-vignettes button:hover img,
+.vitrine-vignettes button[aria-current='true'] img { opacity: 1; }
+.vitrine-vignette-lieu { font-weight: 600; color: var(--color-encre); }
+.vitrine-vignette-prix { margin-top: 0.5rem; font-size: 1rem; font-weight: 600; color: var(--color-encre); }
+
+/*
+ * Accueil, « Au-delà des murs » : trois situations sur toute la largeur, à la taille des titres de bloc,
+ * chacune sous son filet. Toute la case se clique.
+ */
+.situations-accueil { display: grid; }
+.situations-accueil a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--color-trait);
+  font-family: var(--font-titre);
+  font-style: italic;
+  font-size: var(--taille-3);
+  line-height: 1.25;
+  text-decoration: none;
+  transition: border-color 0.2s ease;
+}
+.situations-accueil a::after {
+  content: '';
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.25rem;
+  border-top: 1.5px solid var(--color-or-fonce);
+  border-right: 1.5px solid var(--color-or-fonce);
+  transform: rotate(45deg);
+}
+.situations-accueil a:hover { border-top-color: var(--color-encre); }
+@media (min-width: 768px) {
+  .situations-accueil { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 2.5rem; }
+}
 
 /*
  * Pied de page : la marque et ses coordonnées, puis quatre colonnes dans
@@ -1183,7 +1249,7 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
   gap: 0.25rem 0.75rem;
   margin-top: 1.5rem;
   padding-block: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--taille-legende);
   font-weight: 500;
   color: var(--color-encre);
   text-decoration: none;
@@ -1221,7 +1287,7 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
 .choix-groupe-large .choix span { width: 100%; min-height: 3.5rem; font-weight: 500; }
 .choix-groupe-liste { flex-direction: column; }
 .choix-groupe-liste .choix span { width: 100%; justify-content: flex-start; }
-/* Types de bien : six cases illustrées, deux colonnes sur téléphone, trois au-delà. */
+/* Types de bien : six cases illustrées sur trois colonnes ; sur téléphone, deux colonnes de libellés sans dessin. */
 .types-bien { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
 @media (min-width: 640px) { .types-bien { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .type-bien { position: relative; display: block; }
@@ -1243,6 +1309,13 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
 .type-bien:hover > span { border-color: var(--color-encre); }
 .type-bien input:checked + span { color: #ffffff; background-color: var(--color-encre); border-color: var(--color-encre); }
 .type-bien input:focus-visible + span { outline: 2px solid var(--color-or); outline-offset: 2px; }
+/* Sur téléphone, le bouton « Commencer » doit rester près du haut : cases plus basses, libellés en minuscules pour tenir. */
+@media (max-width: 639px) {
+  .types-bien { gap: 0.375rem; }
+  .type-bien > span { min-height: 2.875rem; padding: 0.25rem; }
+  .type-bien .picto-bien { display: none; }
+  .type-bien-nom { font-size: 0.8125rem; letter-spacing: 0; text-transform: none; line-height: 1.25; }
+}
 .picto-bien .picto-accent { stroke: var(--color-or); }
 /* Compteurs − / + de l'étage et de la hauteur de l'immeuble. */
 .compteur-ligne { display: grid; grid-template-columns: 3rem minmax(0, 7rem) 3rem; margin-top: 0.5rem; }
@@ -1286,9 +1359,9 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
   }
 }
 .estimer-adresse .etiquette {
-  font-size: 0.75rem;
+  font-size: var(--taille-legende);
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 .estimer-adresse-ligne { display: grid; gap: 0.75rem; }
@@ -1299,7 +1372,7 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
 .estimer-adresse-ligne .bouton { min-height: 3rem; }
 .estimer-adresse-note {
   margin-top: 0.875rem;
-  font-size: 0.8125rem;
+  font-size: var(--taille-legende);
   line-height: 1.6;
   color: var(--color-ardoise);
 }
@@ -1731,9 +1804,9 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
   color: var(--color-encre);
   padding: 0.5rem 0.875rem 0.4375rem;
   font-family: var(--font-texte);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   line-height: 1;
   text-transform: uppercase;
   border-bottom: 2px solid var(--color-or);
@@ -1747,12 +1820,14 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
 .presse-citation {
   font-family: var(--font-titre);
   font-style: italic;
-  font-size: 1.125rem;
+  font-size: var(--taille-chapo);
   line-height: 1.55;
   color: var(--color-encre);
 }
+/* Accueil : les trois repères tombent sur les mêmes colonnes que les trois situations juste au-dessus. */
 @media (min-width: 768px) {
-  .reperes-deux { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 56rem; }
+  .reperes-alignes { column-gap: 2.5rem; }
+  .reperes-alignes > li { padding-inline: 0; border-left: 0; }
 }
 
 /*
@@ -1763,6 +1838,14 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
 .cartes-alignees > article > a {
   display: grid;
   grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+/* Avis côte à côte : les noms restent à la même hauteur, quelle que soit la longueur des textes et des mentions. */
+.avis-alignes > figure {
+  display: grid;
+  grid-row: span 3;
   grid-template-rows: subgrid;
   row-gap: 0;
 }

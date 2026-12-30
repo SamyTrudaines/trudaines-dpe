@@ -36,7 +36,7 @@ faq:
 
 | Méthode | Ce qu'elle sait faire | Ce qu'elle ne voit pas |
 |---|---|---|
-| Simulateur en ligne | Un ordre de grandeur en une minute, à partir de l'adresse et de la surface | L'état, la lumière, le plan, la copropriété |
+| Simulateur en ligne | Un ordre de grandeur en quelques minutes, à partir de l'adresse et de la surface | L'état, la lumière, le plan, la copropriété |
 | ChatGPT, Claude, Gemini | Retrouver les prix publiés d'une rue et les résumer | Tout ce qui ne figure pas en ligne : votre appartement lui-même |
 | Base DVF | Les ventes réellement signées chez le notaire | La description des biens vendus, et les ventes des derniers mois |
 | Visite d'un agent | Situer votre appartement dans la fourchette de sa rue, et fixer un prix de mise en vente | Rien de décisif, à condition qu'il cite ses comparables |

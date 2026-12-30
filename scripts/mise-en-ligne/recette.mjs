@@ -4,11 +4,11 @@
  * vers la boîte de l'agence, et prouve la chaîne entière jusqu'à Brevo.
  */
 import { valeurs, sonder, parcourir } from './http.mjs';
-import { CIBLE_PAGES, DOMAINE, EMAIL_RECETTE, GUIDE_RECETTE, HOTE_SITE, MARQUEUR_NOUVEAU_SITE, URL_SITE } from './config.mjs';
+import { CIBLE_PAGES, DOMAINE, HOTE_SITE, MARQUEUR_NOUVEAU_SITE, URL_SITE } from './config.mjs';
 
 const redirige = (r, prefixe) => [301, 302, 307, 308].includes(r.statut) && String(r.destination || '').startsWith(prefixe);
 
-export async function recette({ envoiReel = false } = {}) {
+export async function recette() {
   const controles = [];
   const noter = (nom, ok, detail = '') => controles.push({ nom, ok: Boolean(ok), detail });
 
@@ -63,33 +63,16 @@ export async function recette({ envoiReel = false } = {}) {
   });
   noter('Formulaires : un site tiers est refusé', refus.statut === 403, `statut ${refus.statut}`);
 
-  if (envoiReel) {
-    const formulaire = new FormData();
-    for (const [cle, valeur] of Object.entries({
-      email: EMAIL_RECETTE,
-      telephone: '0620465912',
-      guide: GUIDE_RECETTE,
-      titreGuide: 'Recette de mise en ligne',
-      consentement: 'oui',
-      horodatage: String(Date.now() - 30000),
-    })) formulaire.append(cle, valeur);
-    const envoi = await sonder(`${URL_SITE}/api/guide`, {
-      method: 'POST',
-      headers: { Origin: URL_SITE, Accept: 'application/json' },
-      body: formulaire,
-    });
-    let reponse = {};
-    try {
-      reponse = JSON.parse(envoi.corps || '{}');
-    } catch {
-      // réponse non JSON
-    }
-    noter(
-      `Formulaire réel : guide envoyé à ${EMAIL_RECETTE}`,
-      envoi.statut === 200 && reponse.ok === true,
-      `statut ${envoi.statut}${reponse.message ? `, ${reponse.message}` : ''}`
-    );
-  }
+  /*
+   * Depuis le 29 décembre 2026, un envoi exige une preuve d'humain : ce programme n'en est pas un, il doit être
+   * refusé. Le parcours réel se vérifie à la main, avec sa propre adresse, depuis un navigateur.
+   */
+  const robot = await sonder(`${URL_SITE}/api/guide`, {
+    method: 'POST',
+    headers: { Origin: URL_SITE, Accept: 'application/json' },
+    body: piege,
+  });
+  noter('Formulaires : un envoi de robot est refusé', robot.statut === 403, `statut ${robot.statut}`);
 
   const informatifs = new Set(['La redirection de la racine garde le chemin']);
   return { controles, ok: controles.filter((c) => !informatifs.has(c.nom)).every((c) => c.ok) };

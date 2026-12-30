@@ -9,7 +9,10 @@
  * Sans base liée (essai local, tests), tout se passe comme avant : la demande part sans journal.
  * Aucune donnée personnelle ne va dans les journaux de Cloudflare.
  */
-import { borner, telephoneInternational } from './brevo.js';
+import {
+  borner, telephoneInternational, reponse, suspect, ligneControle, envoyerEmail, gabaritNotification, expediteurNotifications,
+} from './brevo.js';
+import { compterPartout, noterBlocage, oublier, placeAVerifier } from './garde.js';
 
 /* ---------------------------------------------------------------- Base */
 
@@ -78,14 +81,32 @@ export function communeDepuis(adresse, secteur = '') {
 }
 
 /**
+ * Un numéro que l'on peut composer, et pas une suite fictive (choix de Samy du 9 décembre 2026 pour la demande
+ * complète, repris pour les contacts à vérifier).
+ */
+export function telephoneAccepte(telephone) {
+  const international = telephoneInternational(telephone);
+  if (!international) return false;
+  const national = international.startsWith('+33') ? `0${international.slice(3)}` : international;
+  return !/^(\d)\1+$/.test(national.replace(/^\+?0?/, '')) && !/^0?(123456789|612345678|712345678)$/.test(national) && !/^0[67]0{8}$/.test(national);
+}
+
+/** Numéro tel que la table le garde. */
+const telephoneNote = (telephone) => telephoneInternational(telephone) || borner(String(telephone || '').replace(/[^\d+]/g, ''), 20);
+
+/**
  * Note une demande et renvoie son identifiant, ou null sans journal. Une demande complète qui suit
  * une demande commencée du même téléphone depuis moins de 24 heures reprend sa ligne : l'heure de
- * réception reste celle du premier signal, qui est celle que le rappel doit battre.
+ * réception reste celle du premier signal, qui est celle que le rappel doit battre. Un nouvel essai (même
+ * téléphone, même prénom, même adresse, pas encore appelé) reprend aussi la sienne. `ligne` : celle que cette
+ * demande complète a déjà réservée (prendreSuite).
+ *
+ * `maj_le` date le dernier envoi du visiteur : le bouton « appelé » n'y touche pas.
  */
-export async function noterDemande(env, { genre, etape, prenom, telephone, email, adresse, commune, horizon, proprietaire, moment }) {
+export async function noterDemande(env, { genre, etape, prenom, telephone, email, adresse, commune, horizon, proprietaire, moment, ligne }) {
   const db = await journal(env);
   if (!db) return null;
-  const tel = telephoneInternational(telephone) || borner(String(telephone || '').replace(/[^\d+]/g, ''), 20);
+  const tel = telephoneNote(telephone);
   const champs = {
     prenom: borner(prenom, 80), email: borner(email, 120), adresse: borner(adresse, 200),
     commune: borner(commune, 60), horizon: borner(horizon, 60), proprietaire: borner(proprietaire, 20), moment: borner(moment, 40),
@@ -94,9 +115,10 @@ export async function noterDemande(env, { genre, etape, prenom, telephone, email
   try {
     if (genre === 'estimation' && etape === 'complete' && tel) {
       const depuis = new Date(Date.now() - UN_JOUR).toISOString();
-      const commencee = await db.prepare(
-        "SELECT id FROM demandes WHERE genre = 'estimation' AND etape = 'commencee' AND telephone = ? AND recue_le >= ? ORDER BY recue_le DESC LIMIT 1"
-      ).bind(tel, depuis).first();
+      const commencee = ligne ? { id: ligne } : await db.prepare(
+        `SELECT id FROM demandes WHERE genre = 'estimation' AND telephone = ? AND recue_le >= ?
+         AND (etape = 'commencee' OR (adresse = ? AND prenom = ? AND appele_le IS NULL)) ORDER BY etape = 'commencee' DESC, recue_le DESC LIMIT 1`
+      ).bind(tel, depuis, champs.adresse, champs.prenom).first();
       if (commencee) {
         await db.prepare(
           `UPDATE demandes SET etape = 'complete', prenom = ?, email = CASE WHEN ? <> '' THEN ? ELSE email END, adresse = ?,
@@ -108,19 +130,32 @@ export async function noterDemande(env, { genre, etape, prenom, telephone, email
     /*
      * Coordonnées renvoyées par le même téléphone dans les 24 heures (page rechargée, second onglet) :
      * même demande, pour ne pas compter deux fois un vendeur ni lui laisser une ligne « à rappeler »
-     * fantôme. Une ligne déjà complète n'est pas ramenée à « commencée ».
+     * fantôme. Une ligne déjà complète n'est pas ramenée à « commencée » ; un second bien a la sienne.
      */
     if (genre === 'estimation' && etape === 'commencee' && tel) {
       const depuis = new Date(Date.now() - UN_JOUR).toISOString();
       const existante = await db.prepare(
-        "SELECT id FROM demandes WHERE genre = 'estimation' AND telephone = ? AND recue_le >= ? ORDER BY recue_le DESC LIMIT 1"
-      ).bind(tel, depuis).first();
+        "SELECT id FROM demandes WHERE genre = 'estimation' AND telephone = ? AND recue_le >= ? AND (etape = 'commencee' OR adresse = ?) ORDER BY recue_le DESC LIMIT 1"
+      ).bind(tel, depuis, champs.adresse).first();
       if (existante) {
         await db.prepare(
           `UPDATE demandes SET prenom = ?, email = CASE WHEN ? <> '' THEN ? ELSE email END, adresse = ?, commune = ?, maj_le = ?
            WHERE id = ? AND etape = 'commencee'`
         ).bind(champs.prenom, champs.email, champs.email, champs.adresse, champs.commune, maintenant, existante.id).run();
         return existante.id;
+      }
+    }
+    /* Rappel redemandé avant l'appel par la même personne, par exemple après un envoi en échec : même ligne. */
+    if (genre === 'rappel' && tel) {
+      const attendu = await db.prepare(
+        "SELECT id FROM demandes WHERE genre = 'rappel' AND telephone = ? AND prenom = ? AND recue_le >= ? AND appele_le IS NULL ORDER BY recue_le DESC LIMIT 1"
+      ).bind(tel, champs.prenom, new Date(Date.now() - UN_JOUR).toISOString()).first();
+      if (attendu) {
+        await db.prepare(
+          `UPDATE demandes SET prenom = ?, moment = ?, email = COALESCE(NULLIF(?, ''), email), adresse = COALESCE(NULLIF(?, ''), adresse),
+           commune = COALESCE(NULLIF(?, ''), commune), maj_le = ? WHERE id = ?`
+        ).bind(champs.prenom, champs.moment, champs.email, champs.adresse, champs.commune, maintenant, attendu.id).run();
+        return attendu.id;
       }
     }
     const id = identifiantDemande();
@@ -155,23 +190,30 @@ async function secret(env) {
   return new Uint8Array(derivee);
 }
 
-const base64url = (octets) => btoa(String.fromCharCode(...octets)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const base64url = (octets) => btoa(String.fromCharCode(...octets)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-/** Signature du lien : 16 signes, 96 bits de HMAC-SHA256 de l'identifiant. */
-export async function signer(env, id) {
+/** HMAC-SHA256 d'un texte, tronqué à `octets`. L'usage préfixe le texte : un lien ne sert jamais ailleurs. */
+export async function signerTexte(env, usage, texte, octets) {
   const s = await secret(env);
   if (!s) return null;
-  const empreinte = await crypto.subtle.sign('HMAC', await cleHmac(s), encodeur.encode(`demande:${id}`));
-  return base64url(new Uint8Array(empreinte).slice(0, 12));
+  const empreinte = await crypto.subtle.sign('HMAC', await cleHmac(s), encodeur.encode(`${usage}:${texte}`));
+  return base64url(new Uint8Array(empreinte).slice(0, octets));
+}
+
+/** Signature du lien : 16 signes, 96 bits de HMAC-SHA256 de l'identifiant. */
+export const signer = (env, id) => signerTexte(env, 'demande', id, 12);
+
+/** Comparaison en temps constant de deux signatures. */
+export function memeSignature(attendue, recue) {
+  if (!attendue || typeof recue !== 'string' || recue.length !== attendue.length) return false;
+  let ecart = 0;
+  for (let i = 0; i < attendue.length; i++) ecart |= attendue.charCodeAt(i) ^ recue.charCodeAt(i);
+  return ecart === 0;
 }
 
 export async function signatureValide(env, id, signature) {
   if (!identifiantValide(id) || typeof signature !== 'string' || signature.length !== 16) return false;
-  const attendue = await signer(env, id);
-  if (!attendue) return false;
-  let ecart = 0;
-  for (let i = 0; i < attendue.length; i++) ecart |= attendue.charCodeAt(i) ^ signature.charCodeAt(i);
-  return ecart === 0;
+  return memeSignature(await signer(env, id), signature);
 }
 
 /** Lien « appelé » d'une demande, ou chaîne vide sans journal ni secret. */
@@ -181,6 +223,121 @@ export async function lienDemande(env, id) {
   if (!signature) return '';
   const site = String(env.SITE_URL || 'https://www.trudaines.com').replace(/\/+$/, '');
   return `${site}/api/demandes/${id}?s=${signature}`;
+}
+
+/* ---------------------------------------------------------------- Contacts à vérifier */
+
+/** Ni l'email ni le SMS à l'agence ne sont partis : le visiteur doit savoir que personne n'est prévenu. */
+export function nonParvenue(request) {
+  console.error('Demande non transmise : ni email ni SMS à l’agence');
+  return reponse(request, { ok: false, message: 'Votre demande n’a pas pu nous parvenir. Appelez-nous au 06 20 46 59 12, nous la prenons de vive voix.' }, 503);
+}
+
+/** Demande non transmise par choix : le visiteur le lit, jamais « Reçu ». */
+export const inviterAAppeler = (request) =>
+  reponse(request, { ok: false, message: 'Votre demande n’est pas partie : notre site n’a pas pu la vérifier. Appelez-nous au 06 20 46 59 12, nous la prenons de vive voix.' }, 429);
+
+/**
+ * Deux cas, et pas un de plus sans l'accord de Samy, partagent les cinq contacts à vérifier du jour :
+ *   champ     visiteur vérifié par Cloudflare, mais champ caché rempli : une extension ou le remplissage automatique
+ *             le font chez de vraies personnes. Tous les autres contrôles d'un envoi non vérifié s'appliquent ;
+ *   suite     contrôle bloqué par le navigateur, réserve des vendeurs pleine, demande complète d'un vendeur dont les
+ *             coordonnées ont été acceptées dans l'heure (functions/_middleware.js). Une seule par coordonnées acceptées.
+ * L'agence seule les reçoit, avec cette mention : aucun email au visiteur, aucune liste.
+ */
+const MENTIONS = {
+  champ: 'À vérifier. Contrôle passé, mais le champ caché du formulaire était rempli : souvent une extension ou le remplissage automatique du navigateur, parfois un robot. Le téléphone tranchera. Aucun email n’est parti vers le visiteur.',
+  suite: 'À vérifier. Contrôle non passé et réserve des vendeurs pleine : cette demande est admise parce que ses coordonnées avaient été acceptées dans l’heure. Le téléphone tranchera. Aucun email n’est parti vers le visiteur.',
+};
+
+/** Tri d'un envoi de vendeur : `refus` à rendre tel quel, sinon de quoi écrire la notification et le SMS. */
+export function trierVendeur(request, donnees, data) {
+  const verifie = data?.humain === true;
+  const champ = verifie && String(donnees.get('controle') || '').trim() !== '';
+  if (champ) donnees.delete('controle');
+  const motif = champ ? 'champ' : data?.aVerifier === true ? 'suite' : '';
+  const humain = verifie && !champ;
+  let refus = null;
+  // Un visiteur vérifié n'est jamais laissé sur un « Reçu » trompeur. « societe » n'est rempli que par nos outils de recette.
+  if (suspect(donnees, humain)) refus = motif || (verifie && !donnees.get('societe')) ? inviterAAppeler(request) : reponse(request, { ok: true, message: 'Reçu' });
+  return {
+    refus,
+    humain,
+    aVerifier: Boolean(motif),
+    suite: motif === 'suite',
+    ligne: null,
+    mention: motif ? ['Contrôle anti-robot', MENTIONS[motif]] : ligneControle(humain),
+    objet: motif ? 'À VÉRIFIER · ' : '',
+    sms: motif ? 'A verifier. ' : humain ? '' : 'Non verifie. ',
+  };
+}
+
+/**
+ * Prend la place d'un contact à vérifier, une fois ses champs validés. Renvoie null s'il est admis (ou s'il n'est pas
+ * concerné), sinon la réponse à rendre. Un numéro que personne ne peut composer n'est pas un contact : le visiteur est
+ * invité à le corriger, et aucune place n'est prise.
+ */
+export async function refuserAuDela(request, env, tri, telephone) {
+  if (!tri.aVerifier) return null;
+  if (!telephoneAccepte(telephone)) {
+    return reponse(request, { ok: false, message: 'Votre numéro de téléphone semble incomplet. Vérifiez-le, ou appelez-nous au 06 20 46 59 12.' }, 400);
+  }
+  // Le même numéro, qu'il soit écrit 06, +33 6, 0033 6 ou +33 (0)6.
+  const place = await placeAVerifier(env, await signerTexte(env, 'a-verifier', telephoneInternational(telephone), 12).catch(() => null));
+  if (place === 'admis' && tri.suite) tri.ligne = await prendreSuite(env, telephone);
+  if (place === 'admis' && (!tri.suite || tri.ligne)) return null;
+  await noterBlocage(env, 'plafond');
+  if (place === 'plein') await alerterReserve(env);
+  return inviterAAppeler(request);
+}
+
+/** Un email à l'agence au plus par tranche de six heures. Il ne reprend rien du formulaire refusé. */
+async function alerterReserve(env) {
+  if ((await compterPartout(env, 'alerte-a-verifier', 21600)) !== 1) return;
+  const partie = await envoyerEmail(env, {
+    sujet: 'Contacts à vérifier : les cinq places du jour sont prises',
+    html: gabaritNotification('Un contact de plus que les cinq du jour a été invité à vous appeler', [
+      ['Pourquoi', 'Le site transmet au plus cinq contacts à vérifier par jour. Ce nombre est atteint.'],
+      ['Ce que lit le visiteur', 'Une invitation à appeler le 06 20 46 59 12.'],
+      ['À faire', 'Répondre aux numéros inconnus. Les places se libèrent chaque nuit. Si cet email revient plusieurs jours de suite, faire vérifier le contrôle anti-robot du site.'],
+      ['Autres visiteurs', 'Aucun changement pour ceux que le contrôle a vérifiés.'],
+    ]),
+    expediteur: expediteurNotifications(env),
+  }).catch(() => null);
+  if (partie) return;
+  // Email refusé par Brevo : l'alerte repart au prochain contact de trop, sans attendre six heures.
+  console.error('Alerte « contacts à vérifier » non partie');
+  await oublier(env, 'alerte-a-verifier', 21600);
+}
+
+/** Coordonnées acceptées dans l'heure, dont la demande complète n'est pas arrivée. */
+const EN_ATTENTE = "SELECT id FROM demandes WHERE genre = 'estimation' AND etape = 'commencee' AND telephone = ? AND maj_le >= ? ORDER BY maj_le DESC LIMIT 1";
+
+async function lireSuite(env, sql, telephone) {
+  try {
+    const tel = telephoneNote(telephone);
+    const db = tel && (await journal(env));
+    return db ? await db.prepare(sql).bind(tel, new Date(Date.now() - UNE_HEURE).toISOString()).first() : null;
+  } catch {
+    return null;
+  }
+}
+
+export const coordonneesRecues = async (env, telephone) => Boolean(await lireSuite(env, EN_ATTENTE, telephone));
+
+/**
+ * Réserve ces coordonnées pour une demande complète, et une seule : une instruction lit et marque, pour que vingt
+ * envois simultanés n'en fassent pas passer vingt.
+ */
+export const prendreSuite = (env, telephone) => lireSuite(env, `UPDATE demandes SET etape = 'complete' WHERE id = (${EN_ATTENTE}) RETURNING id, maj_le`, telephone);
+
+/** Demande complète non transmise : ses coordonnées attendent de nouveau la suite, sans prolonger leur heure. */
+export async function rendreSuite(env, tri) {
+  if (!tri.ligne) return;
+  try {
+    const db = await journal(env);
+    if (db) await db.prepare("UPDATE demandes SET etape = 'commencee', maj_le = ? WHERE id = ?").bind(tri.ligne.maj_le, tri.ligne.id).run();
+  } catch { /* le visiteur lit déjà l'invitation à appeler */ }
 }
 
 /* ---------------------------------------------------------------- SMS */

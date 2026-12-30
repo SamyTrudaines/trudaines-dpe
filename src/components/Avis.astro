@@ -22,9 +22,9 @@ const aDesCitations = avis.some((a) => a.data.texte);
           <p class="surtitre">Nos avis</p>
           <h2 id="avis-clients" class="titre-2 mt-6 max-w-xl">{titre}</h2>
         </div>
-        <p class="text-sm text-[color:var(--color-ardoise)] md:text-right">
-          <span class="block font-[family-name:var(--font-titre)] text-3xl text-[color:var(--color-encre)]">
-            {agregat.noteTexte} <span class="text-lg">/ 5</span>
+        <p class="text-[length:var(--taille-legende)] text-[color:var(--color-ardoise)] md:text-right">
+          <span class="block font-[family-name:var(--font-titre)] text-[length:var(--taille-2)] leading-none text-[color:var(--color-encre)]">
+            {agregat.noteTexte} <span class="text-[length:var(--taille-chapo)]">/ 5</span>
           </span>
           <span class="mt-2 block">
             {agregat.total} avis sur <a href={site.avis.lienGoogle} rel="noopener" target="_blank" class="lien-souligne">notre fiche Google</a>{`, note de ${agregat.noteTexte} sur 5.`}
@@ -32,19 +32,18 @@ const aDesCitations = avis.some((a) => a.data.texte);
         </p>
       </div>
 
-      <div class="mt-16 grid gap-x-12 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
+      <div class="avis-alignes mt-16 grid gap-x-12 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
         {avis.filter((a) => a.data.texte).map((a) => (
-          <figure class="flex flex-col bloc">
-            {a.data.note && (
-              <span aria-hidden="true" class="text-sm tracking-[0.3em] text-[color:var(--color-or-fonce)]">
-                {'★'.repeat(a.data.note)}
-              </span>
-            )}
-            <blockquote class="mt-6 grow font-[family-name:var(--font-titre)] text-[1.0625rem] leading-[1.75]">
+          <figure class="bloc">
+            {/* Toujours présent, même sans note : chaque avis occupe les trois mêmes lignes de la grille. */}
+            <span aria-hidden="true" class="text-[length:var(--taille-legende)] tracking-[0.3em] text-[color:var(--color-or-fonce)]">
+              {'★'.repeat(a.data.note ?? 0)}
+            </span>
+            <blockquote class="mt-6 font-[family-name:var(--font-titre)] text-base leading-[1.75]">
               {a.data.texte}
             </blockquote>
-            <figcaption class="mt-6 text-xs leading-relaxed text-[color:var(--color-ardoise)]">
-              <span class="block font-medium uppercase tracking-[0.12em] text-[color:var(--color-encre)]">
+            <figcaption class="mt-6 text-[length:var(--taille-legende)] leading-relaxed text-[color:var(--color-ardoise)]">
+              <span class="block font-semibold text-[color:var(--color-encre)]">
                 {a.data.auteur}
               </span>
               <span class="mt-1 block">
@@ -61,7 +60,7 @@ const aDesCitations = avis.some((a) => a.data.texte);
         ))}
       </div>
 
-      <div class="mt-16 flex flex-wrap items-center gap-x-10 gap-y-4 text-sm">
+      <div class="mt-16 flex flex-wrap items-center gap-x-10 gap-y-4">
         {lienListe && <a href="/avis" class="lien-souligne">Lire nos {agregat.total} avis</a>}
         <a
           href={site.avis.lienGoogle}

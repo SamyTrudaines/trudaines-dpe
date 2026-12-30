@@ -140,10 +140,10 @@ function internet({ blocageIp = false } = {}) {
       const origine = options.headers?.Origin;
       if (origine && !origine.includes('trudaines')) return new Response('Origine non autorisée.', { status: 403 });
       const f = options.body;
-      if (f.get('societe')) return json({ ok: true, message: 'Reçu' });
-      if (!etat.variables?.BREVO_API_KEY) return json({ ok: false, message: 'L’envoi a échoué.' }, 500);
+      if (!f.get('cf-turnstile-response')) return json({ ok: false, message: 'La vérification anti-robot n’a pas abouti.' }, 403);
       return json({ ok: true, message: 'Guide envoyé' });
     }
+    if (chemin === '/api/winwin/moi') return json({ ok: true, user: null });
     return new Response('introuvable', { status: 404, headers: { 'content-type': 'text/html' } });
   };
 
@@ -329,7 +329,7 @@ const CONFIRMATION = 'METTRE EN LIGNE trudaines.com';
   verifier('www en CNAME vers Pages, plus aucun A', etat.zone.filter((e) => e.rrset_name === 'www').map((e) => e.rrset_type).join() === 'CNAME');
   verifier('Racine redirigée en 301 https vers www', etat.redirections[0]?.url === 'https://www.trudaines.com' && etat.redirections[0].protocol === 'https');
   verifier('IPv6 de l’ancien hébergeur retirée de la racine', !etat.zone.some((e) => e.rrset_name === '@' && e.rrset_type === 'AAAA'));
-  verifier('Formulaire réel envoyé en recette', r.recette?.controles.some((c) => c.nom.startsWith('Formulaire réel') && c.ok));
+  verifier('Envoi de robot refusé en recette', r.recette?.controles.some((c) => c.nom.startsWith('Formulaires : un envoi de robot') && c.ok));
   verifier('Sauvegarde de rétablissement produite', r.sauvegarde?.www?.[0]?.rrset_type === 'A' && r.sauvegarde.racine.some((e) => e.rrset_type === 'AAAA'));
 
   const avant = etat.ecritures.length;

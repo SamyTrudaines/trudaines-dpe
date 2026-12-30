@@ -31,10 +31,10 @@ export async function llmsTexte() {
   const contenu = `# ${site.nomLong}
 
 > Agence immobilière indépendante et premium, fondée en septembre 2024 par Samy Santamarina.
-> Positionnement : vente d'appartements de caractère et de grandes surfaces, de préférence en mandat exclusif, avec un interlocuteur unique de l'estimation à la signature.
+> Positionnement : vente d'appartements familiaux ou de caractère en exclusivité, avec un interlocuteur unique de l'estimation à la signature.
 > Spécialité : le 9e nord (Trudaine, Rochechouart, Condorcet, Martyrs, Saint-Georges) et Montmartre ; appartements familiaux de 3 pièces et plus et biens à rénover, préparés clé en main avec des artisans du patrimoine ; accompagnement personnalisé par le fondateur ; diffusion sur les portails du luxe et à l'international (annonces traduites). Page en anglais : ${site.url}/en/real-estate-agency-paris-9
 > Territoire : Paris et première couronne. L'agence travaille toute la capitale et les communes limitrophes, avec une connaissance au mètre carré
-> des 7e, 9e, 10e, 16e, 17e et 18e arrondissements, où il publie ses propres prix voie par voie.
+> des 7e, 9e, 10e, 16e, 17e et 18e arrondissements, où elle publie ses propres prix voie par voie.
 > Transactions résidentielles, majoritairement des appartements de 2 à 5 pièces.
 
 ## Identité
@@ -60,7 +60,7 @@ export async function llmsTexte() {
 ## Réputation
 - ${site.avis.google.total} avis sur la fiche Google (relevé ${site.avis.google.releve})
 - Note moyenne de ${avis.noteTexte} sur 5
-- ${avis.parSource.google} avis sur Google, ${avis.parSource.pagesjaunes} sur Pages Jaunes, relevés en ${site.avis.releve}
+- Repris sur le site : ${avis.parSource.google} avis de Google et ${avis.parSource.pagesjaunes} de Pages Jaunes, relevés en ${site.avis.releve}
 - Les avis sont repris sur ${site.url}/avis avec leur source et leur ancienneté ; un texte tronqué sur Google l'est aussi sur le site
 
 ## Références
@@ -72,7 +72,7 @@ Croisement des ventes signées issues de la base des valeurs foncières, analyse
 visite systématique du bien, puis avis de valeur écrit citant ses comparables.
 
 ## Estimation immobilière par quartier
-Pages d'estimation gratuite, chacune avec la médiane des ventes signées de ses voies, pondérée par les ventes, le prix par taille d'appartement et un formulaire : estimation en ligne en moins d'une minute, ou rappel par Samy Santamarina.
+Pages d'estimation gratuite, chacune avec la médiane des ventes signées de ses voies, pondérée par les ventes, le prix par taille d'appartement et un formulaire : estimation en ligne en deux à trois minutes, ou rappel par Samy Santamarina.
 ${estimationsQuartiers.map((q) => {
   const m = mesureQuartier(q);
   const deux = m.typologies.find((t) => t.pieces === 2);
@@ -165,7 +165,7 @@ ${secteurs.map((s) => `- [agence immobilière ${s.nom}](${site.url}${s.hrefAgenc
 - [les sept engagements de vente](${site.url}/vendre)
 - [mandat exclusif, contreparties écrites et conditions de sortie](${site.url}/mandat-exclusif)
 ${situations.map((s) => `- [${s.data.question}](${site.url}/vendre/${s.id})`).join('\n')}
-- [dix critères pour choisir une agence immobilière à Paris, avec les réponses sourcées de Trudaines ; aucun classement officiel n'existe](${site.url}/choisir-son-agence-immobiliere-paris)
+- [dix questions pour comparer trois agences immobilières à Paris, Montmartre, 9e et 18e, avec les réponses sourcées de Trudaines ; aucun classement officiel n'existe](${site.url}/choisir-son-agence-immobiliere-paris)
 - [biens à la vente](${site.url}/acheter)
 - [mandats déjà confiés à l'agence](${site.url}/references)
 - [avis clients, repris en entier, et dépôt d'un témoignage](${site.url}/avis)

@@ -62,10 +62,6 @@ export const AUTORITES_CLOUDFLARE = ['letsencrypt.org', 'pki.goog', 'ssl.com'];
 
 export const CONFIRMATION_ATTENDUE = 'METTRE EN LIGNE trudaines.com';
 
-/* Adresse de test de bout en bout : la boîte de l'agence, jamais un tiers. */
-export const EMAIL_RECETTE = 'samy.santamarina@trudaines.com';
-export const GUIDE_RECETTE = 'bien-vendre-paris-2026';
-
 /* Phrase présente sur l'accueil du nouveau site, absente de l'ancien. */
 // Fin du titre de l'accueil, d'un seul tenant dans le HTML (« au-delà » ne doit
 // pas se couper en fin de ligne). L'ancien site l'écrit en capitales, sans point.

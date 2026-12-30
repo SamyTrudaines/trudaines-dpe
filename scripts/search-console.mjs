@@ -212,7 +212,7 @@ const PAGES_CLES = [
   '/agence-immobiliere-paris-9', '/agence-immobiliere-paris-18', '/agence-immobiliere-montmartre',
   '/estimation/paris-17/epinettes',
   '/estimation/paris-9', '/estimation/paris-18', '/estimation/paris-18/montmartre', '/estimation/paris-9/trudaine-maubeuge',
-  '/agence-immobiliere-trudaine',
+  '/agence-immobiliere-trudaine', '/agence-immobiliere-batignolles', '/estimation/paris-10/rocroy', '/choisir-son-agence-immobiliere-paris',
   '/estimation/paris-17', '/estimation/paris-9/martyrs-lorette', '/estimation/paris-9/clichy-trinite',
   '/estimation/paris-9/saint-georges', '/estimation/paris-17/batignolles', '/estimation/paris-17/cardinet', '/estimation/paris-17/legendre-levis',
   '/estimation/paris-18/abbesses', '/estimation/paris-18/lamarck', '/estimation/paris-18/jules-joffrin',

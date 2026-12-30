@@ -68,7 +68,7 @@ Cette liste vaut pour toutes les agences.
 
 Sur les avis, une précision : Trudaines a été créée en septembre 2024, et la majorité d'entre eux date de l'activité de son fondateur avant cette date. L'ancienneté de chacun est indiquée sur [la page des avis](/avis).
 
-Pour aller plus loin, nous avons réuni [dix critères pour choisir son agence à Paris](/choisir-son-agence-immobiliere-paris).
+Pour aller plus loin, nous avons réuni [dix questions pour comparer trois agences à Paris](/choisir-son-agence-immobiliere-paris).
 
 ## Le plus simple : juger sur pièces
 

@@ -48,7 +48,7 @@ const agregatAvis = await agrégatAvis();
 
 const services = [
   { titre: 'Vente et mandat', texte: "Avis de valeur écrit, photographies, diffusion choisie, visites qualifiées, négociation et suivi jusqu'à l'acte.", href: '/vendre' },
-  { titre: 'Estimation', texte: 'Un avis de valeur documenté sous 24 heures après la visite, gratuit et sans engagement.', href: `/estimation/${slug}` },
+  { titre: 'Estimation', texte: 'Un avis de valeur documenté sous 24 heures après la visite, offert si vous vendez dans les trois mois.', href: `/estimation/${slug}` },
   { titre: 'Recherche pour acquéreur', texte: 'Mandat de recherche pour accéder aux biens avant leur diffusion publique.', href: '/chasse' },
 ];
 ---
@@ -114,6 +114,9 @@ const services = [
       </ul>
       <p class="mt-10">
         <a href={`/prix-immobilier#arr-${code}`} class="lien-souligne">Toutes les voies du {numero}</a>
+      </p>
+      <p class="mt-4">
+        Vous hésitez entre plusieurs agences ? <a href={`/choisir-son-agence-immobiliere-paris#${slug}`} class="lien-souligne">Faites votre classement des trois agences du {numero}</a>.
       </p>
       {estimationsQuartiers.some((q) => q.secteur === slug) && (
         <p class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">

@@ -31,7 +31,7 @@ export async function lignesEnBref({ dans, bureau, prix, lienPrix }: OptionsAgen
   return [
     { terme: "L'agence", texte: "Trudaines Immobilier, agence immobilière indépendante et premium, fondée en septembre 2024 par Samy Santamarina, interlocuteur unique de l'estimation à la signature." },
     { terme: 'Le bureau', texte: `${site.adresse.rue}, ${site.adresse.codePostal} Paris, ${bureau}. ${site.horairesTexte}` },
-    { terme: 'Services', texte: `Vente, estimation écrite remise sous 24 heures après visite, recherche pour acquéreurs et gestion locative, ${dans} et dans tout Paris.` },
+    { terme: 'Services', texte: `Vente d'appartements familiaux ou de caractère en exclusivité, ${dans} et dans tout Paris. Avis de valeur écrit présenté sous 24 heures après la découverte du bien.`, lien: { href: '/mandat-exclusif', libelle: 'Le mandat exclusif' } },
     { terme: 'Prix au m²', texte: prix, lien: { href: lienPrix, libelle: 'Le détail par rue' } },
     { terme: 'Honoraires', texte: phraseHonoraires, lien: { href: '/honoraires', libelle: 'Le barème' } },
     ...(avis.total > 0
@@ -49,7 +49,7 @@ export function faqAgence({ dans, bureau }: Pick<OptionsAgence, 'dans' | 'bureau
     },
     {
       question: 'Combien de temps pour obtenir une estimation ?',
-      reponse: "Deux minutes en ligne : vos coordonnées, quelques questions sur le bien, et la fourchette tirée des ventes signées de votre rue s'affiche. Pour l'avis de valeur écrit, une visite d'environ quarante-cinq minutes, puis le document sous 24 heures, avec les ventes comparables de votre rue. Gratuit, sans engagement, et il vous reste même si vous vendez ailleurs.",
+      reponse: insecable(`En ligne, quelques minutes, gratuitement et sans engagement : l'adresse, vos coordonnées, des questions courtes sur le bien, et la fourchette tirée des ventes signées de votre rue s'affiche. Pour l'avis de valeur écrit, une visite d'environ quarante-cinq minutes, puis le document sous 24 heures, avec les ventes comparables de votre rue. Il est offert si vous vendez dans les trois mois, et vous le gardez même si vous vendez ailleurs. Sans vente dans les trois mois : ${honoraires.avisDeValeur[0].taux}.`),
     },
     /*
      * Les deux questions que les vendeurs tapent pour choisir (suggestions Google du 26 novembre 2026 :
@@ -58,7 +58,7 @@ export function faqAgence({ dans, bureau }: Pick<OptionsAgence, 'dans' | 'bureau
      */
     {
       question: `Quelle est la meilleure agence immobilière ${dans} ?`,
-      reponse: `Il n'existe pas de classement officiel des agences ${dans}. La meilleure pour vendre est celle qui démontre par écrit qu'elle connaît les ventes de votre rue : comparez deux ou trois avis de valeur écrits, leurs ventes comparables, le prix de mise en marché proposé et le calendrier. Un prix annoncé trop haut pour obtenir le mandat se paie ensuite en semaines de vente. Trudaines remet son avis de valeur écrit sous 24 heures après la visite, offert si vous vendez dans les trois mois, et publie ses avis clients et ses ventes.`,
+      reponse: `Il n'existe pas de classement officiel des agences ${dans}. La meilleure pour vendre est celle qui démontre par écrit qu'elle connaît les ventes de votre rue : comparez deux ou trois avis de valeur écrits, leurs ventes comparables, le prix de mise en marché proposé et le calendrier. Un prix annoncé trop haut pour obtenir le mandat se paie ensuite en semaines de vente. Trudaines, agence immobilière indépendante et premium, remet son avis de valeur écrit sous 24 heures après la visite, offert si vous vendez dans les trois mois, et publie ses avis clients et ses ventes.`,
     },
     {
       question: `Comment choisir son agence immobilière ${dans} ?`,

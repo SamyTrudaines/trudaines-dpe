@@ -20,7 +20,29 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   titres Libre Baskerville italique, Montserrat). Fond blanc, pas de cartes à ombre ni de boutons arrondis.
   Tout est calé à gauche sur le bord du conteneur, une phrase par ligne dans les chapôs, textes lisibles pour 50 à 70 ans.
   Titres courts et explicites, jamais de phrase-titre énigmatique.
+- Tailles de texte (Samy, 29 décembre 2026 : l'accueil en comptait dix-neuf) : six marches, déclarées dans `:root` de
+  `global.css` (`--taille-1`, `--taille-2`, `--taille-3`, `--taille-chapo`, 1rem pour le texte, `--taille-legende`), et 0.75rem
+  pour les seuls cartouches posés sur une photo. Ne jamais écrire une autre taille sur l'accueil.
+- Accueil (Samy, 29 décembre 2026) : aucun arrondissement affiché d'emblée, un proche qui recommande l'agence croirait qu'elle
+  ne vend pas ailleurs ; les pages par arrondissement restent dans le volet replié de « Notre territoire ». Deux phrases à garder
+  telles quelles : « Vente d'appartements familiaux ou de caractère en exclusivité. » et « Avis de valeur écrit présenté sous
+  24 heures après la découverte du bien. » Jamais « de préférence en mandat exclusif ». L'aperçu d'un lien partagé suit la même
+  règle (`titrePartage`) ; le titre lu par Google garde Paris 9e, 18e et Montmartre.
+- Vignettes de la vitrine : toujours une seule ligne, prix à la même hauteur, défilement vers la droite au-delà de la largeur.
+- Vitesse : rien d'extérieur ne passe avant l'affichage d'une page. Google part une fois la page affichée (`public/js/analytics.js`),
+  le contrôle anti-robot à l'approche d'un formulaire (`public/js/turnstile.js`), et la page suivante est demandée quand la souris
+  s'arrête sur un lien (`public/anticipation.json`, en-tête `Speculation-Rules` de `public/_headers`).
 - Samy surveille sa consommation : travailler sobrement, peu de captures d'écran.
+- Rien d'irréversible sans son accord explicite, après une explication en mots simples (Samy, 29 décembre 2026) : ni version du
+  site, ni contact, ni donnée supprimés. Proposer d'abord la voie qui s'annule d'un clic. Aucun outil de suppression dans le dépôt.
+- Outils web (choix de Samy, 29 décembre 2026) :
+  - Chercher une information, lire ou vérifier une page publique : recherche web et lecture de page intégrées.
+  - Page publique où il faut cliquer, remplir, faire défiler ou voir le rendu : navigateur intégré de l'application Claude
+    (profil séparé de son Chrome).
+  - Site où Samy est déjà connecté (SeLoger, La Boîte Immo, Brevo, Cloudflare, Search Console...) : Claude in Chrome, dans son Chrome.
+  - TinyFish : uniquement pour le scraping, extraire en nombre des données de plusieurs pages (annonces, tableaux). Jamais pour
+    naviguer, chercher ou lire une page. Si aucun navigateur n'est disponible dans la session, le dire à Samy, sans se rabattre
+    sur TinyFish.
 - La barre d'en-tête reste visible à tout niveau de défilement : ne jamais la masquer.
 - Tout parcours clé (estimer, appeler, voir un bien, demander une visite) tient en deux clics au plus.
 - Stabilité d'indexation, déterminante pour Samy : une adresse publiée ne change jamais sans redirection 301 ; pas de
@@ -63,7 +85,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   Demandes ») pour que Gmail les signale, repli sur l'expéditeur habituel si Brevo le refuse (`expediteurNotifications`,
   `functions/_lib/brevo.js`). Chaque demande est notée dans la table `demandes` de la base D1 `WINWIN_DB`
   (`functions/_lib/demandes.js`, créée seule ; sans base, la demande passe sans journal) ; une estimation complète reprend
-  la ligne « commencée » du même téléphone dans les 24 heures, et des coordonnées renvoyées (page rechargée) aussi. SMS (160 signes, sans accents) et emails portent le lien signé
+  la ligne « commencée » du même téléphone dans les 24 heures, et des coordonnées renvoyées (page rechargée) aussi ; un second bien a sa
+  propre ligne. `maj_le` date le dernier envoi du visiteur, jamais le clic « appelé ». SMS (160 signes, sans accents) et emails portent le lien signé
   `/api/demandes/<id>?s=<HMAC>` (secret `DEMANDES_SECRET`, à défaut dérivé de la clé Brevo) : la page montre la demande, le
   numéro à toucher et quatre boutons (Appelé, Rendez-vous pris, Message laissé, Pas vendeur) qui datent le premier contact.
   Rien ne s'écrit en GET (les aperçus de liens visitent les adresses). Relevé par semaine sur `/api/demandes/releve`
@@ -100,6 +123,9 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   par `scripts/photo-ouverture.mjs`, jamais agrandies ; largeurs dans `OUVERTURE` (`src/lib/images.ts`).
 - Fiche d'un bien : galerie en tête (`GalerieBien`), demande de visite dans une carte collante à côté des photos,
   barre mobile « Visiter ». Les photos actuelles portent un filigrane incrusté : à remplacer par les originaux.
+- Notes de travail en bas des fiches (commentaires HTML) : retirées des pages par `scripts/retirer-notes.mjs` après `astro build`, mais
+  le dépôt est public : jamais de nom, d'adresse exacte ni de numéro de DPE (il mène à l'adresse). Bien occupé : dire « vendu loué » dans
+  `mention`, et écarter ou recadrer les photos montrant les effets personnels des locataires.
 - `/llms.txt` (`src/lib/llms.ts`) et `/llms-full.txt` (même texte suivi des pages en entier) se construisent
   depuis les données et les collections : ne rien y recopier à la main.
 - Citation par les moteurs génératifs : procédure dans `GEO.md`, questions suivies dans `GEO-QUESTIONS.md`,
@@ -128,11 +154,18 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Prix par taille (studio, 2, 3, 4 pièces et plus) : `typologies` des arrondissements et des quartiers administratifs
   dans rues.json (`scripts/prix-rues.py`, groupes d'au moins dix ventes), tableau `PrixParTaille` sur les pages
   d'estimation, agence et quartier. Le calcul de fourchette en ligne s'en sert quand la rue manque de ventes.
+- Quartiers administratifs racontés un par un sur /estimation/paris-18 (29 décembre 2026) : champ `recitQuartiers` de
+  `src/data/secteurs.ts` (situation et trois rues repères), prix lus dans rues.json. À étendre aux autres arrondissements
+  seulement si Search Console montre un effet : la rubrique /estimation a reculé pendant la mise à jour de Google du 2 au
+  18 décembre 2026 (21e à 31e à requêtes identiques), pas les pages de rues.
 - Suivi des requêtes visées : bloc « Requêtes visées » (colonnes AB à AF) de l'onglet `synthese` de la feuille
   Search Console, formules sur l'onglet `donnees`.
 
-- Suivi de rue : formulaire d'un champ (`SuiviRue`, `functions/api/suivi-rue.js`) sur /prix-immobilier/<slug>, email
-  seul, case « propriétaire » qui envoie le contact dans la liste vendeurs (sinon téléchargements) ; Samy prévenu par email.
+- Suivi de rue (`SuiviRue`, `functions/api/suivi-rue.js`, sur /prix-immobilier/<slug>) et lettre du pied de page
+  (`functions/api/lettre.js`) : email seul, inscription confirmée par un clic dans l'email reçu (`functions/_lib/inscription.js`,
+  page `functions/api/inscription.js`, table `inscriptions` de `WINWIN_DB`, empreintes seulement). Avant ce clic : aucun contact
+  dans Brevo, aucun email à Samy. Case « propriétaire » : liste vendeurs, sinon téléchargements. Un formulaire d'un seul champ
+  ne doit jamais inscrire sans confirmation (attaque des 28 et 29 décembre 2026 : 42 inconnus inscrits par un robot).
 - Avis Google : `site.avis.google` (nombre et note de la fiche, relevés à la main : 100 avis, 4,99 en décembre 2026) est le seul
   nombre d'avis affiché partout, /avis et guide PDF compris ; note affichée arrondie (5 sur 5), note exacte dans les données
   structurées (choix de Samy des 6 et 7 décembre 2026) ; « nos avis », jamais « les avis ». Carrousel : champ `vedette` des
@@ -143,9 +176,31 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Défenses des formulaires (attaques des nuits du 12 et 13 novembre 2026) : 6 envois par IP et par quart d'heure
   (`functions/_middleware.js`, compteur Cache API), aucun lien ni code dans aucun champ (refus 400 expliqué au visiteur ; seul le champ `linkedin` des candidatures accepte linkedin.com), aucun email à un visiteur s'il contient un lien étranger au site ou un
   alphabet non latin, 10 emails visiteurs par heure au plus (`envoyerEmail`, choix de Samy : le relever seulement si de vrais clients l'atteignent). Une notification agence refusée par Brevo
-  (quota) ne fait plus échouer la demande : SMS et contact partent quand même. Turnstile actif (`PUBLIC_TURNSTILE_SITEKEY`, `TURNSTILE_SECRET`) : un envoi sans jeton
-  ou avec un jeton expiré ou déjà présenté passe, seul un jeton forgé est refusé ; le jeton est renouvelé après un envoi refusé
-  (`renouvelerTurnstile`, `public/js/formulaires.js`).
+  (quota) ne fait plus échouer la demande : SMS et contact partent quand même.
+- Portes fermées par défaut (demande de Samy du 29 décembre 2026, « plus aucune faille ») : tout envoi vers `/api/` exige une
+  preuve d'humain, c'est-à-dire un jeton Turnstile valable et neuf (`functions/_middleware.js`, `functions/_lib/garde.js`).
+  Deux exceptions seulement, listées dans le filtre : les liens signés, et les portes des vendeurs et acquéreurs (`estimation`,
+  `rappel`, `contact`, `visite`, WinWin), où une demande sans preuve arrive à l'agence signalée « contrôle anti-robot non
+  passé », dans deux réserves séparées pour tout le site : vendeurs 5 par heure et 15 par jour, autres 3 et 10. Contacts à
+  vérifier (accord de Samy du 30 décembre 2026) : une réserve de plus, 5 contacts par jour (de Paris) pour tout le site, estimation
+  et rappel réunis ; un contact est un numéro de téléphone que l'on peut composer, compté une fois, quatre envois au plus. Elle sert
+  dans deux cas seulement : visiteur vérifié dont le champ caché s'est rempli (les autres contrôles des envois non vérifiés
+  s'appliquent), et demande complète d'un vendeur au contrôle bloqué, quand la réserve des vendeurs est pleine et que ses coordonnées
+  ont été acceptées dans l'heure (une seule par coordonnées acceptées, rendue si rien n'est parti). L'agence seule les reçoit
+  (« À vérifier », SMS « A verifier. »). Au-delà, le visiteur est invité à appeler et Samy reçoit au plus un email d'alerte par
+  tranche de six heures ; sans base, la réserve reste fermée. Si ni l'email ni le SMS à l'agence ne partent (contact et visite
+  compris), le visiteur est aussi invité à appeler, jamais « enregistrée » ; à l'étape des coordonnées, il le lit dès l'écran
+  suivant. Règle absolue : sans `humain: true`, `envoyerEmail`, `courrier` et
+  `embaser` n'envoient rien à l'extérieur et n'inscrivent dans aucune liste. Aucun champ libre dans un email au visiteur :
+  `saluer()` pour le prénom (deux mots au plus), `referenceValide()`, `nomDeRue()` (notre liste de rues, `functions/_lib/rues.js`),
+  liste fermée des guides (`TITRES` de `guide.js`). Un email non parti ne s'annonce jamais « envoyé ». Toute fonction ajoutée
+  dans `functions/api` doit entrer dans la batterie « La garde du site » de `scripts/test-formulaires.mjs`, qui joue le robot :
+  sinon le test échoue. Ne jamais assouplir une porte sans l'accord de Samy.
+- Sentinelle (`scripts/sentinelle.mjs`, chaque matin) : portes fermées aux robots, contrôle affiché chez un visiteur ; en échec,
+  GitHub prévient Samy.
+  Robots bloqués, par motif, sur le relevé `/api/demandes/releve`. Pare-feu Cloudflare et réglages : `DEPLOIEMENT.md`, « Sécurité ».
+- Le dépôt est public : ne jamais écrire dans un commit, une pull request ou un fichier une faiblesse encore ouverte.
+  La dire à Samy dans la conversation.
 - Regard de l'agence sur une rue : `src/data/regards-rues.ts`, affiché sur /prix-immobilier/<slug> sous « Ce que ces
   chiffres disent », sans aucun chiffre (les prix de la page viennent de rues.json).
 - Avis de valeur : écrit, remis sous 24 heures après la visite (choix de Samy du 26 novembre 2026, jamais « 48 h ») ; offert si le propriétaire vend
@@ -207,6 +262,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   Invitation au nom de la personne : `winwin.trudaines.com/pour/<prénom>` (aperçu WhatsApp par `invitationNommee`, `functions/_middleware.js`),
   image `public/winwin/invitation.jpg`.
   Montants à quatre chiffres sans espace (1500 €), au-delà avec (10 000 €).
+  Sécurité : inscription, recommandation express et lien de connexion passent par la même garde que les formulaires. Deux preuves
+  par compte (table `preuves`) : « humain », et « adresse » quand le titulaire a ouvert un lien reçu dans sa boîte. Sans la seconde,
+  rien ne part vers cette adresse, sauf réponse immédiate à une preuve d'humain ; le premier lien ouvert ferme les sessions d'avant.
+  Session d'un an pour un prescripteur, de trente jours pour l'agence. Liens de connexion comptés par membre.
   Essai local : `npx wrangler pages dev public --d1 WINWIN_DB=winwin-local`.
 
 ## Vérifications avant chaque envoi

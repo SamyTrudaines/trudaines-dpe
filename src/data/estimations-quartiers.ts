@@ -123,6 +123,24 @@ export const estimationsQuartiers: EstimationQuartier[] = [
     ],
   },
   {
+    slug: 'rocroy',
+    nom: 'Rocroy',
+    dans: 'autour de la rue de Rocroy',
+    secteur: 'paris-10',
+    codePostal: '75010',
+    zone: 'lariboisiere-rocroy',
+    quartiersBiens: [],
+    lien: { href: '/quartiers/lariboisiere-rocroy', libelle: 'Le marché de Lariboisière-Rocroy' },
+    titreSeo: 'Estimation appartement Rocroy, Saint-Vincent-de-Paul, Paris 10',
+    chapo:
+      "Autour de la rue de Rocroy et de l'église Saint-Vincent-de-Paul, le prix change vite : plus haut vers la rue du Faubourg-Poissonnière et le 9e, plus bas devant la gare du Nord. Votre estimation part des ventes signées de votre rue, pas d'une moyenne du 10e.",
+    paragraphes: [
+      "Les grands appartements y sont plus fréquents que dans le reste du 10e, rue de Rocroy et rue de Chabrol en particulier. Les familles qui les achètent ont souvent commencé par le 9e. Elles comparent le volume, l'étage, le calme et la distance aux gares : ce sont ces points que nous regardons d'abord chez vous.",
+      "Nous n'avons pas encore de fiche de vente à vous montrer dans le 10e, et nous préférons vous le dire. Notre bureau, 2 rue Livingstone, est à environ 600 mètres de la rue de Rocroy à vol d'oiseau.",
+    ],
+    ruesQuestions: ['rue-rocroy-10', 'rue-de-chabrol-10', 'rue-saint-vincent-de-paul-10'],
+  },
+  {
     slug: 'saint-georges',
     nom: 'Saint-Georges',
     dans: 'dans le quartier Saint-Georges',
@@ -187,13 +205,6 @@ export const estimationsQuartiers: EstimationQuartier[] = [
       "Les biens les plus recherchés y sont les deux et trois pièces lumineux, en étage, dans des immeubles anciens bien tenus. Nous visitons votre appartement, puis nous vous remettons un avis de valeur écrit qui cite les ventes signées autour de chez vous.",
     ],
     titreSeo: 'Estimation appartement Abbesses, Montmartre | Trudaines',
-    questions: [
-      {
-        question: 'Une vue sur Paris change-t-elle vraiment le prix ?',
-        reponse:
-          "Oui, souvent nettement. Une vue dégagée, un dernier étage et une rue calme sont ce que les acheteurs de la Butte paient le plus cher. Nous les comparons à des ventes réelles de biens équivalents, pas à une moyenne, et l'écart est écrit dans votre avis de valeur.",
-      },
-    ],
     ruesQuestions: ['rue-des-abbesses-18', 'rue-lepic-18', 'rue-ravignan-18'],
   },
   {
@@ -296,6 +307,13 @@ export const estimationsQuartiers: EstimationQuartier[] = [
     paragraphes: [
       "Les studios et les deux pièces y font plus de la moitié des ventes ; les grands appartements, plus rares, se négocient sur l'étage, la lumière et le calme côté cour. Le bruit côté boulevard et l'état de la copropriété pèsent aussi sur le prix.",
       "Nous estimons votre appartement à partir des ventes signées dans votre rue et dans les rues voisines, puis nous ajustons après visite : étage, ascenseur, lumière, état, copropriété. Vous recevez un avis de valeur écrit sous 24 heures.",
+    ],
+    questions: [
+      {
+        question: 'Quelle agence immobilière pour vendre un appartement à Pigalle ou SoPi ?',
+        reponse:
+          "Trudaines, agence immobilière indépendante et premium, estime et vend dans le 9e, dont Pigalle côté sud, que l'on appelle aussi SoPi (South Pigalle). Les prix de cette page viennent des ventes signées de ses rues ; la visite ajoute ce qu'elles ne disent pas : l'étage, la lumière, le calme côté cour et l'état de l'immeuble. Un seul interlocuteur, Samy Santamarina, suit la vente jusqu'à la signature.",
+      },
     ],
     ruesQuestions: ['rue-jean-baptiste-pigalle-09', 'rue-victor-masse-09', 'rue-des-martyrs-09'],
   },

@@ -2,14 +2,38 @@
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import BlocCta from '../../components/BlocCta.astro';
+import PrixArrondissements from '../../components/PrixArrondissements.astro';
 import RechercheRue from '../../components/RechercheRue.astro';
-import { nombre } from '../../lib/format';
+import { dateFr, lieuBien, nombre } from '../../lib/format';
 import { rues, arrondissements, periode, ventesMinimum, termesDeRecherche, type Rue } from '../../lib/rues';
 import { ruesDuQuartier, ruesHorsQuartier, quartiersDeLArrondissement } from '../../lib/quartiers';
 import { evt } from '../../lib/entonnoir';
 import { site } from '../../data/site';
+import { secteurs } from '../../data/secteurs';
+import donneesParis from '../../data/prix-arrondissements.json';
 
-const euros = (valeur: number) => `${nombre(valeur)} €`;
+/* Un montant ne se coupe jamais en fin de ligne. */
+const compte = (valeur: number) => nombre(valeur).replace(/ /g, '\u00a0');
+const euros = (valeur: number) => `${compte(valeur)}\u00a0€`;
+
+/*
+ * Tout Paris d'abord (décembre 2026) : « prix m2 paris » et « prix moyen m2 paris par arrondissement » sont bien plus
+ * cherchés que les prix de rues. La médiane et ses deux extrêmes sont lus dans prix-arrondissements.json.
+ */
+const { paris } = donneesParis;
+const classement = Object.entries(donneesParis.arrondissements)
+  .map(([code, a]) => ({ lieu: lieuBien(code).replace('Paris ', ''), mediane: a.mediane }))
+  .sort((a, b) => a.mediane - b.mediane);
+const moinsCher = classement[0];
+const plusCher = classement[classement.length - 1];
+/* Les arrondissements où l'agence se déplace : ceux des pages d'estimation. */
+const deplacements = new Intl.ListFormat('fr-FR', { type: 'conjunction' }).format(
+  secteurs.map((s) => s.arrondissement).sort().map((code) => lieuBien(code).replace('Paris ', '')),
+);
+/* Bornes de la période, tirées des semestres du fichier : « 2024-S1 » commence le 1er janvier, « 2026-S1 » finit le 30 juin. */
+const semestres = Object.keys(paris.semestres).sort();
+const fin = semestres[semestres.length - 1];
+const couverture = `${semestres[0].slice(0, 4)}-${semestres[0].endsWith('S1') ? '01-01' : '07-01'}/${fin.slice(0, 4)}-${fin.endsWith('S1') ? '06-30' : '12-31'}`;
 
 const quartiers = await getCollection('quartiers');
 
@@ -38,38 +62,81 @@ const donnees = [
   {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: 'Prix immobilier rue par rue, Paris 7e, 9e, 10e, 16e, 17e et 18e',
-    description: `Prix au mètre carré de ${rues.length} voies de Paris, calculés sur ${nombre(totalVentes)} ventes d'appartements.`,
+    name: 'Prix au m² à Paris, par arrondissement et rue par rue',
+    description: `Prix au mètre carré des vingt arrondissements de Paris, puis de ${rues.length} voies des ${deplacements}, calculés sur les ventes d'appartements signées de ${periode}.`,
     url: `${site.url}/prix-immobilier`,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Dataset',
+    name: 'Prix au mètre carré des appartements à Paris, par arrondissement',
+    description: `Pour Paris et ses vingt arrondissements : médiane, premier et neuvième déciles du prix au mètre carré, prix de vente médian d'un deux pièces et d'un trois pièces, évolution de la médiane sur un an. ${compte(paris.ventes)} ventes d'appartements signées de ${donneesParis.periode}.`,
+    url: `${site.url}/prix-immobilier#par-arrondissement`,
+    creator: { '@id': `${site.url}/#agence` },
+    isBasedOn: 'https://www.data.gouv.fr/datasets/5c4ae55a634f4117716d5656/',
+    /* Même licence que les pages de rues : calcul tiré de données publiées sous Licence Ouverte 2.0. */
+    license: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+    temporalCoverage: couverture,
+    spatialCoverage: { '@type': 'Place', name: 'Paris', address: { '@type': 'PostalAddress', addressLocality: 'Paris', addressCountry: 'FR' } },
+    variableMeasured: ['Prix médian au m²', 'Premier et neuvième déciles du prix au m²', "Prix médian d'un deux pièces", "Prix médian d'un trois pièces", 'Évolution de la médiane sur un an'],
   },
 ];
 ---
 <Layout
-  titre="Prix immobilier rue par rue à Paris | Trudaines"
-  description={`Le prix au m² de ${rues.length} voies de Paris 7e, 9e, 10e, 16e, 17e et 18e, calculé sur ${nombre(totalVentes)} ventes d'appartements signées devant notaire.`}
-  filAriane={[{ nom: 'Prix par rue' }]}
+  titre="Prix au m² à Paris par arrondissement et par rue | Trudaines"
+  description={`Prix au m² à Paris : ${euros(paris.mediane)} en médiane, de ${euros(moinsCher.mediane)} dans le ${moinsCher.lieu} à ${euros(plusCher.mediane)} dans le ${plusCher.lieu}. Les 20 arrondissements et ${rues.length} rues, ventes signées.`}
+  filAriane={[{ nom: 'Prix au m²' }]}
   donnees={donnees}
   cta={false}
 >
-  <section class="section pb-10 pt-10 md:pb-14">
+  <section class="section pb-6 pt-4 md:pb-10 md:pt-10">
     <div class="conteneur max-w-3xl">
-      <p class="surtitre">Ventes signées, {periode}</p>
-      <h1 class="titre-1 mt-6">Le prix au mètre carré, rue par rue</h1>
-      <p class="chapo mt-8">
-        {rues.length} voies de Paris 7e, 9e, 10e, 16e, 17e et 18e, mesurées sur {nombre(totalVentes)} ventes d'appartements
-        enregistrées devant notaire : des prix signés, et non des prix affichés.
+      <p class="surtitre hidden sm:block">Ventes signées, {periode}</p>
+      <h1 class="titre-1 sm:mt-4">Prix au m² à Paris, par arrondissement et rue par rue</h1>
+      <p class="chapo mt-3 md:mt-6">
+        À Paris, les appartements se sont vendus {euros(paris.mediane)} le m² en médiane de {donneesParis.periode},
+        de {euros(moinsCher.mediane)} dans le {moinsCher.lieu} à {euros(plusCher.mediane)} dans le {plusCher.lieu}.
       </p>
-      <p class="mt-6 text-sm text-[color:var(--color-ardoise)]">
-        Une voie n'apparaît ici qu'à partir de {ventesMinimum} ventes sur la période. En dessous, une médiane
-        ne mesure rien et nous préférons ne rien publier.
-      </p>
-      <div class="mt-10">
+      {/* La recherche reste au premier écran du téléphone, avant le tableau. */}
+      <div class="mt-3 md:mt-6">
         <RechercheRue
           identifiant="recherche-index"
           liste="rues-index"
           evtSaisie={evt('prix_rues', 'recherche')}
           exemple="Rue Lepic"
         />
+        <p class="mt-2 text-sm text-[color:var(--color-ardoise)]">
+          {rues.length} rues mesurées dans les {deplacements} arrondissements, sur {compte(totalVentes)} ventes.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {/* Masqué dès qu'une rue est tapée (style en bas de page) : les résultats de la recherche arrivent alors juste sous le champ. */}
+  <section id="par-arrondissement" class="section filet" aria-labelledby="titre-arrondissements">
+    <div class="conteneur">
+      <h2 id="titre-arrondissements" class="titre-2">Prix au m² par arrondissement</h2>
+      <p class="mt-3 max-w-3xl">
+        {compte(paris.ventes)} ventes d'appartements signées de {donneesParis.periode}, et non des prix affichés.
+        Nous donnons la médiane plutôt qu'un prix moyen : la moitié des ventes se sont faites au-dessus, l'autre au-dessous.
+      </p>
+      <div class="mt-5">
+        <PrixArrondissements />
+      </div>
+      <p class="mt-1 max-w-3xl text-sm text-[color:var(--color-ardoise)]">
+        Source : <a href="https://www.data.gouv.fr/datasets/5c4ae55a634f4117716d5656/" class="lien-souligne" rel="noopener">demandes de valeurs foncières</a>{' '}
+        (DVF) de la DGFiP, parution du {dateFr(new Date(donneesParis.millesime))}. Calculs de Trudaines.
+      </p>
+      <div class="mt-6 max-w-3xl border-t border-[color:var(--color-encre)] pt-3">
+        <p>
+          Un prix d'arrondissement ne connaît ni votre rue, ni votre étage, ni l'état de l'appartement.
+          L'estimation en ligne en tient compte : elle est gratuite et couvre tout Paris.
+        </p>
+        <p class="mt-2">
+          Pour un avis de valeur écrit, nous nous déplaçons dans tout Paris. Les {deplacements} arrondissements ont
+          leur page d'estimation : leur nom, dans le tableau, y mène.
+        </p>
+        <a href="/estimation" class="bouton mt-4" data-evt={evt('prix_arrondissements', 'estimer')}>Estimer mon appartement</a>
       </div>
     </div>
   </section>
@@ -77,15 +144,19 @@ const donnees = [
   <div id="rues-index">
     <div class="conteneur">
       <p class="text-sm text-[color:var(--color-ardoise)]" data-compte aria-live="polite">{rues.length} rues</p>
+      <p class="mt-1 max-w-3xl text-sm text-[color:var(--color-ardoise)]">
+        Une rue n'apparaît ici qu'à partir de {ventesMinimum} ventes sur la période. En dessous, une médiane
+        ne mesure rien et nous préférons ne rien publier.
+      </p>
     </div>
 
     {groupes.map((groupe) => (
       <section class="section filet" aria-labelledby={`arr-${groupe.code}`} data-groupe>
         <div class="conteneur">
           <div class="flex flex-wrap items-baseline justify-between gap-6">
-            <h2 id={`arr-${groupe.code}`} class="titre-2">{groupe.nom}</h2>
+            <h2 id={`arr-${groupe.code}`} class="titre-2">{groupe.nom}, rue par rue</h2>
             <p class="text-sm text-[color:var(--color-ardoise)]">
-              Médiane {euros(groupe.mediane)} le m² · {groupe.nombreDeRues} voies mesurées · {nombre(groupe.ventes)} ventes
+              Médiane {euros(groupe.mediane)} le m² · {groupe.nombreDeRues} voies mesurées · {compte(groupe.ventes)} ventes
             </p>
           </div>
 
@@ -143,8 +214,9 @@ const donnees = [
 
     <div class="conteneur">
       <p data-vide hidden class="mt-10 border-t border-[color:var(--color-trait)] pt-6 text-[color:var(--color-ardoise)]">
-        Aucune rue mesurée ne porte ce nom. Une voie n'est publiée qu'à partir de {ventesMinimum} ventes : la vôtre
-        n'a peut-être pas assez de ventes sur la période pour qu'une médiane ait un sens.
+        Cette rue n'est pas dans notre liste : elle compte moins de {ventesMinimum} ventes sur la période, ou elle se trouve
+        hors des {deplacements} arrondissements. L'estimation en ligne, gratuite, couvre quand même tout Paris.{' '}
+        <a href="/estimation" class="lien-souligne" data-evt={evt('prix_rues', 'estimer')}>Estimer mon appartement</a>.
       </p>
     </div>
   </div>
@@ -159,3 +231,8 @@ const donnees = [
 
   <script is:inline src="/js/filtre-rues.js"></script>
 </Layout>
+
+<style is:global>
+  /* Une rue est tapée : le tableau des arrondissements s'efface, les rues trouvées montent sous le champ. */
+  body:has(#recherche-index:not(:placeholder-shown)) #par-arrondissement { display: none; }
+</style>

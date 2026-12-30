@@ -9,9 +9,10 @@ import ReferencesProches from '../../components/ReferencesProches.astro';
 import LivreBlanc from '../../components/LivreBlanc.astro';
 import { nombre, prix as prixFr, enPhrase } from '../../lib/format';
 import { rues, arrondissements, periode, ventesMinimum, libellePieces, voisines, heterogeneite, typologieCoherente, type Rue } from '../../lib/rues';
-import { quartierDeRue, ruesVoisines, memeVoie, position as positionDeRue } from '../../lib/quartiers';
+import { quartierDeRue, ruesVoisines, memeVoie, distance, position as positionDeRue } from '../../lib/quartiers';
+import { agencesLocales } from '../../data/agences-locales';
 import { evt, referencesProches, guidePertinent, dureeEnMois } from '../../lib/entonnoir';
-import { site } from '../../data/site';
+import { site, honoraires } from '../../data/site';
 import { secteurs } from '../../data/secteurs';
 import { ambianceDeVoie } from '../../data/ambiance';
 import { regardsRues, dateRegards } from '../../data/regards-rues';
@@ -45,11 +46,41 @@ const ancreArrondissement = `/prix-immobilier#arr-${rue.codePostal}`;
 /* Les pages d'estimation des quartiers qui comptent cette rue : le chemin vers la recherche « estimation appartement <quartier> ». */
 const estimationsProches = estimationsDeRue(rue.slug, estimationsQuartiers);
 
+/*
+ * La page agence du lieu, 9e et 18e seulement : Montmartre pour les rues de son quartier, des Abbesses et de
+ * Lamarck ; Trudaine ou Saint-Georges, la plus proche des deux, dans leur rayon ; sinon celle de l'arrondissement.
+ */
+const pointRue = positionDeRue(rue);
+const agenceLieu = agencesLocales
+  .filter((l) => l.codePostal === rue.codePostal)
+  .map((l) => ({ l, metres: pointRue ? distance(pointRue, l.repere) : Infinity }))
+  .filter(({ l, metres }) => l.quartier
+    ? slugQuartier === l.quartier || estimationsProches.some((q) => ['abbesses', 'lamarck'].includes(q.slug))
+    : metres <= (l.rayon ?? 500))
+  .sort((a, b) => a.metres - b.metres)[0]?.l;
+const suiteAgence: Record<string, string> = {
+  montmartre: 'installée au 2 rue Livingstone, au pied de la Butte.',
+  trudaine: 'qui a vendu rue Turgot, en mandat exclusif, un quatre-pièces à rénover.',
+  'saint-georges': 'de la Nouvelle Athènes à la rue des Martyrs.',
+  batignolles: 'qui suit les ventes signées rue par rue.',
+  'paris-9': 'qui suit les ventes signées rue par rue.',
+  'paris-18': 'installée au 2 rue Livingstone, au pied de la Butte.',
+};
+const lienAgence = agenceLieu
+  ? { href: `/agence-immobiliere-${agenceLieu.slug}`, texte: `agence immobilière ${agenceLieu.dans}`, suite: suiteAgence[agenceLieu.slug] }
+  : secteur && ['75009', '75018'].includes(rue.codePostal)
+    ? { href: secteur.hrefAgence, texte: `agence immobilière à ${secteur.nom}`, suite: suiteAgence[secteur.slug] }
+    : undefined;
+
 const archives = await getCollection('biens', (b) => b.data.archive);
 const references = referencesProches(archives, { quartier: quartier?.data.nom, codePostal: rue.codePostal });
 const guide = guidePertinent(await getCollection('guides'), rue.codePostal);
 
 const euros = (valeur: number) => `${nombre(valeur)} €`;
+/* Règle de l'avis de valeur écrit, avec le tarif du barème de site.ts : jamais « gratuit » tout court. */
+const regleAvis = `offert si vous vendez dans les trois mois, ${honoraires.avisDeValeur[0].taux.split(',')[0].replace(' €', '\u00a0€')} sinon`;
+/* La rue de la page, posée d'avance dans l'entrée du haut et dans le formulaire : tous les boutons la gardent. */
+const adresseRue = `${rue.nom}, ${rue.codePostal} Paris`;
 
 /* Lecture du positionnement, construite à partir des chiffres de la rue. */
 const position =
@@ -86,38 +117,10 @@ const phraseDeciles = assezDeVentes
 
 const donneeEstimation = `${phraseDeciles} Cet écart représente ${prixFr(etendue * rue.surface)} pour ${nombre(rue.surface)} m², la surface médiane vendue ici.`;
 
-const questions = [
-  {
-    '@type': 'Question',
-    name: `Quel est le prix au m² ${nomEnPhrase}, ${rue.arrondissement} ?`,
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: `Le prix médian constaté ${nomEnPhrase} est de ${euros(rue.mediane)} le mètre carré, sur ${rue.ventes} ventes d'appartements signées de ${periode}. ${phraseDeciles}`,
-    },
-  },
-  {
-    '@type': 'Question',
-    name: `Quelle agence immobilière vend ${nomEnPhrase} ?`,
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: `Trudaines est une agence immobilière parisienne qui suit ${rue.arrondissement} voie par voie. Samy Santamarina, agent immobilier titulaire de la carte professionnelle ${site.legal.carteT}, visite lui-même chaque bien qu'il prend en mandat et remet un avis de valeur écrit sous 24 heures. L'agence ne détient aucun fonds.`,
-    },
-  },
-  {
-    '@type': 'Question',
-    name: `D'où vient ce prix au m² ${nomEnPhrase} ?`,
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: "Du fichier des demandes de valeurs foncières publié par la direction générale des finances publiques, qui recense les ventes enregistrées devant notaire. Appartements seuls, ventes hors multilots. Aucune estimation, aucune annonce, uniquement des ventes signées.",
-    },
-  },
-];
-
 const vue = ambianceDeVoie(rue.arrondissement, rue.slug);
 const centre = positionDeRue(rue);
 
 const donnees = [
-  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: questions },
   {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
@@ -127,7 +130,7 @@ const donnees = [
     isBasedOn: 'https://www.data.gouv.fr/datasets/5c4ae55a634f4117716d5656/',
     /* Calcul tiré des demandes de valeurs foncières, publiées sous Licence Ouverte 2.0 ; diffusé sous la même licence. */
     license: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
-    temporalCoverage: '2024-01-01/2025-12-31',
+    temporalCoverage: '2024-01-01/2026-06-30',
     spatialCoverage: {
       '@type': 'Place',
       address: { '@type': 'PostalAddress', streetAddress: rue.nom, postalCode: rue.codePostal, addressLocality: 'Paris', addressCountry: 'FR' },
@@ -150,14 +153,14 @@ const regard = regardsRues[rue.slug] ?? [];
     aux recherches du nom de la rue, celles d'un passant plus que d'un propriétaire. Prix médian
     ajouté : un chiffre signé se clique plus qu'une promesse.
   */ `Prix au m² ${rue.nom}, ${rue.arrondissement} : ${euros(Math.round(rue.mediane / 10) * 10)} | Trudaines`}
-  description={`Combien vaut un appartement ${rue.nom.replace(/^(Rue|Avenue|Boulevard|Place|Square|Villa|Passage|Impasse|Cité|Quai|Allée)\b/, (m) => m.toLowerCase())} ? ${euros(rue.mediane)} le m² en médiane sur ${rue.ventes} ventes signées depuis 2024, prix par taille, estimation en une minute.`}
+  description={`Combien vaut un appartement ${rue.nom.replace(/^(Rue|Avenue|Boulevard|Place|Square|Villa|Passage|Impasse|Cité|Quai|Allée)\b/, (m) => m.toLowerCase())} ? ${euros(rue.mediane)} le m² en médiane sur ${rue.ventes} ventes signées depuis 2024, prix par taille, estimation en ligne.`}
   filAriane={quartier
     ? [{ nom: 'Quartiers', href: '/quartiers' }, { nom: quartier.data.nom, href: `/quartiers/${quartier.id}` }, { nom: rue.nom }]
     : [{ nom: 'Prix par rue', href: '/prix-immobilier' }, { nom: rue.nom }]}
   donnees={donnees}
   ctaProps={{
     titre: 'Parlons de votre bien',
-    texte: "Un avis de valeur écrit, le guide des prix ou un rendez-vous. Gratuit et sans engagement.",
+    texte: `L'estimation en ligne et le guide des prix sont gratuits. L'avis de valeur écrit est ${regleAvis}.`,
     hrefEstimer: `#estimation-${rue.slug}`,
     hrefGuide: '#livre-blanc',
     libelleGuide: 'Recevoir le livre blanc',
@@ -180,7 +183,7 @@ const regard = regardsRues[rue.slug] ?? [];
   <section class="section pb-0 pt-6 md:pt-8" aria-label="Les chiffres de la rue">
     <div class="conteneur">
       <p class="chapo max-w-4xl">{chapo}</p>
-      <EntreeEstimation cible={`estimation-${rue.slug}`} adresse={`${rue.nom}, ${rue.codePostal} Paris`} libelle={`Votre appartement ${nomEnPhrase} : son prix en moins d'une minute`} />
+      <EntreeEstimation cible={`estimation-${rue.slug}`} adresse={adresseRue} libelle={`Votre appartement ${nomEnPhrase} : son prix en deux à trois minutes`} />
       <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-[color:var(--color-trait)] py-6 lg:grid-cols-4 lg:gap-x-8">
         <div class="col-span-2 lg:col-span-1">
           <dt class="surtitre">Prix médian au m²</dt>
@@ -219,7 +222,7 @@ const regard = regardsRues[rue.slug] ?? [];
       {/* Le visiteur lit le prix de sa rue puis repart : la proposition d'estimation vient juste après le chiffre. */}
       <div class="mt-8 flex flex-col gap-4 border-l-2 border-[color:var(--color-or)] pl-5 sm:flex-row sm:items-center sm:justify-between">
         <p class="max-w-xl">
-          Votre appartement est {nomEnPhrase} ? La médiane ne dit pas son prix : votre estimation en moins d'une minute, ou un avis de valeur écrit sous 24 h. Gratuit et sans engagement.
+          Votre appartement est {nomEnPhrase} ? La médiane ne dit pas son prix. L'estimation en ligne est gratuite et prend deux à trois minutes. L'avis de valeur écrit, remis sous 24 heures après la visite, est {regleAvis}.
         </p>
         <a href={`#estimation-${rue.slug}`} class="bouton shrink-0" data-evt={evt('rue', 'vers_estimation', contexte)}>Estimer mon appartement</a>
       </div>
@@ -287,8 +290,12 @@ const regard = regardsRues[rue.slug] ?? [];
       <div>
         <p class="text-[color:var(--color-ardoise)]">
           Le prix médian donne un ordre de grandeur. La valeur de votre appartement {nomEnPhrase} se fixe en
-          visite : c'est le métier de Trudaines, agence immobilière à Paris, dans le {rue.arrondissement.replace('Paris ', '')}
-          et dans les autres arrondissements dont nous suivons les ventes.
+          visite : c'est le métier de Trudaines,{' '}
+          {lienAgence ? (
+            <><a href={lienAgence.href} class="lien-souligne" data-evt={evt('rue', 'agence', contexte)}>{lienAgence.texte}</a>, indépendante et premium, {lienAgence.suite}</>
+          ) : (
+            <>agence immobilière indépendante et premium à Paris, dans le {rue.arrondissement.replace('Paris ', '')} et dans les autres arrondissements dont nous suivons les ventes.</>
+          )}
         </p>
 
         <h2 class="titre-2 mt-14">Ce que ces chiffres disent</h2>
@@ -378,6 +385,7 @@ const regard = regardsRues[rue.slug] ?? [];
           secteur={secteur?.slug ?? 'paris-9'}
           quartier={quartier?.data.nom ?? ''}
           origine={`${rue.nom}, ${lieu}`}
+          adresse={adresseRue}
           evt={evt('rue', 'estimation', contexte)}
           evtCreneau={evt('rue', 'creneau', contexte)}
           donnee={donneeEstimation}

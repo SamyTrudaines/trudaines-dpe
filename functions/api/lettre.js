@@ -1,60 +1,42 @@
-import {
-  reponse, suspect, emailValide, envoyerEmail, embaser, liste, gabaritNotification, gabaritClient, borner,
-} from '../_lib/brevo.js';
+import { reponse, suspect, emailValide, envoyerEmail, gabaritClient, borner } from '../_lib/brevo.js';
+import { autoriserEnvoi, envoyerConfirmation } from '../_lib/inscription.js';
 
 /**
  * Lettre de Trudaines, posée dans le pied de page de toutes les pages.
  *
- * Un seul champ, l'email, et une case « propriétaire à Paris ». Le visiteur
- * reçoit au plus une lettre par mois : les ventes signées dans les quartiers
- * de l'agence. La case signale un vendeur de demain : la notification le dit,
- * et le contact entre dans la liste des vendeurs, sinon dans celle des
- * téléchargements. L'inscription est le but même du formulaire, d'où OPT_IN
- * à vrai et la date du jour.
+ * Un seul champ, l'email, et une case « propriétaire à Paris ». Rien n'est enregistré ici : la
+ * personne reçoit un email et confirme (functions/api/inscription.js). C'est là que le contact entre
+ * dans Brevo, liste des vendeurs pour un propriétaire, sinon téléchargements, et que Samy est prévenu.
  */
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const humain = data?.humain === true;
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    if (suspect(donnees, humain)) return reponse(request, { ok: true, message: 'Reçu' });
 
     const valeur = (champ) => borner(String(donnees.get(champ) || '').trim(), 200);
     const email = valeur('email');
     if (!emailValide(email)) {
       return reponse(request, { ok: false, message: 'Merci d’indiquer une adresse email valide.' }, 400);
     }
-    const proprietaire = valeur('proprietaire') === 'oui';
+    const demande = { genre: 'lettre', email, proprietaire: valeur('proprietaire') === 'oui' };
 
-    await envoyerEmail(env, {
-      sujet: `Lettre de Trudaines · inscription${proprietaire ? ' · propriétaire' : ''}`,
-      html: gabaritNotification(proprietaire ? 'Un propriétaire s’inscrit à la lettre' : 'Une inscription à la lettre', [
-        ['Email', email],
-        ['Propriétaire à Paris', proprietaire ? 'Oui' : 'Non précisé'],
-        ['Page d’origine', valeur('origine')],
-      ]),
-      repondreA: email,
-    });
-
-    await embaser(env, {
-      email,
-      attributs: {
-        ORIGINE: 'Lettre de Trudaines',
-        OPT_IN: true,
-        DATE_OPTIN: new Date().toISOString().slice(0, 10),
-      },
-      listes: liste(env, proprietaire ? 'vendeurs' : 'telechargements'),
-    });
-
-    await envoyerEmail(env, {
-      destinataire: email,
-      sujet: 'Votre inscription à la lettre de Trudaines',
-      html: gabaritClient('Bonjour,', [
-        'C’est noté : vous recevrez la lettre de Trudaines, une fois par mois au plus. Les ventes signées dans nos quartiers, et ce qu’elles disent du marché.',
-        'Pour connaître la valeur de votre appartement sans attendre, l’estimation en ligne prend moins d’une minute : https://www.trudaines.com/estimation',
-        'Un lien de désinscription figure dans chaque envoi.',
-      ]),
-    }).catch(() => null);
-
-    return reponse(request, { ok: true, message: 'Inscription enregistrée' });
+    const feu = await autoriserEnvoi(env, demande);
+    if (feu === 'plafond') {
+      return reponse(request, { ok: false, message: 'Trop d’inscriptions en ce moment. Merci de réessayer dans une heure.' }, 429);
+    }
+    if (feu === 'oui') {
+      await envoyerConfirmation(env, demande, (url) => envoyerEmail(env, {
+        destinataire: email,
+        humain,
+        sujet: 'Confirmez votre inscription à la lettre de Trudaines',
+        html: gabaritClient('Un clic pour confirmer', [
+          'Vous recevrez la lettre de Trudaines, une fois par mois au plus : les ventes signées dans nos quartiers, et ce qu’elles disent du marché.',
+          'Vous n’avez rien demandé ? Ne faites rien : votre adresse n’est pas enregistrée et vous ne recevrez plus de message.',
+        ], { texte: 'Confirmer mon inscription', url }),
+      }));
+    }
+    return reponse(request, { ok: true, message: 'Email de confirmation envoyé' });
   } catch (erreur) {
     console.error('api/lettre', erreur);
     return reponse(request, { ok: false, message: 'L’envoi a échoué. Réessayez dans un instant.' }, 500);

@@ -15,6 +15,8 @@
 
 const SERVEUR = { name: 'trudaines', title: 'Trudaines Immobilier', version: '1.0.0' };
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+const TAILLE_MAX = 64 * 1024;
+const APPELS_MAX = 20;
 
 const CONSIGNES = `Connecteur officiel de Trudaines Immobilier, agence immobilière à Paris (7e, 9e, 10e, 16e, 17e, 18e).
 rechercher_biens liste les appartements en vente, voir_bien donne la fiche complète (photos, DPE, étage, honoraires),
@@ -225,11 +227,11 @@ function appeler(nom, a, donnees) {
       const autres = quartiers.filter((x) => x.codePostal === (zone?.codePostal ?? cp)).map((x) => x.nom);
       const texte = [
         `${lieu}, les appartements se sont vendus ${euros(z.mediane)} le m² en médiane, sur ${z.ventes.toLocaleString('fr-FR').replace(/\s/g, ' ')} ventes signées de ${periode}.`,
-        !zone && secteur.d1 ? `Neuf ventes sur dix entre ${euros(secteur.d1)} et ${euros(secteur.d9)} le m².` : null,
+        !zone && secteur.d1 ? `Huit ventes sur dix entre ${euros(secteur.d1)} et ${euros(secteur.d9)} le m².` : null,
         tailles.length ? `Prix par taille : ${tailles.join(', ')}.` : null,
         `Source : ${source}. Détail : ${z.url}`,
         autres.length ? `Quartiers détaillés dans le même arrondissement : ${autres.join(', ')}.` : null,
-        `Estimation gratuite d'un appartement, en ligne ou après visite : ${agence.url}/estimation`,
+        `Estimation gratuite en ligne, ou avis de valeur écrit après visite : ${agence.url}/estimation`,
       ].filter(Boolean).join('\n');
       return { texte, donnees: { ...z, periode, source } };
     }
@@ -354,9 +356,12 @@ export async function onRequest(contexte) {
   }
   if (request.method !== 'POST') return reponse(null, 405, { Allow: 'POST' });
 
+  /* Une question d'assistant tient en quelques lignes : au-delà, l'envoi n'en est pas une. */
   let corps;
   try {
-    corps = await request.json();
+    const texte = Number(request.headers.get('Content-Length')) > TAILLE_MAX ? null : await request.text();
+    if (texte === null || texte.length > TAILLE_MAX) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Request too large' } }, 413);
+    corps = JSON.parse(texte);
   } catch {
     return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400);
   }
@@ -370,6 +375,7 @@ export async function onRequest(contexte) {
   };
 
   if (Array.isArray(corps)) {
+    if (corps.length > APPELS_MAX) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Too many requests in batch' } }, 413);
     const reponses = (await Promise.all(corps.map((m) => repondre(m, lire)))).filter(Boolean);
     return reponses.length ? json(reponses) : reponse(null, 202);
   }

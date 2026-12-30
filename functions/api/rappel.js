@@ -1,8 +1,9 @@
 import {
-  reponse, suspect, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
-  liste, gabaritNotification, gabaritClient, telephoneInternational, borner, expediteurNotifications,
+  reponse, champsManquants, emailValide, envoyerEmail, embaser, optIn, envoyerSmsAgence,
+  liste, gabaritNotification, gabaritClient, telephoneInternational, telephoneLisible, borner, expediteurNotifications,
+  saluer,
 } from '../_lib/brevo.js';
-import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/demandes.js';
+import { noterDemande, lienDemande, texteSms, communeDepuis, trierVendeur, refuserAuDela, nonParvenue } from '../_lib/demandes.js';
 
 /**
  * Demande de rappel par Samy, l'autre voie du formulaire d'estimation.
@@ -15,10 +16,12 @@ import { noterDemande, lienDemande, texteSms, communeDepuis } from '../_lib/dema
  */
 const MOMENTS = ['Dès que possible', 'Le matin', 'À midi', 'En fin de journée', 'Le samedi'];
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
   try {
     const donnees = await request.formData();
-    if (suspect(donnees)) return reponse(request, { ok: true, message: 'Reçu' });
+    const tri = trierVendeur(request, donnees, data);
+    if (tri.refus) return tri.refus;
+    const { humain } = tri;
 
     const valeur = (champ) => borner(String(donnees.get(champ) || '').trim(), 200);
     const telephone = valeur('telephone');
@@ -29,6 +32,8 @@ export async function onRequestPost({ request, env }) {
     ) {
       return reponse(request, { ok: false, message: 'Merci d’indiquer votre prénom et un numéro de téléphone valide.' }, 400);
     }
+    const auDela = await refuserAuDela(request, env, tri, telephone);
+    if (auDela) return auDela;
 
     const prenom = valeur('prenom');
     const moment = MOMENTS.includes(valeur('moment')) ? valeur('moment') : 'Dès que possible';
@@ -41,8 +46,8 @@ export async function onRequestPost({ request, env }) {
     });
     const lien = await lienDemande(env, id);
 
-    await envoyerEmail(env, {
-      sujet: `Rappel demandé · ${prenom} · ${telephone} · ${moment}`,
+    const ecrit = await envoyerEmail(env, {
+      sujet: `${tri.objet}Rappel demandé · ${prenom} · ${telephone} · ${moment}`,
       html: gabaritNotification('Un propriétaire demande à être rappelé', [
         ['Prénom', prenom],
         ['Téléphone', telephone],
@@ -51,12 +56,15 @@ export async function onRequestPost({ request, env }) {
         ['Email', email],
         ['Secteur', valeur('secteur')],
         ['Page d’origine', valeur('origine')],
+        // Venu de « Samy vous rappelle », sous le champ email de l'estimation.
+        ['Parcours', valeur('parcours') === 'estimation' ? 'A commencé une estimation en ligne, puis a préféré être rappelé.' : ''],
+        tri.mention,
       ], lien ? { texte: 'Noter l’appel', url: lien } : undefined),
       repondreA: email || undefined,
       expediteur: expediteurNotifications(env),
-    });
+    }).catch(() => null);
 
-    await envoyerSmsAgence(env, texteSms(`Rappel demandé : ${prenom} ${telephone}, ${moment.toLowerCase()}${adresse ? `, ${adresse}` : ''}`, lien));
+    const sonne = await envoyerSmsAgence(env, texteSms(`${tri.sms}Rappel demandé : ${prenom} ${telephone}, ${moment.toLowerCase()}${adresse ? `, ${adresse}` : ''}`, lien), humain);
 
     await embaser(env, {
       email: email || undefined,
@@ -69,14 +77,19 @@ export async function onRequestPost({ request, env }) {
         ...optIn(donnees),
       },
       listes: liste(env, 'vendeurs'),
-    });
+    }, humain);
+
+    // Ni email ni SMS à l'agence : promettre un rappel serait faux.
+    if (!ecrit && !sonne) return nonParvenue(request);
 
     if (email) {
       await envoyerEmail(env, {
         destinataire: email,
         sujet: 'Votre demande de rappel est bien reçue',
-        html: gabaritClient(`Bonjour ${prenom},`, [
-          `Votre demande est bien arrivée. Je vous rappelle au ${telephone}, ${moment.toLowerCase()}, en jours ouvrés.`,
+        humain,
+        html: gabaritClient(saluer(prenom), [
+          // Le numéro est relu et réécrit : « 06… ou gagnez sur… » n'y passerait pas.
+          `Votre demande est bien arrivée. Je vous rappelle${telephoneLisible(telephone) ? ` au ${telephoneLisible(telephone)}` : ''}, ${moment.toLowerCase()}, en jours ouvrés.`,
           'Si c’est urgent, vous pouvez aussi m’appeler directement au 06 20 46 59 12.',
         ]),
       }).catch(() => null);

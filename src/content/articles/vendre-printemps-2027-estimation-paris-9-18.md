@@ -69,6 +69,6 @@ Depuis la rentrée, les marges de négociation se sont élargies à Paris (voir 
 
 ## Demander votre estimation
 
-Trudaines est une agence immobilière indépendante et premium, installée au 2 rue Livingstone, au pied de la Butte. Un seul interlocuteur, le fondateur, de l'avis de valeur à la signature. [Demandez votre estimation](/estimation) : en ligne en une minute, ou par un avis de valeur écrit sous 24 heures après visite. Il est offert si vous envisagez de vendre avec Trudaines.
+Trudaines est une agence immobilière indépendante et premium, installée au 2 rue Livingstone, au pied de la Butte. Un seul interlocuteur, le fondateur, de l'avis de valeur à la signature. [Demandez votre estimation](/estimation) : en ligne en deux à trois minutes, ou par un avis de valeur écrit sous 24 heures après visite. Il est offert si vous envisagez de vendre avec Trudaines.
 
 *Sources : calendrier scolaire 2026-2027, zone C (Éducation nationale, data.education.gouv.fr) ; ventes d'appartements signées de janvier 2024 à juin 2026, fichier des demandes de valeurs foncières (DVF, DGFiP), traitement Trudaines.*

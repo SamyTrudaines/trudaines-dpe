@@ -13,13 +13,14 @@ const { titre = 'En bref', lignes } = Astro.props;
 <section class="section pt-0" aria-labelledby="en-bref">
   <div class="conteneur">
     <h2 id="en-bref" class="surtitre">{titre}</h2>
-    <dl class="mt-6 grid border-t border-[color:var(--color-encre)] md:grid-cols-2 md:gap-x-16">
+    {/* Deux colonnes sur grand écran seulement : plus étroites, l'adresse email dépassait de la page sur tablette. */}
+    <dl class="mt-6 grid border-t border-[color:var(--color-encre)] xl:grid-cols-2 xl:gap-x-16">
       {lignes.map((l) => (
         <div class="grid gap-1 border-b border-[color:var(--color-trait)] py-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6">
           <dt class="text-sm font-semibold">{l.terme}</dt>
           <dd class="text-[color:var(--color-ardoise)]">
             {l.texte}
-            {l.lien && <>{' '}<a href={l.lien.href} class="lien-souligne whitespace-nowrap">{l.lien.libelle}</a></>}
+            {l.lien && <>{' '}<a href={l.lien.href} class="lien-souligne">{l.lien.libelle}</a></>}
           </dd>
         </div>
       ))}

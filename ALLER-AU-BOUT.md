@@ -54,7 +54,6 @@ a aucune urgence à basculer, et une bascule se fait reposé.
 | Outil de mesure GEO | dans trente jours | Mesurer une visibilité avant que le site soit en ligne ne mesure rien |
 | Bascule DNS | quand la liste de l'étape 3 est traitée | L'ancien site tourne, rien ne presse |
 | Variables Brevo | avant la bascule DNS | Les formulaires ne servent à personne tant que l'adresse n'est pas publique |
-| Back office `/admin` | après la bascule | Le contenu s'édite très bien depuis Claude en attendant |
 | Interkab, LinkedIn OAuth, application de parrainage | plus tard | Aucun n'apporte un mandat de plus ce mois ci |
 
 ---
