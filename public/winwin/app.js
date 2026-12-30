@@ -159,24 +159,29 @@
       battants.map((b) => [b.fond, b.lames]).flat(), bouquet.flat(),
       svg('path', { class: 'f-fer', d: `M32 104H88M32 121H88${Array.from({ length: 8 }, (_, i) => `M${32 + i * 8} 104V121`).join('')}` }));
     const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    poser(calme ? ouverture : 0);
-    if (!calme && ouverture) {
+    let pose = 0;
+    dessin.ouvrir = (cible) => {
+      const origine = pose;
       let depart = 0;
+      pose = cible;
+      if (calme) return poser(cible);
       const tourner = (maintenantMs) => {
         depart = depart || maintenantMs;
         const p = Math.min(1, (maintenantMs - depart) / 1100);
-        poser(ouverture * (1 - (1 - p) ** 3));
-        if (p < 1) requestAnimationFrame(tourner);
+        poser(origine + (cible - origine) * (1 - (1 - p) ** 3));
+        if (p < 1 && pose === cible) requestAnimationFrame(tourner);
       };
       requestAnimationFrame(tourner);
-    }
+    };
+    poser(0);
+    if (ouverture) dessin.ouvrir(ouverture);
     return dessin;
   }
 
   /* L'avancement d'une affaire, traduit en volets, en fleurs et en lumière. */
-  function fenetreReco(reco) {
+  function fenetreReco(reco, lumiere = false) {
     const avance = Math.max(0, rang(reco.statut)) / (ETAPES().length - 1);
-    return fenetre({ ouverture: reco.statut === 'perdu' ? 0 : Math.min(1, 0.3 + avance * 1.6), initiale: majuscule(reco.contact_prenom), fleurs: rang(reco.statut) >= rang('mandat_signe') ? 5 : 0, lumiere: reco.statut === 'prescripteur_paye' });
+    return fenetre({ ouverture: reco.statut === 'perdu' ? 0 : Math.min(1, 0.3 + avance * 1.6), initiale: majuscule(reco.contact_prenom), fleurs: rang(reco.statut) >= rang('mandat_signe') ? 5 : 0, lumiere: lumiere || reco.statut === 'prescripteur_paye' });
   }
 
   /* Les fenêtres habitées, puis des volets clos jusqu'à finir l'étage. Le premier volet clos invite à présenter quelqu'un. */
@@ -186,6 +191,85 @@
     cases.push(h('li', { class: 'libre' }, h('a', { href: vers }, fenetre({}), h('strong', null, nomLibre), h('span', null, libre))));
     while (cases.length < total) cases.push(h('li', { class: 'close', 'aria-hidden': 'true' }, h('div', null, fenetre({}))));
     return h('ul', { class: `facade ${classe}` }, cases);
+  }
+
+  /* ------------------------------------------------------------ Le jeu : trois fenêtres par étage, un immeuble à ouvrir */
+
+  const PAR_ETAGE = 3;
+  const ETAGES = [['Rez-de-chaussée', 'le rez-de-chaussée'], ['Entresol', 'l\'entresol'], ['Étage noble', 'l\'étage noble'], ['Balcon filant', 'le balcon filant'], ['Sous les toits', 'le dernier étage']];
+  const etage = (i) => ETAGES[i % ETAGES.length];
+
+  /* Où en est l'immeuble, en une phrase. Chaque personne présentée compte, même si son projet s'arrête. */
+  function avancee(n) {
+    const reste = PAR_ETAGE - (n % PAR_ETAGE), fini = n > 0 && n % PAR_ETAGE === 0;
+    if (fini && (n / PAR_ETAGE) % ETAGES.length === 0) return 'Tout l\'immeuble est ouvert.';
+    if (fini) return `${majuscules(etage(n / PAR_ETAGE - 1)[1])} est ouvert. Au-dessus, ${etage(n / PAR_ETAGE)[1]}.`;
+    if (!n) return 'Chaque personne présentée ouvre une fenêtre.';
+    return `Encore ${reste === 1 ? 'une fenêtre' : 'deux fenêtres'} pour ouvrir ${etage(Math.floor(n / PAR_ETAGE))[1]}.`;
+  }
+
+  /* L'immeuble se lit de haut en bas : l'étage en cours sous le toit, les étages ouverts dessous. */
+  function immeuble(recos, { seulementDernier = false } = {}) {
+    const ordre = [...recos].sort((a, b) => new Date(a.cree_le) - new Date(b.cree_le));
+    const n = ordre.length;
+    const haut = seulementDernier ? Math.max(0, Math.ceil(n / PAR_ETAGE) - 1) : Math.floor(n / PAR_ETAGE);
+    const etages = [];
+    for (let i = haut; i >= (seulementDernier ? haut : 0); i -= 1) {
+      const gens = ordre.slice(i * PAR_ETAGE, (i + 1) * PAR_ETAGE), ouvert = gens.length === PAR_ETAGE;
+      const cases = Array.from({ length: PAR_ETAGE }, (_, j) => {
+        const reco = gens[j];
+        if (reco) return h('li', null, h('a', { href: `#/reco/${reco.id}` }, fenetreReco(reco, ouvert), h('strong', null, reco.contact_prenom), h('span', null, reco.statut === 'perdu' ? 'Merci quand même' : libelleStatut(reco.statut))));
+        if (j === gens.length) return h('li', { class: 'libre' }, h('a', { href: '#/recommander' }, fenetre({}), h('strong', null, 'Qui ?'), h('span', null, 'Présenter')));
+        return h('li', { 'aria-hidden': 'true' }, h('div', null, fenetre({})));
+      });
+      etages.push(h('section', { class: `etage${ouvert ? ' ouvert' : ''}` },
+        h('p', { class: 'etage-nom' }, h('span', null, etage(i)[0]), h('span', null, `${gens.length} sur ${PAR_ETAGE}`)), h('ul', { class: 'facade' }, cases)));
+    }
+    return h('div', { class: 'immeuble' }, etages);
+  }
+
+  /* Un montant qui se compte sous les yeux, en une seconde. Le chiffre exact est écrit d'emblée pour les lecteurs d'écran. */
+  function compteur(montant) {
+    const vu = h('span', { 'aria-hidden': 'true' }, euros(montant));
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let depart = 0;
+      const compter = (t) => {
+        depart = depart || t;
+        const p = Math.min(1, (t - depart) / 1000);
+        vu.textContent = euros(Math.round(montant * (1 - (1 - p) ** 3)));
+        if (p < 1) requestAnimationFrame(compter);
+      };
+      requestAnimationFrame(compter);
+    }
+    return h('p', { class: 'montant' }, h('span', { class: 'lu' }, euros(montant)), vu);
+  }
+
+  /* Six volets clos. Derrière chacun, un moment de la vie où l'on déménage, et peut-être un prénom qui vient. */
+  const MOMENTS = [
+    ['Une naissance', 'Il va manquer une chambre.'],
+    ['Des enfants qui partent', 'L\'appartement est devenu grand.'],
+    ['Une retraite', 'Paris, ou la mer ?'],
+    ['Une séparation', 'Il faudra deux adresses.'],
+    ['Une succession', 'La famille a un appartement à vendre.'],
+    ['Une mutation', 'Le camion passe dans deux mois.'],
+  ];
+  function jeuDesVolets() {
+    const dessous = h('div', { class: 'derriere', 'aria-live': 'polite' }, h('p', { class: 'doux' }, 'Ouvrez une fenêtre.'));
+    const cases = MOMENTS.map(([titre, phrase], i) => {
+      const dessin = fenetre({ ouverture: i ? 0 : 0.22 }), nom = h('strong', null, '\u00a0');
+      const bouton = h('button', { type: 'button', 'aria-label': `Ouvrir la fenêtre ${i + 1}`, onclick: () => {
+        cases.forEach((c) => c.bouton.classList.remove('choisie'));
+        bouton.classList.add('choisie');
+        bouton.setAttribute('aria-label', titre);
+        dessin.classList.add('lumiere');
+        dessin.ouvrir(1);
+        nom.textContent = titre;
+        dessous.replaceChildren(h('h3', null, phrase), h('p', null, 'Quelqu\'un vous vient à l\'esprit ?'),
+          h('button', { type: 'button', class: 'btn plein', onclick: () => { nouveauFlux({ commentaire: titre }); aller('/recommander'); } }, 'Oui, le présenter'));
+      } }, dessin, nom);
+      return { bouton, li: h('li', null, bouton) };
+    });
+    return h('div', { class: 'volets' }, h('ul', { class: 'facade' }, cases.map((c) => c.li)), dessous);
   }
 
   /* ------------------------------------------------------------ Messages prêts à envoyer */
@@ -372,7 +456,7 @@
           h('h1', null, nomme ? [`${nomme},`, h('br'), `${etat.parrain || 'Samy'} a pensé à vous.`] : 'Apport d\'affaires immobilier rémunéré'),
           h('p', { class: 'accroche' }, nomme ? `Un proche vend ou achète à Paris ? ${part}\u00a0% de nos honoraires sont pour vous.` : `${part}\u00a0% de nos honoraires pour vous.`),
           h('a', { class: 'btn plein', href: '#/recommander' }, 'Présenter quelqu\'un'))),
-      h('section', { class: 'page bloc' }, h('h2', null, 'À qui pensez-vous ?'), moments()),
+      h('section', { class: 'jeu' }, h('div', { class: 'page' }, h('h2', null, 'Qui habite là ?'), h('p', { class: 'doux' }, 'Derrière chaque fenêtre, quelqu\'un que vous connaissez peut-être.')), jeuDesVolets()),
       simulateur(),
       h('section', { class: 'page bloc' }, h('h2', null, 'Les étapes'),
         h('ol', { class: 'chemin' }, etapes.map(([titre, texte]) => h('li', null, h('strong', null, titre), texte && h('span', null, texte))))),
@@ -559,9 +643,6 @@
       h('p', { class: 'petit affaire-suite' }, h('span', null, maintenant(reco)), icone('suite')));
   }
 
-  const SITUATIONS = ['Une naissance', 'Un déménagement', 'Un départ à la retraite', 'Une séparation', 'Une succession', 'Des enfants qui partent'];
-  const moments = () => h('div', { class: 'idees' }, SITUATIONS.map((s) => h('button', { type: 'button', onclick: () => { nouveauFlux({ commentaire: s }); aller('/recommander'); } }, s)));
-
   /* Les personnes d'abord : « Marc et Sophie sont entre de bonnes mains. » */
   function titreSuivi(actives) {
     const prenoms = [...new Set(actives.map((r) => r.contact_prenom))];
@@ -589,17 +670,12 @@
     const aVenir = actives.reduce((s, x) => s + (x.prime || 0), 0) + r.cercle.enCours;
     const bonjour = h('p', { class: 'petit bonjour' }, h('span', null, `Bonjour ${etat.user.prenom}`), h('button', { type: 'button', class: 'lien', onclick: deconnexion }, 'Ce n\'est pas vous ?'));
     const invitation = h('div', { class: 'liste' }, rangee({ href: '#/inviter', nom: 'inviter', titre: 'Inviter quelqu\'un', detail: estConsultant() ? null : majuscules(gainInvitation()), fin: r.filleuls.length ? String(r.filleuls.length) : null }));
-
-    const visibles = [...actives, ...closes.filter((x) => x.statut !== 'perdu')];
-    const mur = facade(visibles.map((x) => ({ dessin: fenetreReco(x), nom: x.contact_prenom, detail: libelleStatut(x.statut), href: `#/reco/${x.id}` })),
-      { nomLibre: visibles.length ? 'Et ensuite ?' : 'Qui ?', libre: 'Présenter', vers: '#/recommander' });
     const somme = (libelle, montant) => h('p', null, h('span', { class: 'petit doux' }, libelle), h('strong', null, euros(montant)));
     return afficher('/espace', h('section', { class: 'page tete-suivi' }, bonjour,
-      h('h2', { class: 'grand' }, r.recos.length ? titreSuivi(actives) : 'Qui, autour de vous, pense à déménager ?')),
-    mur,
-    r.recos.length || aVenir + verse > 0
-      ? h('section', { class: 'page bloc' }, h('div', { class: 'sommes' }, somme('À venir', aVenir), somme('Versé', verse)))
-      : h('section', { class: 'page bloc' }, moments()),
+      h('h2', { class: 'grand' }, r.recos.length ? titreSuivi(actives) : 'Votre immeuble vous attend.'),
+      h('p', { class: 'doux' }, avancee(r.recos.length))),
+    r.recos.length ? immeuble(r.recos) : jeuDesVolets(),
+    r.recos.length || aVenir + verse > 0 ? h('section', { class: 'page bloc' }, h('div', { class: 'sommes' }, somme('À venir', aVenir), somme('Versé', verse))) : null,
     actives.length > 0 && h('section', { class: 'page bloc serre' }, h('h3', null, 'En cours'), h('div', { class: 'affaires' }, actives.map(carteReco))),
     h('section', { class: 'page bloc serre' }, invitation),
     closes.length > 0 && h('section', { class: 'page bloc serre' }, h('h3', null, 'Terminées'), h('div', { class: 'affaires' }, closes.map(carteReco))),
@@ -762,10 +838,19 @@
   function merci() {
     const m = etat.merci;
     if (!m) return aller(etat.user ? '/espace' : '/');
-    return afficher('/merci', h('div', { class: 'page etroit bloc pile-l' },
-      h('div', { class: 'portrait' }, fenetre({ ouverture: 0.8, initiale: majuscule(m.prenom), fleurs: 5 })),
-      h('div', { class: 'pile' }, h('h2', { class: 'grand' }, `Merci pour ${m.prenom}.`),
-        h('p', null, `${agent().prenom} appelle sous 24 heures.`, m.prime ? ` Votre commission est estimée à ${euros(m.prime)}.` : '')),
+    const portrait = h('div', { class: 'portrait' }, fenetre({ ouverture: 0.8, initiale: majuscule(m.prenom), fleurs: 5 }));
+    const score = h('p', { class: 'doux' });
+    /* La fenêtre qui vient de s'ouvrir, à sa place dans l'étage. */
+    if (etat.user && !m.lien) api('espace').then((r) => {
+      if (!r.ok || !r.recos.length || lireRoute() !== '/merci') return;
+      etat.espace = r;
+      portrait.replaceWith(immeuble(r.recos, { seulementDernier: true }));
+      score.textContent = avancee(r.recos.length);
+    });
+    return afficher('/merci', h('div', { class: 'page etroit bloc pile-l' }, portrait,
+      h('div', { class: 'pile' }, h('h2', { class: 'grand' }, `Merci pour ${m.prenom}.`), score,
+        m.prime && h('div', null, compteur(m.prime), h('p', { class: 'petit doux' }, 'Commission estimée')),
+        h('p', null, `${agent().prenom} appelle sous 24 heures.`)),
       m.lien && h('p', { class: 'succes' }, 'Vous aviez déjà un espace : un lien de connexion part par email.'),
       h('section', { class: 'pile' }, h('h3', null, `Prévenir ${m.prenom}`),
         messagePret({ choix: [['', annoncerAppel, true]], prenom: () => m.prenom, numero: m.telephone })),

@@ -98,7 +98,7 @@ verifier('Hôte Brevo normalisé', plan.nomRelatif('mail._domainkey.trudaines.co
 
 /* ---------------------------------------------- internet simulé, bout en bout */
 
-function internet({ blocageIp = false } = {}) {
+function internet({ blocageIp = false, gandiFerme = false } = {}) {
   const etat = {
     zone: zoneType(),
     redirections: [],
@@ -197,6 +197,7 @@ function internet({ blocageIp = false } = {}) {
 
     if (url.hostname === 'api.gandi.net') {
       trace('gandi');
+      if (gandiFerme) return json({ code: 403, message: 'Access was denied to this resource.' }, 403);
       const p = chemin.replace('/v5', '');
       if (p === '/livedns/domains/trudaines.com/records') return json(etat.zone);
       const m = p.match(/^\/livedns\/domains\/trudaines\.com\/records\/([^/]+)\/([A-Z]+)$/);
@@ -358,6 +359,12 @@ const CONFIRMATION = 'METTRE EN LIGNE trudaines.com';
   ajout.rrset_values = ['ailleurs.example.'];
   const pris = await executer({ mode: 'adresse', secrets, ordre: { adresse: 'www.winwin' } });
   verifier('Adresse annexe déjà prise : jamais remplacée', pris.reussite === false && ajout.rrset_values[0] === 'ailleurs.example.');
+}
+
+{
+  const etat = internet({ gandiFerme: true });
+  const r = await executer({ mode: 'adresse', secrets, ordre: { adresse: 'www.winwin' } });
+  verifier('Jeton Gandi refusé : Cloudflare prêt, geste manuel annoncé', r.reussite === true && etat.domainesPages.length === 1 && r.journal.some((l) => l.statut === 'attente' && l.texte.includes('CNAME « www.winwin »')));
 }
 
 console.log(echecs ? `${echecs} échec(s)` : 'Toute la mise en ligne se comporte comme prévu.');

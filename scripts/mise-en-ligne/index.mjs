@@ -19,7 +19,7 @@ import { pathToFileURL } from 'node:url';
 import * as C from './config.mjs';
 import { auditPublic } from './audit.mjs';
 import { recette } from './recette.mjs';
-import { pause } from './http.mjs';
+import { pause, resoudre } from './http.mjs';
 import { brevo, cloudflare, estBlocageIpBrevo, gandi } from './services.mjs';
 import {
   planAnnexe,
@@ -403,7 +403,12 @@ async function ouvrirAdresse({ secrets, nom, noter }) {
     return false;
   }
   const g = gandi(secrets.gandi), cf = cloudflare(secrets.cloudflare);
-  const plan = planAnnexe(await g.lireZone(), nom);
+  /* Jeton Gandi refusé : la moitié Cloudflare se fait quand même, le CNAME s'ajoute à la main chez Gandi. */
+  const zone = await g.lireZone().catch((e) => {
+    noter('Gandi', 'alerte', `zone illisible, CNAME à créer à la main : ${e.message}`);
+    return null;
+  });
+  const plan = planAnnexe(zone || [], nom);
   for (const b of plan.bloquants) noter('Adresse', 'bloquant', b);
   if (plan.bloquants.length) return false;
   const hote = `${nom}.${C.DOMAINE}`;
@@ -411,7 +416,11 @@ async function ouvrirAdresse({ secrets, nom, noter }) {
     await cf.ajouterDomaine(hote);
     noter('Cloudflare', 'fait', `${hote} déclaré dans Cloudflare Pages`);
   }
-  for (const a of plan.actions) await appliquerDns(g, a, noter);
+  if (zone) for (const a of plan.actions) await appliquerDns(g, a, noter);
+  else if (!(await resoudre(hote, 'CNAME')).reponses.length) {
+    noter('Adresse', 'attente', `chez Gandi, ajouter un CNAME « ${nom} » vers ${C.CIBLE_PAGES}. puis relancer ce mode`);
+    return true;
+  }
   const actif = await attendreDomaine(cf, noter, hote);
   if (!actif) {
     noter('Adresse', 'attente', `${hote} attend encore son certificat chez Cloudflare`);

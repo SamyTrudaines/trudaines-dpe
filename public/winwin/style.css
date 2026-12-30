@@ -169,12 +169,28 @@ body.connecte { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .claire .f-moulure { stroke: #d5c4ac; }
 .tete-suivi { padding-top: 24px; padding-bottom: 24px; }
 .tete-suivi .grand { margin-top: 14px; max-width: 16em; }
+.tete-suivi .grand + .doux { margin-top: 10px; }
+.jeu h2 + .doux { margin-top: 8px; }
 .sommes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; border-top: 1px solid var(--trait); padding-top: 18px; }
 .sommes span { display: block; }
 .sommes strong { font: 500 clamp(1.7rem, 7.4vw, 2.3rem)/1.2 var(--titre); font-variant-numeric: lining-nums; white-space: nowrap; }
 .portrait { background: var(--abricot); padding: 20px 0 16px; border-bottom: 6px solid #fdeeda; }
 .portrait .fenetre { max-width: 190px; }
 .cercle .facade { margin-top: 16px; margin-bottom: 40px; }
+
+/* Le jeu : l'immeuble, étage par étage. */
+.immeuble { border-top: 14px solid #b9b4ad; background: var(--abricot); }
+.etage-nom { display: flex; justify-content: space-between; margin: 0; padding: 12px 20px 0; background: var(--abricot); font: 500 0.875rem var(--texte); }
+.etage .facade { border-top: 0; }
+.facade li > button { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.facade li > button.choisie strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.volets .facade strong { font-size: 0.9375rem; line-height: 1.25; min-height: 2.5em; white-space: normal; }
+.jeu { padding: 8px 0 40px; }
+.jeu .facade { margin-top: 20px; }
+.derriere { max-width: 1080px; min-height: 168px; margin: 0 auto; padding: 22px 20px 0; }
+.derriere > * + * { margin-top: 10px; }
+.derriere .btn { max-width: 320px; }
+.lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Un message prêt : la relation, le ton, la lettre. */
 .message > * + * { margin-top: 12px; }
@@ -293,6 +309,10 @@ textarea.lettre:focus { outline: 0; box-shadow: inset 0 -2px 0 var(--orange-fonc
   .ouverture-texte { grid-area: 1 / 1; padding: 40px 56px 40px max(20px, calc((100vw - 1080px) / 2 + 20px)); max-width: none; margin: 0; align-self: center; }
   .ouverture-texte .btn { max-width: 320px; }
   .tete-suivi { padding-top: 48px; padding-bottom: 32px; }
+  .immeuble { max-width: 720px; margin-left: max(20px, calc((100vw - 1080px) / 2 + 20px)); }
+  .immeuble .facade { grid-template-columns: repeat(3, 1fr); padding: 0; }
+  .page .immeuble { margin-left: 0; }
+  .volets .facade { padding: 0 max(0px, calc((100vw - 1080px) / 2)); }
   .facade { grid-template-columns: repeat(6, 1fr); padding: 0 max(0px, calc((100vw - 1080px) / 2)); }
   .facade li, .facade.claire li { padding-top: 24px; box-shadow: none; }
   .sommes { max-width: 720px; }
