@@ -1188,6 +1188,9 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   verifier('invitation WinWin au nom de la personne, balises refusées',
     nommee.status === 200 && htmlNomme.includes('content="Zoé, une invitation pour vous"') && !nommee.headers.get('etag') && piegee.status === 302, `${nommee.status} · ${piegee.status}`);
 
+  const avecWww = await gardeSite.onRequest({ request: new Request('https://www.winwin.trudaines.com/pour/Claire?p=ABCD12'), env: {}, next: suivant });
+  verifier('www.winwin mène à winwin, code et prénom gardés', avecWww.status === 301 && avecWww.headers.get('location') === 'https://winwin.trudaines.com/pour/Claire?p=ABCD12', avecWww.headers.get('location'));
+
   verifier(
     'SMS : accents retirés, lien jamais coupé, 160 signes',
     demandesLib.texteSms('Estimation commencée : Hélène, 12 m² '.repeat(8), 'https://www.trudaines.com/api/demandes/abcdefghjkmn?s=AAAAAAAAAAAAAAAA').length <= 160 &&

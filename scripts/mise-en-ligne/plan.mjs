@@ -11,7 +11,7 @@
  *  - une valeur existante différente de celle attendue n'est jamais écrasée,
  *    elle remonte comme conflit à trancher.
  */
-import { AUTORITES_CLOUDFLARE, CIBLE_PAGES, DOMAINE, URL_SITE } from './config.mjs';
+import { ADRESSES_ANNEXES, AUTORITES_CLOUDFLARE, CIBLE_PAGES, DOMAINE, URL_SITE } from './config.mjs';
 
 /** Nom relatif à la zone, « @ » pour la racine, comme l'attend LiveDNS. */
 export function nomRelatif(hote, domaine = DOMAINE) {
@@ -151,6 +151,16 @@ export function planBrevo(zone, dnsRecords) {
 }
 
 const urlComparable = (u) => String(u || '').trim().toLowerCase().replace(/\/+$/, '');
+
+/** Une adresse annexe se crée seulement si son nom est libre : aucun enregistrement existant n'est remplacé. */
+export function planAnnexe(zone, nom) {
+  if (!ADRESSES_ANNEXES.includes(nom)) return { actions: [], bloquants: [`« ${nom} » ne figure pas parmi les adresses annexes prévues`] };
+  const cible = nomAbsolu(CIBLE_PAGES);
+  const existants = zone.filter((e) => e.rrset_name === nom);
+  if (!existants.length) return { actions: [{ type: 'ecrire', nom, rrtype: 'CNAME', valeurs: [cible], ttl: 300, avant: null }], bloquants: [] };
+  const enPlace = existants.length === 1 && existants[0].rrset_type === 'CNAME' && existants[0].rrset_values.length === 1 && nomAbsolu(existants[0].rrset_values[0]) === cible;
+  return { actions: [], bloquants: enPlace ? [] : [`${nom} porte déjà ${existants.map((e) => `${e.rrset_type} ${e.rrset_values.join(' ')}`).join(', ')} : décision manuelle requise`] };
+}
 
 /** La racine redirige en 301 vers www, par la redirection web de Gandi. */
 export function planRacine(redirections) {

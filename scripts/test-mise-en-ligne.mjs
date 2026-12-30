@@ -342,5 +342,23 @@ const CONFIRMATION = 'METTRE EN LIGNE trudaines.com';
   verifier('Rétablissement : www revient à son état d’origine', rb.reussite === true && www.length === 1 && www[0].rrset_type === 'A' && www[0].rrset_values[0] === '203.0.113.10');
 }
 
+{
+  const etat = internet();
+  etat.zone.push({ rrset_name: 'www', rrset_type: 'CNAME', rrset_ttl: 300, rrset_values: ['trudaines-dpe.pages.dev.'] });
+  const avant = JSON.stringify(etat.zone);
+  const refus = await executer({ mode: 'adresse', secrets, ordre: { adresse: 'www' } });
+  verifier('Adresse annexe hors liste : refusée, rien n’est écrit', refus.reussite === false && etat.ecritures.length === 0);
+  const r = await executer({ mode: 'adresse', secrets, ordre: { adresse: 'www.winwin' } });
+  const ajout = etat.zone.at(-1);
+  verifier('Adresse annexe : un seul enregistrement créé, le reste intact',
+    r.reussite === true && ajout.rrset_name === 'www.winwin' && ajout.rrset_values[0] === 'trudaines-dpe.pages.dev.' && JSON.stringify(etat.zone.slice(0, -1)) === avant && !etat.ecritures.some((e) => e.methode === 'DELETE'));
+  const ecrits = etat.zone.length;
+  await executer({ mode: 'adresse', secrets, ordre: { adresse: 'www.winwin' } });
+  verifier('Adresse annexe : deuxième passage sans effet', etat.zone.length === ecrits && etat.domainesPages.length === 1);
+  ajout.rrset_values = ['ailleurs.example.'];
+  const pris = await executer({ mode: 'adresse', secrets, ordre: { adresse: 'www.winwin' } });
+  verifier('Adresse annexe déjà prise : jamais remplacée', pris.reussite === false && ajout.rrset_values[0] === 'ailleurs.example.');
+}
+
 console.log(echecs ? `${echecs} échec(s)` : 'Toute la mise en ligne se comporte comme prévu.');
 process.exit(echecs ? 1 : 0);

@@ -1,6 +1,7 @@
 {
-  "mode": "audit",
-  "motif": "trudaines.com en ligne depuis le 3 octobre 2026, recette réussie : lecture seule par défaut",
+  "mode": "adresse",
+  "adresse": "www.winwin",
+  "motif": "Samy, 30 décembre 2026 : faire fonctionner www.winwin.trudaines.com",
   "confirmation": "",
   "sauvegarde": {
     "www": [

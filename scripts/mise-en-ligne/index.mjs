@@ -6,6 +6,7 @@
  *              de ce qui serait fait ;
  *   appliquer  exécute le plan, puis la recette de production ;
  *   recette    contrôle la production, formulaire réel compris ;
+ *   adresse    ouvre une adresse annexe (www.winwin) sans toucher au reste ;
  *   retablir   remet www et la racine dans l'état sauvegardé avant bascule.
  *
  * Rien n'est écrit tant qu'un seul contrôle est bloquant. L'ordre d'exécution
@@ -21,6 +22,7 @@ import { recette } from './recette.mjs';
 import { pause } from './http.mjs';
 import { brevo, cloudflare, estBlocageIpBrevo, gandi } from './services.mjs';
 import {
+  planAnnexe,
   planBrevo,
   planNettoyageRacine,
   planRacine,
@@ -62,6 +64,11 @@ export async function executer({ mode = 'audit', confirmation = '', secrets = {}
   if (mode === 'retablir') {
     await retablir({ secrets, sauvegarde: ordre.sauvegarde, noter });
     rapport.reussite = !bloque();
+    return rapport;
+  }
+
+  if (mode === 'adresse') {
+    rapport.reussite = await ouvrirAdresse({ secrets, nom: ordre.adresse, noter });
     return rapport;
   }
 
@@ -370,18 +377,49 @@ async function appliquerDns(g, action, noter) {
   noter('Gandi', 'fait', decrire(action));
 }
 
-async function attendreDomaine(cf, noter) {
-  await cf.revaliderDomaine(C.HOTE_SITE).catch(() => null);
+async function attendreDomaine(cf, noter, hote = C.HOTE_SITE) {
+  await cf.revaliderDomaine(hote).catch(() => null);
   for (let i = 0; i < 45; i += 1) {
-    const d = await cf.lireDomaine(C.HOTE_SITE).catch(() => null);
+    const d = await cf.lireDomaine(hote).catch(() => null);
     if (d?.status === 'active') {
-      noter('Cloudflare', 'ok', `${C.HOTE_SITE} actif, certificat émis`);
+      noter('Cloudflare', 'ok', `${hote} actif, certificat émis`);
       return true;
     }
-    if (i % 5 === 0) noter('Cloudflare', 'info', `${C.HOTE_SITE} : ${d?.status || 'inconnu'}${d?.verification_data?.error_message ? `, ${d.verification_data.error_message}` : ''}`);
+    if (i % 5 === 0) noter('Cloudflare', 'info', `${hote} : ${d?.status || 'inconnu'}${d?.verification_data?.error_message ? `, ${d.verification_data.error_message}` : ''}`);
     await pause(ATTENTE);
   }
   return false;
+}
+
+/* -------------------------------------------------------- adresse annexe */
+
+/**
+ * Déclare l'adresse chez Cloudflare, puis crée son CNAME chez Gandi. Rien n'est remplacé ni retiré.
+ * Pour revenir en arrière : retirer ce CNAME chez Gandi et ce domaine dans Cloudflare Pages.
+ */
+async function ouvrirAdresse({ secrets, nom, noter }) {
+  if (!secrets.cloudflare || !secrets.gandi) {
+    noter('Adresse', 'bloquant', 'ce mode exige les jetons Cloudflare et Gandi');
+    return false;
+  }
+  const g = gandi(secrets.gandi), cf = cloudflare(secrets.cloudflare);
+  const plan = planAnnexe(await g.lireZone(), nom);
+  for (const b of plan.bloquants) noter('Adresse', 'bloquant', b);
+  if (plan.bloquants.length) return false;
+  const hote = `${nom}.${C.DOMAINE}`;
+  if (!(await cf.listerDomaines()).some((d) => d.name === hote)) {
+    await cf.ajouterDomaine(hote);
+    noter('Cloudflare', 'fait', `${hote} déclaré dans Cloudflare Pages`);
+  }
+  for (const a of plan.actions) await appliquerDns(g, a, noter);
+  const actif = await attendreDomaine(cf, noter, hote);
+  if (!actif) {
+    noter('Adresse', 'attente', `${hote} attend encore son certificat chez Cloudflare`);
+    return true;
+  }
+  const reponse = await fetch(`https://${hote}/`, { redirect: 'manual', signal: AbortSignal.timeout(20000) }).catch((e) => ({ status: String(e), headers: new Headers() }));
+  noter('Adresse', 'info', `https://${hote}/ répond ${reponse.status} ${reponse.headers.get('location') || ''}`.trim());
+  return true;
 }
 
 /* ------------------------------------------------------ rétablissement */
