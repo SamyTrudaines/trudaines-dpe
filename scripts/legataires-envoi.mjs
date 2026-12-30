@@ -38,7 +38,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { adresseEtude, lettreAyantsDroit, lettreNotaireGroupee, ligneDeVoieValide, villeValide } from './legataires.mjs';
+import { adresseEtude, auxProches, lettreAyantsDroit, lettreNotaireGroupee, ligneDeVoieValide, villeValide } from './legataires.mjs';
 
 const MODE = process.env.MODE === 'reel' ? 'reel' : 'essai';
 const jeton = process.env.GSC_JETON;
@@ -60,6 +60,14 @@ const sansSecret = (texte) => [CLE, LIEN].filter(Boolean).reduce((t, s) => t.rep
 const PRIX_HT = 1.48;
 /** Au-delà d'un an, l'avis est trop ancien pour écrire. */
 const ANCIENNETE_MAX = 365;
+/**
+ * Première salve (Samy, 30 décembre 2026) : toutes les annonces de Paris parues dans les dix jours,
+ * quel que soit l'arrondissement. Les plus anciennes ne partent pas ; les suivantes, seulement
+ * dans les arrondissements prioritaires.
+ */
+const SALVE = { debut: '2026-12-20', fin: '2026-12-30' };
+/** Aucune lettre aux proches avant deux mois : elle attend dans la feuille et part ensuite. */
+const DELAI_DEUIL = 60;
 /** Garde-fou de dépense : au-delà, les avis attendent la semaine suivante. */
 const MAX_LETTRES = 40;
 /** Successions par lettre à un même notaire : au-delà, la page déborde. */
@@ -109,7 +117,7 @@ async function google(url, options = {}) {
   }
 }
 
-const COLONNES = ['publication', 'journal', 'code_postal', 'priorite', 'defunt', 'adresse', 'notaire', 'ville_notaire', 'adresse_notaire', 'statut', 'lien', 'texte'];
+const COLONNES = ['publication', 'journal', 'code_postal', 'priorite', 'defunt', 'adresse', 'deces', 'notaire', 'ville_notaire', 'adresse_notaire', 'statut', 'lien', 'texte'];
 
 /** L'onglet entier, avec le numéro de ligne du moment. Une colonne renommée arrête tout avant le moindre envoi. */
 async function lireFeuille() {
@@ -174,6 +182,8 @@ function ligneCsv(texte, nom, adresse, cp, ville) {
   return [nom, adresse, cp, ville, 'France', ...paragraphes];
 }
 
+/** Espaces insécables : ni le téléphone, ni un prix, ni une durée ne se coupent en fin de ligne. */
+const insecable = (texte) => texte.replace(/\b\d{2}(?: \d{2}){4}\b|300 € TTC|24 heures|\b\d{5} (?=\p{Lu})/gu, (m) => m.replace(/ /g, '\u00a0'));
 const echapper = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Polices de la marque, embarquées dans la lettre : le PDF ne dépend d'aucun réseau. */
@@ -224,8 +234,8 @@ function pageLettre(texte, signature, date) {
   const html = paragraphes
     .map((p, i) =>
       p.startsWith('Objet')
-        ? `<p class="objet">${echapper(p)}</p>`
-        : `<p${/^(Maître|Madame, Monsieur),$/.test(p) ? ' class="salutation"' : ''}>${echapper(p)}</p>`
+        ? `<p class="objet">${echapper(insecable(p))}</p>`
+        : `<p${/^(Maître|Madame, Monsieur),$/.test(p) ? ' class="salutation"' : ''}>${echapper(insecable(p))}</p>`
     )
     .join('');
   return `<section class="page">
@@ -291,7 +301,7 @@ export async function poster(courrier, pdfBase64) {
     reponse = await fetch(LIEN, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-mf-secret-key': CLE },
-      body: JSON.stringify({ nom, adresse1, cp, ville, pays: 'France', reference: `legataires ${courrier.type}`, pdf_base64: pdfBase64 }),
+      body: JSON.stringify({ nom, adresse1, cp, ville, pays: 'France', reference: `Trudaines ${courrier.type}`, pdf_base64: pdfBase64 }),
       signal: AbortSignal.timeout(60000),
       redirect: 'error',
     });
@@ -342,16 +352,19 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(0);
   }
   const { avis: tous } = await lireFeuille();
-  const limite = new Date(Date.now() - ANCIENNETE_MAX * 86400000).toISOString().slice(0, 10);
+  const ilYA = (jours) => new Date(Date.now() - jours * 86400000).toISOString().slice(0, 10);
+  const limite = [ilYA(ANCIENNETE_MAX), SALVE.debut].sort().at(-1);
   const transmettre = BRANCHE && MODE === 'reel';
   if ((CLE || LIEN) && !BRANCHE) console.log('MERCIFACTEUR_URL ou MERCIFACTEUR_CLE absente ou mal recopiée : rien ne sera transmis.');
 
   // Un même décès paraît parfois dans deux journaux : une seule fois chaque lettre.
   const simple = (v) => (v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(?:m\.|mme|mlle|madame|monsieur|mademoiselle)\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const prioritaires = tous.map((a) => ({ ...a, publication: iso(a.publication) })).filter((a) => a.priorite === 'oui');
+  const prioritaires = tous.map((a) => ({ ...a, publication: iso(a.publication), deces: iso(a.deces) })).filter((a) => a.priorite === 'oui' || (a.publication >= SALVE.debut && a.publication <= SALVE.fin));
   const parDeces = Map.groupBy(prioritaires, (a) => (a.defunt ? `${simple(a.defunt)}|${a.code_postal}` : empreinte(a)));
   const jumeaux = (a) => parDeces.get(a.defunt ? `${simple(a.defunt)}|${a.code_postal}` : empreinte(a));
   const aEcrire = (type) => [...parDeces.values()].filter((g) => g.every((a) => aEnvoyer(a.statut, type))).map((g) => g[0]).filter((a) => a.publication >= limite);
+  const deuil = (a) => a.deces > ilYA(DELAI_DEUIL);
+  const enAttente = aEcrire('ayants droit').filter(deuil);
   const suspens = prioritaires.filter((a) => etapes(a.statut).some((s) => /^lettre .+ (?:en cours|à vérifier)(?=\s|$)/.test(s)));
 
   const incomplets = [];
@@ -379,14 +392,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       courriers.push({ type: 'notaire', avis: lot.flatMap(jumeaux), texte, ligne: ligneCsv(texte, a.notaire, a.adresse_notaire, a.cp, a.ville) });
     }
   }
-  for (const a of aEcrire('ayants droit')) {
+  for (const a of aEcrire('ayants droit').filter((x) => !deuil(x))) {
     const [, voie, cp, ville] = a.adresse.match(/^(.+),\s*(\d{5})\s+(.+)$/) ?? [];
     if (!a.defunt || !cp || !villeValide(ville) || !ligneDeVoieValide(voie)) {
       incomplets.push({ a, motif: a.defunt ? 'adresse du défunt à compléter' : 'nom du défunt à compléter' });
       continue;
     }
     const texte = lettreAyantsDroit(a);
-    courriers.push({ type: 'ayants droit', avis: jumeaux(a), texte, ligne: ligneCsv(texte, `Aux ayants droit de ${a.defunt}`, voie, cp, ville) });
+    courriers.push({ type: 'ayants droit', avis: jumeaux(a), texte, ligne: ligneCsv(texte, auxProches(a), voie, cp, ville) });
   }
   console.log(`${courriers.length} courrier(s), ${incomplets.length} adresse(s) à compléter, ${suspens.length} avis à contrôler. Mode ${MODE}, ${BRANCHE ? 'Merci Facteur' : 'PDF seul'}.`);
 
@@ -432,7 +445,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Le motif d'arrêt peut citer une réponse : il va dans l'email, jamais dans ce journal public.
   if (transmettre) console.log(`${envoyees} lettre(s) transmise(s), ${compte('refusee')} refusée(s), ${compte('inconnue')} à contrôler, ${compte('ecartee')} écartée(s), ${reste} reportée(s).`);
   // Une adresse à compléter se signale pendant deux semaines, puis seulement avec le reste.
-  const recent = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+  const recent = ilYA(14);
   if (!courriers.length && !suspens.length && !incomplets.some(({ a }) => a.publication >= recent)) process.exit(0);
 
   /** Toutes les lettres dans un seul PDF, joint à l'email de Samy. */
@@ -455,7 +468,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     `<div style="${STYLE}">${intro}<ol>${resultats.map(element).join('')}</ol>${reste && !arret ? `<p>${reste} lettre(s) attendent mardi prochain (plafond de ${MAX_LETTRES} par semaine).</p>` : ''}${liste(
       'Envoi interrompu lors d\'un passage précédent. Regarde dans « Vos envois » si la lettre y est, puis remplace « en cours » ou « à vérifier » par « envoyée » dans la colonne statut, ou efface la mention pour qu\'elle reparte :',
       suspens.map((a) => echapper(a.defunt))
-    )}${liste('Pas de lettre, à compléter dans la feuille :', incomplets.map(({ a, motif }) => `${echapper(a.defunt || a.adresse)} : ${motif}`))}</div>`,
+    )}${liste('Décès de moins de deux mois. La lettre aux proches attend et partira seule :', enAttente.map((a) => echapper(a.defunt)))}${liste('Pas de lettre, à compléter dans la feuille :', incomplets.map(({ a, motif }) => `${echapper(a.defunt || a.adresse)} : ${motif}`))}</div>`,
     pdfJoint
   );
   console.log('Email envoyé à Samy.');

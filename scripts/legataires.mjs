@@ -365,7 +365,7 @@ async function ajouter(avis) {
 
 const echapper = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const dateLongue = (d) =>
-  d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er ') : '';
 /** « PARIS 12e (75012), 14 rue Santerre » devient « 14 rue Santerre, 75012 Paris ». */
 export function adressePostale(adresse) {
   const parisienne = adresse.match(/^PARIS[^(]*\((75\d{3})\)\s*,?\s*(.+)$/i);
@@ -402,71 +402,71 @@ export function ventesDeLaRue(a) {
   return fiche ? { nom, ventes: fiche.ventes, periode: donneesRues.periode, lien: `trudaines.com/prix-immobilier/${fiche.slug}` } : null;
 }
 
-/** La phrase sur les ventes : chiffrée quand la rue est connue, sinon la source seule. */
-function preuve(a) {
-  const v = ventesDeLaRue(a);
-  if (!v) return "Il s'appuie sur les ventes enregistrées par les services fiscaux (DVF) dans la rue et ses voisines.";
-  return `Il s'appuie sur les ${v.ventes} ventes signées ${v.nom} de ${v.periode}, dont le relevé est en ligne sur ${v.lien}.`;
+/** « Madame Jeanne Marie EXEMPLE » se dit « Madame Exemple » ; le nom entier reste dans l'objet. */
+export function nomCourant(defunt) {
+  const net = (defunt ?? '').replace(/\s*\([^)]*\)/g, '').replace(/\s+n[ée]e\s+.*$/i, '').trim();
+  const [, civilite] = net.match(/^(M\.|Mme|Mlle|Madame|Monsieur|Mademoiselle)\s/) ?? [];
+  const famille = net.match(/(?<!\S)(?:(?:de|du|des|la|le|van|von)\s+|d['’])*\p{Lu}[\p{Lu}'’-]+(?:\s+(?:(?:de|du|des|la|le)\s+)*\p{Lu}[\p{Lu}'’-]+)*(?!\S)/u)?.[0];
+  if (!famille) return net;
+  const lisible = famille.replace(/\p{Lu}[\p{Lu}'’-]+/gu, (mot) => mot.toLocaleLowerCase('fr').replace(/(^|['’-])(\p{L})/gu, (_, avant, lettre) => avant + lettre.toLocaleUpperCase('fr')));
+  return civilite ? `${{ 'M.': 'Monsieur', Mme: 'Madame', Mlle: 'Mademoiselle' }[civilite] ?? civilite} ${lisible}` : net.replace(famille, lisible);
+}
+
+/** « Madame Exemple et de Monsieur Modèle », après « de ». */
+const noms = (liste) => liste.map((a) => de(nomCourant(a.defunt) || 'votre client')).join(' et ');
+
+/** Les ventes sur lesquelles s'appuie l'avis de valeur : chiffrées pour une seule rue connue. */
+function appui(liste) {
+  const v = liste.length === 1 ? ventesDeLaRue(liste[0]) : null;
+  if (v && v.ventes > 1) return `les ${v.ventes} ventes signées ${v.nom.charAt(0).toLocaleLowerCase('fr')}${v.nom.slice(1)} de ${v.periode}`;
+  return liste.length === 1 ? 'les ventes signées dans la rue et ses voisines' : 'les ventes signées dans chaque rue et ses voisines';
 }
 
 const EN_LETTRES = { 2: 'deux', 3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six' };
-/** Conditions de l'avis de valeur (CLAUDE.md) : offert si le bien se vend dans les trois mois, 300 € TTC sinon. */
-const CONDITIONS = "L'avis de valeur est offert si le bien est vendu dans les trois mois. Sinon, il coûte 300 € TTC.";
-const POLITESSE_NOTAIRE = 'Je vous prie de croire, Maître, à mes sentiments respectueux.';
-const CLES =
-  "Le légataire vit souvent loin et découvre l'appartement. Il peut me laisser les clés : visites et diagnostics se font sans lui, et votre étude reçoit un dossier complet pour l'avant-contrat.";
 
-/** Courrier au notaire chargé de la succession. */
-export function lettreNotaire(a) {
-  const ou = rue(a.adresse ?? '');
-  return [
-    [a.notaire || 'Maître', a.adresse_notaire, a.ville_notaire].filter(Boolean).join('\n'),
-    `Objet : succession ${de(a.defunt || 'votre client')}${a.adresse ? `, ${a.adresse}` : ''}`,
-    'Maître,',
-    `L'avis de saisine paru le ${dateLongue(a.publication)} dans ${a.journal} concerne une personne domiciliée ${ou || 'dans mon secteur'}. Si l'appartement fait partie de la succession, la déclaration en demandera la valeur vénale au jour du décès.`,
-    `Je peux visiter le bien et vous remettre un avis de valeur écrit 24 heures après. ${preuve(a)}`,
-    CLES,
-    `${CONDITIONS} S'il vous semble utile, donnez mon numéro au légataire : 06 20 46 59 12.`,
-    POLITESSE_NOTAIRE,
-    SIGNATURE,
-  ].join('\n\n');
-}
+/*
+ * Ton des lettres (Samy, 30 décembre 2026) : très diplomate, court, à la place de celui qui lit.
+ * Au notaire, une aide proposée, jamais une leçon sur son métier. Aux proches, des condoléances,
+ * aucune pression, aucun tarif, et la promesse de ne pas relancer, tenue par la colonne statut.
+ */
 
-/** Un seul courrier au notaire qui règle plusieurs des successions. */
+/** Courrier au notaire chargé de la succession, ou de plusieurs. */
 export function lettreNotaireGroupee(liste) {
-  if (liste.length === 1) return lettreNotaire(liste[0]);
   const [a] = liste;
-  const preuves = liste.map((x) => ventesDeLaRue(x)).filter(Boolean);
+  const plusieurs = liste.length > 1;
   return [
     [a.notaire || 'Maître', a.adresse_notaire, a.ville_notaire].filter(Boolean).join('\n'),
-    `Objet : successions ${liste.map((x) => `${de(x.defunt || 'votre client')}${x.adresse ? `, ${x.adresse}` : ''}`).join(' et ')}`,
+    `Objet : succession${plusieurs ? 's' : ''} ${liste.map((x) => `${de(x.defunt || 'votre client')}${x.adresse ? `, ${x.adresse}` : ''}`).join(' et ')}`,
     'Maître,',
-    `Votre étude a publié ${EN_LETTRES[liste.length] ?? liste.length} avis de saisine pour des personnes domiciliées dans mon secteur : ${liste.map((x) => `${rue(x.adresse ?? '') || 'adresse non précisée'} (${dateLongue(x.publication)})`).join(', ')}. Quand l'appartement fait partie de la succession, la déclaration en demandera la valeur vénale au jour du décès.`,
-    `Je peux visiter les biens et vous remettre pour chacun un avis de valeur écrit 24 heures après. Il s'appuie sur les ventes enregistrées par les services fiscaux (DVF) dans la rue.${preuves.length ? ` Les relevés sont en ligne : ${preuves.map((v) => `${v.lien} (${v.ventes} ventes)`).join(', ')}.` : ''}`,
-    "Les légataires vivent souvent loin et découvrent les lieux. Ils peuvent me laisser les clés : visites et diagnostics se font sans eux, et votre étude reçoit des dossiers complets pour les avant-contrats.",
-    `${CONDITIONS} S'il vous semble utile, donnez mon numéro aux légataires : 06 20 46 59 12.`,
-    POLITESSE_NOTAIRE,
+    plusieurs
+      ? `Je me permets de vous écrire à la suite des avis parus au sujet de ${EN_LETTRES[liste.length] ?? liste.length} successions dont vous avez la charge, celles ${noms(liste)}.`
+      : `Je me permets de vous écrire à la suite de l'avis paru le ${dateLongue(a.publication)} au sujet de la succession ${noms(liste)}, dont vous avez la charge.`,
+    plusieurs
+      ? `Si leurs logements en font partie, je serais heureux de vous aider à en établir la valeur au jour du décès. Je m'y rends à votre convenance et je vous remets, pour chacun, un avis écrit 24 heures après la visite. Il s'appuie sur ${appui(liste)}.`
+      : `Si le logement en fait partie, je serais heureux de vous aider à en établir la valeur au jour du décès. Je m'y rends à votre convenance et je vous remets un avis écrit 24 heures après la visite. Il s'appuie sur ${appui(liste)}.`,
+    `${plusieurs ? 'Chaque avis' : 'Cet avis'} vous est offert si le bien est vendu dans les trois mois. Sinon, il coûte 300 € TTC.`,
+    'Je reste à votre disposition au 06 20 46 59 12.',
+    "Je vous prie d'agréer, Maître, l'expression de mes sentiments respectueux.",
     SIGNATURE,
   ].join('\n\n');
 }
 
-/** Courrier aux ayants droit, à l'adresse du défunt. */
+export const lettreNotaire = (a) => lettreNotaireGroupee([a]);
+
+/** Destinataire de la lettre à la famille : ni « ayants droit », ni le nom du défunt seul. */
+export const auxProches = (a) => `Aux proches ${de(nomCourant(a.defunt) || 'la famille')}`;
+
+/** Courrier aux proches, à l'adresse du défunt. */
 export function lettreAyantsDroit(a) {
-  const v = ventesDeLaRue(a);
+  const nom = nomCourant(a.defunt);
   return [
-    `Aux ayants droit ${de(a.defunt || 'la succession')}${a.adresse ? `\n${surDeuxLignes(a.adresse)}` : ''}`,
+    `${auxProches(a)}${a.adresse ? `\n${surDeuxLignes(a.adresse)}` : ''}`,
     'Madame, Monsieur,',
-    `J'écris à cette adresse sans savoir qui ouvrira ma lettre. Si c'est vous qui veillez sur la succession ${de(a.defunt || 'du défunt')}, permettez-moi d'abord de vous présenter mes condoléances.`,
-    "Je m'appelle Samy Santamarina et je dirige Trudaines, une agence immobilière du 18e arrondissement.",
-    `Si l'appartement fait partie de la succession, le notaire vous demandera tôt ou tard ce qu'il vaut. Je peux vous le dire, sans engagement, ${
-      v
-        ? `à partir des ${v.ventes} ventes signées ${v.nom} de ${v.periode}. Leur relevé est en ligne sur ${v.lien}.`
-        : 'à partir des ventes réellement signées dans la rue et ses voisines.'
-    }`,
-    "Si vous habitez loin de Paris, vous pouvez me confier les clés. Je m'occupe des visites sur place et je vous appelle à chaque étape.",
-    "L'avis de valeur écrit est offert si vous vendez dans les trois mois. Sinon, il coûte 300 € TTC.",
-    'Rien ne presse. Le jour où vous voudrez en parler, je suis au 06 20 46 59 12.',
-    'Bien à vous,',
+    `Je vous présente mes condoléances pour le décès ${de(nom || 'votre proche')}. Si cette lettre arrive à un mauvais moment, je vous prie de m'en excuser.`,
+    `Je m'appelle Samy Santamarina et je dirige Trudaines, une agence immobilière parisienne. J'ai appris la succession par l'avis légal paru le ${dateLongue(a.publication)}.`,
+    'Si vous vous posez un jour une question sur le logement, sa valeur ou sa vente, je vous répondrai volontiers, sans engagement de votre part. Si vous habitez loin, je me déplacerai pour vous.',
+    'Rien ne presse, et je ne vous relancerai pas. Vous pouvez me joindre au 06 20 46 59 12.',
+    'Avec toute ma considération,',
     SIGNATURE,
   ].join('\n\n');
 }
@@ -482,7 +482,7 @@ function message(avis) {
         `<h2 style="margin:36px 0 4px;font-family:Georgia,serif;font-size:20px;color:#1d1d1b">${echapper(a.defunt || 'Défunt non nommé')}, ${echapper(a.code_postal)}</h2>` +
         `<p style="margin:0 0 8px;font-size:13px;color:#5f6268">${echapper(a.adresse)} · décès ${echapper(dateLongue(a.deces))} · <a href="${echapper(a.lien)}">avis du ${echapper(dateLongue(a.publication))}</a></p>` +
         bloc('Au notaire', lettreNotaire(a)) +
-        bloc('Aux ayants droit', lettreAyantsDroit(a)) +
+        bloc('Aux proches', lettreAyantsDroit(a)) +
         `<p style="margin:0 0 16px;font-size:12px;line-height:1.6;color:#5f6268">Avis tel que publié, pour vérifier le notaire : ${echapper(a.texte)}</p>`
     )
     .join('');
