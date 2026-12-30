@@ -68,6 +68,22 @@
       }
     });
 
+    /*
+     * Entrée, ou « Aller » sur un clavier de téléphone : même effet que le bouton « Continuer » de l'étape. Sinon le
+     * navigateur lance l'envoi final, puis le bloque sans rien dire, à cause des champs obligatoires des étapes encore
+     * cachées. « keypress » est l'événement qui déclenche cet envoi ; il ne part pas quand Entrée choisit une adresse
+     * dans la liste proposée. À la dernière étape, Entrée envoie la demande, comme partout.
+     */
+    form.addEventListener('keypress', function (e) {
+      if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+      var suivant = etapes[courante].querySelector('[data-suivant]');
+      if (!suivant) return;
+      e.preventDefault();
+      /* Quitter le champ d'abord : l'email et le téléphone sont relus à ce moment-là. */
+      e.target.blur();
+      suivant.click();
+    });
+
     afficher(0);
   }
 

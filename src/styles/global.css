@@ -1287,7 +1287,7 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
 .choix-groupe-large .choix span { width: 100%; min-height: 3.5rem; font-weight: 500; }
 .choix-groupe-liste { flex-direction: column; }
 .choix-groupe-liste .choix span { width: 100%; justify-content: flex-start; }
-/* Types de bien : six cases illustrées, deux colonnes sur téléphone, trois au-delà. */
+/* Types de bien : six cases illustrées sur trois colonnes ; sur téléphone, deux colonnes de libellés sans dessin. */
 .types-bien { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
 @media (min-width: 640px) { .types-bien { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .type-bien { position: relative; display: block; }
@@ -1309,6 +1309,13 @@ input[type='checkbox'] + label { padding-block: 0.625rem; }
 .type-bien:hover > span { border-color: var(--color-encre); }
 .type-bien input:checked + span { color: #ffffff; background-color: var(--color-encre); border-color: var(--color-encre); }
 .type-bien input:focus-visible + span { outline: 2px solid var(--color-or); outline-offset: 2px; }
+/* Sur téléphone, le bouton « Commencer » doit rester près du haut : cases plus basses, libellés en minuscules pour tenir. */
+@media (max-width: 639px) {
+  .types-bien { gap: 0.375rem; }
+  .type-bien > span { min-height: 2.875rem; padding: 0.25rem; }
+  .type-bien .picto-bien { display: none; }
+  .type-bien-nom { font-size: 0.8125rem; letter-spacing: 0; text-transform: none; line-height: 1.25; }
+}
 .picto-bien .picto-accent { stroke: var(--color-or); }
 /* Compteurs − / + de l'étage et de la hauteur de l'immeuble. */
 .compteur-ligne { display: grid; grid-template-columns: 3rem minmax(0, 7rem) 3rem; margin-top: 0.5rem; }

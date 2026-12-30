@@ -75,5 +75,5 @@ export async function onRequestPost({ request, env }) {
   }
   return ecran('C’est confirmé', `
 <p>Vous recevrez ${echapper(objet(d))}. Un lien de désinscription figure dans chaque envoi.</p>
-<p>Pour connaître la valeur de votre appartement sans attendre, <a href="https://www.trudaines.com/estimation">l’estimation en ligne</a> prend moins d’une minute.</p>`);
+<p>Pour connaître la valeur de votre appartement sans attendre, <a href="https://www.trudaines.com/estimation">l’estimation en ligne</a> prend deux à trois minutes.</p>`);
 }

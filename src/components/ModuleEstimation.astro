@@ -1,12 +1,13 @@
 ---
 import FormulaireEstimation from './FormulaireEstimation.astro';
 import BoutonCreneau from './BoutonCreneau.astro';
+import { honoraires } from '../data/site';
 
 /**
- * Module d'estimation des pages quartier et rue : l'argument, puis le
- * formulaire en deux étapes. L'argument tient en une idée, la médiane d'une
- * rue n'est pas le prix d'un appartement, et en une promesse : un avis de
- * valeur écrit sous 24 heures après la visite, sans frais.
+ * Module d'estimation des pages quartier, rue et agence : l'argument, puis le
+ * formulaire. L'argument tient en une idée, la médiane d'une rue n'est pas le
+ * prix d'un appartement, et en une promesse : un avis de valeur écrit sous
+ * 24 heures après la visite, offert si la vente se fait dans les trois mois.
  *
  * `donnee` porte la phrase chiffrée de la page, tirée de rues.json : l'écart
  * entre les rues d'un quartier, ou entre les ventes d'une rue.
@@ -18,6 +19,8 @@ interface Props {
   quartier?: string;
   /** Page d'origine transmise à l'agence. */
   origine: string;
+  /** Adresse posée d'avance dans le formulaire : celle de la rue, sur une page de rue. */
+  adresse?: string;
   /** Événement (data-evt) de l'envoi réussi. */
   evt: string;
   /** Événement (data-evt) du clic sur « Choisir un créneau », quand la réservation en ligne est ouverte. */
@@ -29,8 +32,11 @@ interface Props {
   /** Deux colonnes (texte, formulaire) ou empilé, pour une colonne étroite. */
   disposition?: 'colonnes' | 'empile';
 }
-const { identifiant, secteur, quartier = '', origine, evt, evtCreneau, donnee, lienSecteur, disposition = 'colonnes' } = Astro.props;
+const { identifiant, secteur, quartier = '', origine, adresse = '', evt, evtCreneau, donnee, lienSecteur, disposition = 'colonnes' } = Astro.props;
 const colonnes = disposition === 'colonnes';
+/* Le tarif sans vente se lit dans le barème de site.ts, jamais recopié. */
+const tarifAvis = honoraires.avisDeValeur[0].taux.split(',')[0].replace(' €', '\u00a0€');
+const regleAvis = `Il est offert si vous vendez dans les trois mois, ${tarifAvis} sinon.`;
 ---
 <div class={colonnes ? 'grid gap-16 lg:grid-cols-[1fr_1fr] lg:items-start' : ''}>
   <div>
@@ -46,12 +52,12 @@ const colonnes = disposition === 'colonnes';
       <ul class="mt-6 space-y-2 text-[color:var(--color-ardoise)]">
         <li>Nous visitons votre bien.</li>
         <li>Vous recevez un avis de valeur écrit sous 24 heures après la visite.</li>
-        <li>Sans frais et sans engagement.</li>
+        <li>{regleAvis} Il ne vous engage à rien.</li>
       </ul>
     ) : (
       <p class="mt-6 text-[color:var(--color-encre)]">
-        Nous visitons votre bien et vous remettons un avis de valeur écrit sous 24 heures après la visite. Sans frais
-        et sans engagement.
+        Nous visitons votre bien et vous remettons un avis de valeur écrit sous 24 heures après la visite. {regleAvis}{' '}
+        Il ne vous engage à rien.
       </p>
     )}
     <BoutonCreneau
@@ -66,6 +72,6 @@ const colonnes = disposition === 'colonnes';
     )}
   </div>
   <div class={colonnes ? '' : 'mt-8'}>
-    <FormulaireEstimation secteur={secteur} quartier={quartier} identifiant={identifiant} evt={evt} origine={origine} />
+    <FormulaireEstimation secteur={secteur} quartier={quartier} identifiant={identifiant} evt={evt} origine={origine} adresse={adresse} />
   </div>
 </div>

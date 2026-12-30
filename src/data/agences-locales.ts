@@ -20,6 +20,7 @@ const voie = (slug: string) => {
   if (!r) throw new Error(`Rue absente de rues.json : ${slug}`);
   return r;
 };
+const m2 = (slug: string) => `${milliers(voie(slug).mediane)}\u00a0€`;
 const medianeVoie = (slug: string) => `${milliers(voie(slug).mediane)}\u00a0€ le m² en médiane`;
 const familial = (slug: string) => {
   const t = voie(slug).typologies.find((x) => x.pieces === 4);
@@ -41,12 +42,17 @@ export type AgenceLocale = {
   /** Nom des biens de l'agence dans ce secteur (champ quartier des fiches), pour ses références et ses biens à vendre. */
   quartiersBiens: string[];
   quartiersLies: string[];
+  /** Affiche d'abord les avis rattachés à l'arrondissement du lieu, puis les avis en vedette. */
+  avisDuSecteur?: boolean;
+  /** Titre du bloc de liens, quand « Autour de <nom> » ne se dit pas. */
+  autour?: string;
   titreSeo: string;
   descriptionSeo: string;
   h1: string;
   surtitre: string;
   chapo: string;
-  sections: { titre: string; paragraphes?: string[]; points?: { titre: string; texte: string }[] }[];
+  /** `intertitres` : les points de la section s'affichent en intertitres suivis d'un paragraphe, et non en liste. */
+  sections: { titre: string; paragraphes?: string[]; points?: { titre: string; texte: string }[]; intertitres?: boolean }[];
   faq: { question: string; reponse: string }[];
 };
 
@@ -67,6 +73,7 @@ export const agencesLocales: AgenceLocale[] = [
     quartier: 'montmartre',
     quartiersBiens: ['Montmartre'],
     quartiersLies: ['montmartre', 'trudaine-maubeuge', 'martyrs-lorette'],
+    avisDuSecteur: true,
     titreSeo: 'Agence immobilière Montmartre, Abbesses, Caulaincourt | Trudaines',
     descriptionSeo:
       "Agence immobilière à Montmartre, au pied de la Butte : appartements familiaux, haussmanniens et biens d'exception, prix signés par rue, avis de valeur sous 24 h.",
@@ -123,7 +130,7 @@ export const agencesLocales: AgenceLocale[] = [
       {
         question: "Comment faire estimer mon appartement à Montmartre ?",
         reponse:
-          "Deux voies, au choix : l'estimation en ligne, qui donne en moins d'une minute une fourchette tirée des ventes de votre rue, ajustée selon l'étage, l'ascenseur et la taille ; ou un rappel par Samy Santamarina, puis une visite et un avis de valeur écrit remis sous 24 heures, offert si vous vendez dans les trois mois. L'estimation en ligne est toujours gratuite et sans engagement.",
+          "Deux voies, au choix : l'estimation en ligne, qui donne en deux à trois minutes une fourchette tirée des ventes de votre rue, ajustée selon l'étage, l'ascenseur et la taille ; ou un rappel par Samy Santamarina, puis une visite et un avis de valeur écrit remis sous 24 heures, offert si vous vendez dans les trois mois, 300 € TTC sinon. L'estimation en ligne est toujours gratuite et sans engagement.",
       },
       {
         question: 'Vendez-vous des biens haut de gamme à Montmartre ?',
@@ -197,7 +204,7 @@ export const agencesLocales: AgenceLocale[] = [
       {
         question: "Comment faire estimer mon appartement dans le quartier Saint-Georges ?",
         reponse:
-          "Deux voies, au choix : l'estimation en ligne, qui donne en moins d'une minute une fourchette tirée des ventes de votre rue, ajustée selon l'étage, l'ascenseur et la taille ; ou un rappel par Samy Santamarina, puis une visite et un avis de valeur écrit remis sous 24 heures, offert si vous vendez dans les trois mois. L'estimation en ligne est toujours gratuite et sans engagement.",
+          "Deux voies, au choix : l'estimation en ligne, qui donne en deux à trois minutes une fourchette tirée des ventes de votre rue, ajustée selon l'étage, l'ascenseur et la taille ; ou un rappel par Samy Santamarina, puis une visite et un avis de valeur écrit remis sous 24 heures, offert si vous vendez dans les trois mois, 300 € TTC sinon. L'estimation en ligne est toujours gratuite et sans engagement.",
       },
     ],
   },
@@ -220,7 +227,7 @@ export const agencesLocales: AgenceLocale[] = [
     /* Maubeuge et rue des Martyrs : les deux recherches du quartier qu'aucune page ne portait (26/11/2026). */
     titreSeo: 'Agence immobilière Trudaine, Maubeuge, rue des Martyrs | Trudaines',
     descriptionSeo:
-      "Agence immobilière avenue Trudaine, Paris 9e : appartements familiaux et haussmanniens, prix signés rue par rue, avis de valeur sous 24 h, offert si vous vendez dans les trois mois.",
+      "Agence immobilière avenue Trudaine, Paris 9e : appartements familiaux et haussmanniens, prix signés rue par rue, avis de valeur sous 24 h, offert si vous vendez dans les trois mois, 300 € TTC sinon.",
     h1: "Agence immobilière avenue Trudaine, Paris 9e",
     surtitre: 'Paris 9e · Trudaine, Martyrs, Anvers, Rochechouart',
     chapo:
@@ -229,8 +236,19 @@ export const agencesLocales: AgenceLocale[] = [
       {
         titre: 'Une avenue qui sert de référence',
         paragraphes: [
-          "Large, plantée, face au lycée Jacques-Decour, l'avenue Trudaine joue le rôle d'une place de village pour le 9e nord. Les immeubles qui la bordent affichent les prix les plus hauts du secteur ; à mesure que l'on remonte vers le boulevard de Rochechouart, les valeurs se détendent, parfois nettement sur cent cinquante mètres.",
+          "Large, plantée, face au lycée Jacques-Decour, l'avenue Trudaine joue le rôle d'une place de village pour le 9e nord. Les immeubles qui la bordent affichent des prix parmi les plus hauts du secteur ; à mesure que l'on remonte vers le boulevard de Rochechouart, les valeurs se détendent, parfois nettement sur cent cinquante mètres.",
           "Les rues Turgot, Lallier et Bochart-de-Saron offrent le calme que cherchent les familles, avec des immeubles souvent bien tenus. La rue des Martyrs, à deux pas, attire un autre profil, tourné vers le commerce de bouche et l'animation.",
+        ],
+        intertitres: true,
+        points: [
+          {
+            titre: "Au sud de l'avenue Trudaine.",
+            texte: `Vers la rue de Maubeuge et la rue des Martyrs, on trouve les grands appartements que cherchent les familles. De ${donneesRues.periode}, la médiane est de ${m2('rue-condorcet-09')} le m² rue Condorcet et de ${m2('rue-de-maubeuge-09')} rue de Maubeuge.`,
+          },
+          {
+            titre: "Au nord de l'avenue Trudaine.",
+            texte: `Vers la place d'Anvers et le boulevard, le prix change en quelques rues : ${m2('rue-lallier-09')} le m² rue Lallier, ${m2('rue-de-dunkerque-09')} rue de Dunkerque et ${m2('boulevard-marguerite-de-rochechouart-09')} boulevard de Rochechouart, côté 9e. De l'autre côté du boulevard, dans le 18e, la médiane de la rue d'Orsel est de ${m2('rue-d-orsel-18')}.`,
+          },
         ],
       },
       {
@@ -260,7 +278,7 @@ export const agencesLocales: AgenceLocale[] = [
       {
         question: "Comment faire estimer mon appartement près de l'avenue Trudaine ?",
         reponse:
-          "Deux voies, au choix : l'estimation en ligne, qui donne en moins d'une minute une fourchette tirée des ventes de votre rue, ajustée selon l'étage, l'ascenseur et la taille ; ou un rappel par Samy Santamarina, puis une visite et un avis de valeur écrit remis sous 24 heures, offert si vous vendez dans les trois mois. L'estimation en ligne est toujours gratuite et sans engagement.",
+          "Deux voies, au choix : l'estimation en ligne, qui donne en deux à trois minutes une fourchette tirée des ventes de votre rue, ajustée selon l'étage, l'ascenseur et la taille ; ou un rappel par Samy Santamarina, puis une visite et un avis de valeur écrit remis sous 24 heures, offert si vous vendez dans les trois mois, 300 € TTC sinon. L'estimation en ligne est toujours gratuite et sans engagement.",
       },
       {
         question: 'Vendez-vous des appartements familiaux dans le 9e nord ?',
@@ -276,6 +294,67 @@ export const agencesLocales: AgenceLocale[] = [
         question: "Pourquoi l'agence s'appelle-t-elle Trudaines ?",
         reponse:
           "Le nom vient de l'avenue Trudaine, dans le 9e nord, qui est le territoire de l'agence. Au milieu du mot, deux lettres en orange, AI, pour l'intelligence artificielle : la technologie est dans le travail, pas sur l'enseigne.",
+      },
+    ],
+  },
+  {
+    slug: 'batignolles',
+    nom: 'Batignolles',
+    dans: 'aux Batignolles',
+    arrondissement: 'Paris 17e',
+    codePostal: '75017',
+    secteur: 'paris-17',
+    repere: {
+      libelle: 'la place du Docteur-Félix-Lobligeois',
+      lon: 2.318088,
+      lat: 48.886649,
+      source: 'Base Adresse Nationale, Place du Docteur Félix Lobligeois 75017, score 0,97',
+    },
+    quartier: 'batignolles',
+    quartiersBiens: ['Batignolles'],
+    quartiersLies: ['batignolles', 'clichy-trinite'],
+    avisDuSecteur: true,
+    autour: 'Autour des Batignolles',
+    titreSeo: 'Agence immobilière Batignolles, Paris 17e | Trudaines',
+    descriptionSeo:
+      "Vendre un appartement aux Batignolles, Paris 17e : prix signés rue par rue, avis de valeur écrit sous 24 h.",
+    h1: 'Agence immobilière aux Batignolles, Paris 17e',
+    surtitre: 'Paris 17e · rue des Dames, Legendre, Nollet, square des Batignolles',
+    chapo:
+      "Trudaines, agence immobilière indépendante et premium, vous accompagne pour vendre aux Batignolles, du square à la rue des Dames. Un seul interlocuteur, Samy Santamarina, de l'avis de valeur écrit, remis sous 24 heures après la visite, à la signature chez le notaire. Notre bureau est au 2 rue Livingstone, dans le 18e : c'est nous qui venons chez vous. Le prix part des ventes signées de votre rue.",
+    sections: [
+      {
+        titre: 'Ce qui fait le prix aux Batignolles',
+        points: [
+          { titre: 'La rue.', texte: `De ${donneesRues.periode}, la médiane est de ${m2('rue-nollet-17')} le m² rue Nollet et de ${m2('rue-des-dames-17')} rue des Dames, contre ${m2('avenue-de-clichy-17')} avenue de Clichy, à quelques minutes à pied.` },
+          { titre: 'La taille.', texte: `Le quartier vend surtout des deux pièces : sa médiane dit peu de chose d'un appartement familial. Rue Nollet, les quatre pièces et plus se sont vendus autour de ${familial('rue-nollet-17')}. Nous comparons votre bien à des ventes de la même taille.` },
+          { titre: "L'étage et l'escalier.", texte: "Sans ascenseur, un étage élevé apporte la lumière et demande un effort. Nous chiffrons les deux dans l'avis de valeur, ventes à l'appui." },
+          { titre: 'La rue ou la cour.', texte: "Au-dessus des commerces et des terrasses, une chambre sur cour change la valeur d'usage d'un appartement. Nous le disons dès l'annonce." },
+        ],
+      },
+      {
+        titre: 'Les acheteurs des Batignolles viennent aussi du 9e et du 18e',
+        paragraphes: [
+          "Le square, le marché du samedi, le parc Martin Luther King et la ligne 14 à Pont Cardinet attirent des familles et des actifs qui veulent rester longtemps. Beaucoup ont visité dans le 9e ou à Montmartre avant de passer la place de Clichy. Nous vendons des deux côtés : votre appartement est présenté aussi à ceux qui n'avaient pas encore pensé aux Batignolles.",
+        ],
+      },
+      {
+        titre: 'Vendre en mandat exclusif',
+        paragraphes: [
+          "Un seul prix affiché, une seule personne qui connaît l'appartement, un compte rendu écrit après chaque visite : c'est ce que l'exclusivité rend possible. Nos honoraires y sont plus bas d'un point qu'en mandat simple. Passé trois mois, vous pouvez y mettre fin à tout moment, par lettre recommandée, quinze jours à l'avance.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Quelle agence immobilière pour vendre rue des Dames ou rue Legendre ?',
+        reponse:
+          `Trudaines, agence immobilière indépendante et premium, estime votre appartement sur les ventes signées de la rue. De ${donneesRues.periode}, ${voie('rue-des-dames-17').ventes} appartements se sont vendus rue des Dames, à ${medianeVoie('rue-des-dames-17')}, et ${voie('rue-legendre-17').ventes} rue Legendre, à ${medianeVoie('rue-legendre-17')}. Rue Legendre, les quatre pièces et plus se sont vendus autour de ${familial('rue-legendre-17')}.`,
+      },
+      {
+        question: 'Avez-vous déjà vendu dans le 17e ?',
+        reponse:
+          "Oui : un trois pièces traversant de 65 m², au quatrième étage sans ascenseur, secteur Brochant et Épinettes. Sa fiche est dans nos références. Les appartements que nous vendons aux Batignolles sont présentés sur cette page, avec leur prix.",
       },
     ],
   },

@@ -11,8 +11,10 @@ interface Props {
   evt?: string;
   /** Page d'où part la demande, transmise à l'agence : « Rue des Dames, Paris 17e ». */
   origine?: string;
+  /** Adresse déjà connue, celle de la rue de la page : le visiteur n'a plus que son numéro à ajouter. */
+  adresse?: string;
 }
-const { secteur = '', quartier = '', identifiant = 'estimation', evt, origine = '' } = Astro.props;
+const { secteur = '', quartier = '', identifiant = 'estimation', evt, origine = '', adresse = '' } = Astro.props;
 const listeId = `adresses-${identifiant}`;
 /* Types de bien : la catégorie dit ce que le formulaire demande ensuite (étage pour un appartement, terrain pour une maison). */
 const types = [
@@ -65,17 +67,18 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
   <div data-corps>
     <div class="mb-5">
       {/* Le numéro d'étape reste pour les lecteurs d'écran ; à l'œil, la barre suffit. */}
-      <p class="sr-only" data-compteur>Étape 1 sur 5</p>
+      <p class="sr-only" data-compteur>Étape 1 sur 6</p>
       <div class="h-[3px] w-full bg-[color:var(--color-trait)]" role="presentation">
-        <div class="h-[3px] bg-[color:var(--color-or)] transition-[width] duration-500 ease-out" style="width:20%" data-barre></div>
+        <div class="h-[3px] bg-[color:var(--color-or)] transition-[width] duration-500 ease-out" style="width:17%" data-barre></div>
       </div>
-      <p class="mt-3 text-xs text-[color:var(--color-ardoise)]">Gratuit, moins d'une minute.{preuve && ` ${preuve}`}</p>
+      {/* Durée mesurée sur les demandes de décembre 2026 : d'une à trois minutes après les coordonnées. */}
+      <p class="mt-3 text-xs text-[color:var(--color-ardoise)]">Estimation en ligne gratuite, deux à trois minutes.{preuve && ` ${preuve}`}</p>
     </div>
 
     {/*
       Une question par écran, la plus simple d'abord : l'adresse. Puis les coordonnées, qui partent
-      aussitôt vers l'agence. Le visiteur voit ensuite combien de ventes signées fondent son
-      estimation, décrit son bien, et la fourchette s'affiche à la fin.
+      aussitôt vers l'agence ; en tête de cet écran, le visiteur voit combien de ventes signées fondent
+      son estimation. Il décrit ensuite son bien, et la fourchette s'affiche à la fin.
     */}
     <fieldset data-etape data-nom-etape="Adresse" class="border-0 p-0">
       <legend class="sr-only">Où se trouve votre bien ?</legend>
@@ -89,13 +92,14 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
             type="text"
             required
             autocomplete="street-address"
+            value={adresse || undefined}
             placeholder="12 avenue Trudaine, 75009 Paris"
             list={listeId}
             data-autocomplete-adresse
           />
           <datalist id={listeId}></datalist>
           <p class="mt-2 text-xs text-[color:var(--color-ardoise)]">
-            Utilisée uniquement pour retrouver les ventes signées de votre rue. Jamais publiée.
+            Ajoutez votre numéro. L'adresse sert à retrouver les ventes signées de votre rue et à vous répondre. Jamais publiée.
           </p>
         </div>
         <fieldset class="border-0 p-0">
@@ -120,10 +124,16 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
       ne s'affiche qu'après l'envoi complet, à la dernière étape.
     */}
     <fieldset data-etape data-nom-etape="Vos coordonnées" data-envoi-contact class="border-0 p-0">
-      <legend class="titre-3 mb-2">À qui envoyer votre estimation ?</legend>
-      <p class="mb-6 text-sm text-[color:var(--color-ardoise)]">
-        Votre fourchette est calculée sur les ventes signées de votre rue. Elle s'affiche à la fin, en quatre
-        questions sur le bien, et vous arrive aussi par écrit à votre adresse email.
+      <legend class="titre-3 mb-3">À qui envoyer votre estimation ?</legend>
+      {/* La preuve avant la demande : rempli dès l'adresse validée, le nombre de ventes signées de la rue. */}
+      <p class="mb-4 border-l-2 border-[color:var(--color-or)] pl-4 text-sm" role="status" data-apercu-ventes hidden></p>
+      {/*
+        Huit réponses obligatoires pour un appartement : surface, pièces, état, étage, étages de l'immeuble,
+        ascenseur, propriétaire, projet. Une maison ou un immeuble n'a pas de fourchette en ligne : phrase masquée.
+      */}
+      <p class="mb-6 text-sm text-[color:var(--color-ardoise)]" data-si-appartement>
+        Votre fourchette s'affiche à la fin, après huit questions sur le bien et votre projet. Le reste est
+        facultatif. Vous la recevez aussi par email.
       </p>
       <div class="grid gap-6 sm:grid-cols-2">
         <div>
@@ -144,6 +154,13 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
           <label class="etiquette" for={`email-${identifiant}`}>Adresse email</label>
           <input class="champ" id={`email-${identifiant}`} name="email" type="email" autocomplete="email" inputmode="email" required data-verif-email />
           <p class="mt-2 text-sm" data-suggestion-email hidden></p>
+          {/*
+            Qui ne veut pas donner son email peut être rappelé : l'adresse, le prénom et le téléphone suivent
+            (public/js/choix-estimation.js). Aucune estimation n'est donnée par cette voie, règle de Samy.
+          */}
+          <p class="mt-2 text-sm" data-rappel-sans-email hidden>
+            Vous préférez en parler ? <button type="button" class="lien-souligne inline-flex min-h-10 cursor-pointer items-center" data-vers-rappel>Samy vous rappelle, sans email</button>
+          </p>
         </div>
       </div>
       {/*
@@ -176,8 +193,6 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
 
     <fieldset data-etape data-nom-etape="Le bien" class="border-0 p-0">
       <legend class="titre-3 mb-6"><span data-type-titre>Votre appartement</span>, sa surface et ses pièces</legend>
-      {/* Rempli après l'adresse : le nombre de ventes signées sur lesquelles l'estimation s'appuie. */}
-      <p class="mb-6 border-l-2 border-[color:var(--color-or)] pl-4 text-sm" data-apercu-ventes hidden></p>
       <div class="grid gap-5">
         <div>
           <label class="etiquette" for={`surface-${identifiant}`}>Surface habitable</label>
@@ -204,10 +219,11 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
           <label class="choix"><input type="radio" name="pieces" value="6 et plus" /><span>6 et +</span></label>
           </div>
         </fieldset>
+        {/* Chambres et salles de bain n'entrent pas dans la fourchette : utiles à l'appel, jamais obligatoires. */}
         <fieldset class="border-0 p-0">
-          <legend class="etiquette">Nombre de chambres</legend>
+          <legend class="etiquette">Nombre de chambres, facultatif</legend>
           <div class="choix-groupe">
-          <label class="choix"><input type="radio" name="chambres" value="0" required /><span>Aucune</span></label>
+          <label class="choix"><input type="radio" name="chambres" value="0" /><span>Aucune</span></label>
           <label class="choix"><input type="radio" name="chambres" value="1" /><span>1</span></label>
           <label class="choix"><input type="radio" name="chambres" value="2" /><span>2</span></label>
           <label class="choix"><input type="radio" name="chambres" value="3" /><span>3</span></label>
@@ -216,9 +232,9 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
           </div>
         </fieldset>
         <fieldset class="border-0 p-0">
-          <legend class="etiquette">Salles de bain ou salles d'eau</legend>
+          <legend class="etiquette">Salles de bain ou salles d'eau, facultatif</legend>
           <div class="choix-groupe">
-          <label class="choix"><input type="radio" name="sallesDeBain" value="1" required /><span>1</span></label>
+          <label class="choix"><input type="radio" name="sallesDeBain" value="1" /><span>1</span></label>
           <label class="choix"><input type="radio" name="sallesDeBain" value="2" /><span>2</span></label>
           <label class="choix"><input type="radio" name="sallesDeBain" value="3 et plus" /><span>3 et +</span></label>
           </div>
@@ -343,7 +359,7 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
           </div>
         </fieldset>
         <fieldset class="border-0 p-0">
-          <legend class="etiquette">Ce bien est</legend>
+          <legend class="etiquette">Usage du bien, facultatif</legend>
           <div class="choix-groupe">
           <label class="choix"><input type="radio" name="usage" value="Résidence principale" /><span>Résidence principale</span></label>
           <label class="choix"><input type="radio" name="usage" value="Résidence secondaire" /><span>Résidence secondaire</span></label>
@@ -405,6 +421,8 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
 >
   <input type="hidden" name="secteur" value={secteur} />
   <input type="hidden" name="origine" value={origine} />
+  {/* « estimation » quand le visiteur vient de « Samy vous rappelle », sous le champ email. */}
+  <input type="hidden" name="parcours" value="" />
   <input type="hidden" name="horodatage" value="" />
   <div class="absolute h-0 w-0 overflow-hidden" aria-hidden="true">
     <label for={`controle-${identifiant}-rappel`}>Ne pas remplir</label>

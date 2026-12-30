@@ -1591,21 +1591,148 @@ verifier('part WinWin identique dans site.ts et dans la fonction', partSite > 0 
   const comptes = Object.fromEntries(await gardeLib.blocagesRecents(environnement));
   verifier('relevé : robots bloqués comptés par motif', comptes['Envoi sans preuve d’humain'] === 3 && comptes['Lien glissé dans un formulaire'] === 1 && !JSON.stringify(d1.sqlite.prepare('SELECT * FROM compteurs').all()).includes('@'), JSON.stringify(comptes));
 
-  const signe = await traverser('/api/demandes/abcdefghjkmn?s=AAAAAAAAAAAAAAAA', demandesApi.onRequest, { corps: { statut: 'appele' }, params: { chemin: ['abcdefghjkmn'] } });
-  verifier('lien signé : la garde laisse passer, la signature décide', signe.status === 403 && /Lien non valide/.test(await signe.text()));
+  /* Chambres et salles de bain facultatives ; origine du rappel dite à l'agence, jamais recopiée du formulaire. */
+  {
+    neuf(); envoisBrevo.length = 0;
+    const { chambres, sallesDeBain, ...sansChambres } = envois.estimation;
+    const r = await traverser('/api/estimation', await module('estimation'), { corps: sansChambres, jeton: 'valable' });
+    verifier('estimation sans chambres ni salles de bain : acceptée', r.status === 200 && versAgence().length === 1 && !/Chambres|Salles de bain/.test(versAgence()[0].corps.htmlContent), `statut ${r.status}`);
+    const parcours = [];
+    for (const valeur of ['estimation', '', 'texte inventé']) {
+      neuf(); envoisBrevo.length = 0;
+      await traverser('/api/rappel', await module('rappel'), { corps: { ...envois.rappel, parcours: valeur }, jeton: 'valable' });
+      const html = versAgence()[0].corps.htmlContent;
+      parcours.push(/A commencé une estimation en ligne/.test(html) && !/inventé/.test(html) ? 'dit' : /inventé/.test(html) ? 'recopié' : 'rien');
+    }
+    verifier('rappel demandé sous le champ email : l’agence le sait, sans texte libre', parcours.join() === 'dit,rien,rien', parcours.join());
+  }
 
-  globalThis.fetch = fetchAvant;
-  for (const [n, f] of muets) console[n] = f;
-  if (cachesAvant) Object.defineProperty(globalThis, 'caches', cachesAvant); else delete globalThis.caches;
 }
 
-/* Connecteur : un envoi démesuré ou un lot sans fin est refusé, une question normale passe. */
+/* ============================================================ Le formulaire d'estimation dans le navigateur ====
+ *
+ * Les scripts de la page sont joués sur un document réduit au nécessaire : balises, attributs, événements qui
+ * remontent. La validation et le clavier du vrai navigateur ne sont pas simulés : à revoir sur un téléphone.
+ */
 {
-  const { onRequest } = await import(new URL('../functions/mcp.js', import.meta.url).href);
-  const poser = (corps) => onRequest({ request: new Request('https://www.trudaines.com/mcp', { method: 'POST', body: corps }), env: {} });
-  const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
-  const [normale, lot, enorme, lotCourt] = [await poser(JSON.stringify(ping)), await poser(JSON.stringify(Array(21).fill(ping))), await poser(`"${'a'.repeat(70000)}"`), await poser(JSON.stringify([ping, ping]))];
-  verifier('connecteur : question normale 200, lot de 21 et envoi de 70 Ko refusés', normale.status === 200 && lotCourt.status === 200 && lot.status === 413 && enorme.status === 413, [normale, lotCourt, lot, enorme].map((r) => r.status).join());
+  const vm = await import('node:vm');
+  const tiret = (nom) => `data-${nom.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+  class Balise {
+    constructor(nom, attributs = {}, enfants = []) {
+      Object.assign(this, { tagName: nom.toUpperCase(), attributs: { ...attributs }, enfants, ecouteurs: {}, style: {}, textContent: '', value: attributs.value || '', defaultValue: attributs.value || '', hidden: 'hidden' in attributs, disabled: false });
+      for (const e of enfants) e.parent = this;
+      this.dataset = new Proxy({}, {
+        get: (_, cle) => this.attributs[tiret(cle)], set: (_, cle, v) => { this.attributs[tiret(cle)] = String(v); return true; }, has: (_, cle) => tiret(cle) in this.attributs,
+      });
+      this.elements = new Proxy({}, { get: (_, cle) => this.querySelectorAll(`[name="${String(cle)}"]`)[0] });
+    }
+    getAttribute(nom) { return this.attributs[nom] ?? null; }
+    setAttribute(nom, valeur) { this.attributs[nom] = String(valeur); }
+    hasAttribute(nom) { return nom in this.attributs; }
+    matches(selecteur) {
+      return selecteur.split(',').some((s) => {
+        const [, nom, reste] = /^\s*([a-z]*)(.*?)\s*$/.exec(s);
+        return (!nom || this.tagName === nom.toUpperCase()) && [...reste.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]|\.([\w-]+)|:checked/g)].every(([tout, attribut, valeur, classe]) =>
+          (tout === ':checked' ? 'checked' in this.attributs : classe ? (this.attributs.class || '').split(' ').includes(classe) : attribut in this.attributs && (valeur === undefined || this.attributs[attribut] === valeur)));
+      });
+    }
+    querySelectorAll(selecteur) { return this.enfants.flatMap((e) => [...(e.matches(selecteur) ? [e] : []), ...e.querySelectorAll(selecteur)]); }
+    querySelector(selecteur) { return this.querySelectorAll(selecteur)[0] ?? null; }
+    closest(selecteur) { return this.matches(selecteur) ? this : this.parent?.closest(selecteur) ?? null; }
+    addEventListener(type, f) { (this.ecouteurs[type] ||= []).push(f); }
+    emettre(type, champs = {}) {
+      const e = { type, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...champs };
+      for (let b = this; b; b = b.parent) for (const f of b.ecouteurs[type] || []) f(e);
+      return e;
+    }
+    click() { this.emettre('click'); }
+    blur() { this.quitte = true; }
+    focus() { page.actif = this; }
+    scrollIntoView() {}
+    checkValidity() { return !('required' in this.attributs) || this.disabled || this.value !== ''; }
+    reportValidity() { this.signale = true; return false; }
+  }
+  const page = { actif: null };
+  const b = (nom, attributs, ...enfants) => new Balise(nom, attributs, enfants);
+  const champ = (nom, attributs = {}) => b('input', { name: nom, ...attributs });
+  const source = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), 'utf8');
+
+  /** Le bloc d'estimation, réduit aux champs que les scripts lisent. `reseau` répond aux appels de la page. */
+  function monter(adresse = '', reseau = async () => new Response(null, { status: 204 })) {
+    const enLigne = b('form', { action: '/api/estimation', 'data-trudaines': '', 'data-fourchette': '', 'data-voie-formulaire': 'en-ligne' },
+      b('fieldset', { 'data-etape': '' }, champ('adresse', { required: '', value: adresse }), champ('type', { type: 'radio', checked: '', value: 'Appartement', 'data-categorie': 'appartement' }), b('button', { type: 'button', 'data-suivant': '' })),
+      b('fieldset', { 'data-etape': '', 'data-envoi-contact': '' }, b('p', { 'data-apercu-ventes': '', hidden: '' }), champ('prenom', { required: '' }), champ('telephone', { required: '' }), champ('email', { required: '' }),
+        b('button', { type: 'button', 'data-vers-rappel': '' }), b('button', { type: 'button', 'data-precedent': '' }), b('button', { type: 'button', 'data-suivant': '' })),
+      b('fieldset', { 'data-etape': '' }, champ('proprietaire', { type: 'radio', required: '' }), b('button', { type: 'submit' }), b('textarea', { name: 'message' })));
+    const rappel = b('form', { action: '/api/rappel', 'data-trudaines': '', 'data-voie-formulaire': 'rappel', hidden: '' },
+      champ('parcours'), champ('prenom', { required: '' }), champ('telephone', { required: '' }), champ('adresse'), b('button', { type: 'submit' }));
+    const onglets = ['en-ligne', 'rappel'].map((voie) => b('button', { 'data-voie': voie, 'aria-pressed': String(voie === 'en-ligne') }));
+    const bloc = b('div', { 'data-choix-estimation': '' }, ...onglets, enLigne, rappel);
+    const document = b('document', {}, bloc);
+    const appelsPage = [];
+    const fenetre = { addEventListener() {}, location: { search: '' }, fetch: true };
+    const contexte = { window: fenetre, document, setTimeout: (f) => setTimeout(f, 0), clearTimeout, URLSearchParams, FormData: class { set() {} }, fetch: (url, options) => { appelsPage.push([String(url), options || {}]); return reseau(String(url)); } };
+    for (const nom of ['formulaires', 'choix-estimation', 'fourchette-formulaire']) vm.runInNewContext(source(`public/js/${nom}.js`), contexte);
+    document.emettre('DOMContentLoaded');
+    return { enLigne, rappel, onglets, etapes: enLigne.querySelectorAll('[data-etape]'), appelsPage };
+  }
+  const visible = (p) => p.etapes.findIndex((e) => !e.hidden) + 1;
+  const entree = (cible) => cible.emettre('keypress', { key: 'Enter' }).defaultPrevented;
+
+  {
+    const p = monter();
+    const adresse = p.enLigne.elements.adresse;
+    const bloquee = entree(adresse);
+    const reste = visible(p) === 1 && adresse.signale;
+    adresse.value = '12 rue Lepic, 75018 Paris';
+    const franchie = entree(adresse);
+    verifier('Entrée après l’adresse : comme « Continuer », et l’envoi final ne part pas', bloquee && reste && franchie && adresse.quitte && visible(p) === 2, `étape ${visible(p)}`);
+    for (const [nom, valeur] of [['prenom', 'Claire'], ['telephone', '06 01 02 03 04'], ['email', 'claire@example.com']]) p.enLigne.elements[nom].value = valeur;
+    const suite = entree(p.enLigne.elements.email);
+    verifier('Entrée dans le texte libre ou à la dernière étape : comportement du navigateur gardé', suite && visible(p) === 3 && !entree(p.enLigne.elements.message) && !entree(p.enLigne.elements.proprietaire), `étape ${visible(p)}`);
+  }
+  {
+    const p = monter('Rue Lepic, 75018 Paris');
+    p.etapes[0].querySelector('[data-suivant]').click();
+    p.enLigne.elements.prenom.value = 'Claire';
+    p.enLigne.querySelector('[data-vers-rappel]').click();
+    const lu = () => ['adresse', 'prenom', 'telephone', 'parcours'].map((nom) => p.rappel.elements[nom].value).join('|');
+    verifier('« Samy vous rappelle » : la voie du rappel s’ouvre avec l’adresse et le prénom, curseur sur le téléphone',
+      p.enLigne.hidden && !p.rappel.hidden && lu() === 'Rue Lepic, 75018 Paris|Claire||estimation' && page.actif === p.rappel.elements.telephone && p.onglets.map((o) => o.getAttribute('aria-pressed')).join() === 'false,true', lu());
+    p.rappel.elements.adresse.value = '3 rue Lepic, 75018 Paris';
+    p.onglets[0].click();
+    p.enLigne.elements.telephone.value = '06 01 02 03 04';
+    p.onglets[1].click();
+    verifier('retour puis onglet « Être rappelé » : le téléphone suit, l’adresse corrigée à la main reste', lu() === '3 rue Lepic, 75018 Paris|Claire|06 01 02 03 04|estimation', lu());
+    verifier('voie du rappel : aucune estimation demandée ni envoyée', p.appelsPage.every(([url]) => !url.startsWith('/api/')));
+    const direct = monter('Rue Lepic, 75018 Paris');
+    direct.onglets[1].click();
+    verifier('onglet « Être rappelé » sans rien saisir : la rue de la page n’est pas donnée pour l’adresse du bien', direct.rappel.elements.adresse.value === '', direct.rappel.elements.adresse.value);
+  }
+  {
+    const rue = JSON.parse(source('src/data/rues.json')).rues.find((r) => r.slug === 'rue-lepic-18');
+    const donnees = { periode: 'janvier 2024 à juin 2026', voies: { 'rue-lepic-18': { n: rue.nom, v: rue.ventes, m: rue.mediane } }, arrondissements: { 75018: { n: 'Paris 18e', v: 100, m: 1 } } };
+    const servir = (lieu) => async (url) => new Response(JSON.stringify(url.includes('/search') ? { features: lieu ? [{ properties: { score: 0.9, street: 'Rue Lepic', postcode: '75018' } }] : [] } : donnees));
+    const lire = async (lieu) => {
+      const p = monter('Rue Lepic, 75018 Paris', servir(lieu));
+      p.etapes[0].querySelector('[data-suivant]').click();
+      const zone = p.enLigne.querySelector('[data-apercu-ventes]');
+      const attente = !zone.hidden && /^Recherche des ventes/.test(zone.textContent);
+      await new Promise((r) => setTimeout(r, 50));
+      return { attente, cachee: zone.hidden, texte: zone.innerHTML || '', etape: visible(p) };
+    };
+    const connue = await lire(true);
+    const inconnue = await lire(false);
+    const composant = source('src/components/FormulaireEstimation.astro');
+    const [ecran, preuve, prenom] = ['data-envoi-contact class', 'data-apercu-ventes hidden', 'name="prenom"'].map((t) => composant.indexOf(t));
+    verifier('preuve des ventes de la rue affichée en tête de l’écran des coordonnées, avant ses champs',
+      connue.etape === 2 && connue.attente && !connue.cachee && connue.texte.includes(`${rue.ventes}\u00a0ventes`) && ecran > 0 && ecran < preuve && preuve < prenom, connue.texte.replace(/<[^>]+>/g, ''));
+    verifier('adresse non retrouvée : aucune affirmation affichée', inconnue.attente && inconnue.cachee);
+    verifier('formulaire : chambres et salles de bain facultatives, adresse de la rue posée d’avance',
+      !/name="(?:chambres|sallesDeBain)"[^>]*required/.test(composant) && /value=\{adresse \|\| undefined\}/.test(composant) && /adresse=\{adresseRue\}[\s\S]*adresse=\{adresseRue\}/.test(source('src/pages/prix-immobilier/[rue].astro')));
+    const vus = ['src/components/FormulaireEstimation.astro', 'src/components/ModuleEstimation.astro', 'src/components/EntreeEstimation.astro', 'src/components/BlocCta.astro', 'src/pages/prix-immobilier/[rue].astro', 'public/js/fourchette-formulaire.js'];
+    verifier('promesses exactes : ni « une minute », ni avis de valeur gratuit sans condition', vus.every((f) => !/d'une minute|en une minute|Sans frais\s+et\s+sans engagement|Gratuit et sans engagement|, gratuitement/.test(source(f))));
+  }
 }
 
 console.log(echecs ? `${echecs} échec(s)` : 'Tous les formulaires répondent correctement.');

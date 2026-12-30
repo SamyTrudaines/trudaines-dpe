@@ -53,6 +53,8 @@ export async function onRequestPost({ request, env, data }) {
         ['Email', email],
         ['Secteur', valeur('secteur')],
         ['Page d’origine', valeur('origine')],
+        // Venu de « Samy vous rappelle », sous le champ email de l'estimation.
+        ['Parcours', valeur('parcours') === 'estimation' ? 'A commencé une estimation en ligne, puis a préféré être rappelé.' : ''],
         ligneControle(humain),
       ], lien ? { texte: 'Noter l’appel', url: lien } : undefined),
       repondreA: email || undefined,

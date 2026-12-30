@@ -7,15 +7,6 @@ import { prix, nombre } from '../lib/format';
 
 export type QuestionFaq = { question: string; reponse: string };
 
-/**
- * Prix au mètre carré d'un arrondissement, calculé depuis rues.json à chaque build :
- * la réponse suit la base DVF, elle n'est jamais recopiée à la main.
- */
-function reponsePrix(code: string, suite: string): string {
-  const a = arrondissements[code];
-  return `Le prix médian ressort à ${prix(a.mediane)} le mètre carré sur ${nombre(a.ventes)} ventes d'appartements enregistrées devant notaire de ${periode} (source DGFiP), avec un premier décile à ${prix(a.d1)} et un neuvième à ${prix(a.d9)}. ${suite}`;
-}
-
 /** Étendue du premier au neuvième décile, pour les listes de secteurs. */
 export function fourchetteSecteur(code: string): string {
   const a = arrondissements[code];
@@ -76,7 +67,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Comment estimez-vous un appartement dans le 9e arrondissement ?",
         reponse:
-          "Nous partons des ventes signées les douze derniers mois dans votre quartier, extraites de la base des valeurs foncières publiée par l'administration fiscale, puis nous les confrontons aux biens en concurrence aujourd'hui. La visite ajoute ce qu'aucune donnée ne contient : la lumière réelle, la vue, le bruit, l'état des parties communes, la qualité du plan. Vous recevez un avis de valeur écrit qui explique chaque ajustement.",
+          `Nous partons des ventes signées dans votre quartier de ${periode}, extraites de la base des valeurs foncières publiée par l'administration fiscale, puis nous les confrontons aux biens en concurrence aujourd'hui. La visite ajoute ce qu'aucune donnée ne contient : la lumière réelle, la vue, le bruit, l'état des parties communes, la qualité du plan. Vous recevez un avis de valeur écrit qui explique chaque ajustement.`,
       },
       {
         question: "Estimez-vous tout type de bien immobilier dans le 9e ?",
@@ -106,7 +97,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Que se passe-t-il après l'estimation, suis-je engagé ?",
         reponse:
-          "Non. L'estimation en ligne est gratuite, l'avis de valeur écrit est offert si vous vendez dans les trois mois, et aucun des deux ne vous engage. Vous gardez le document, même si vous décidez de vendre plus tard ou avec quelqu'un d'autre. Nous ne faisons jamais signer un mandat le jour d'une première visite d'estimation.",
+          "Non. L'estimation en ligne est gratuite, l'avis de valeur écrit est offert si vous vendez dans les trois mois, 300 € TTC sinon, et aucun des deux ne vous engage. Vous gardez le document, même si vous décidez de vendre plus tard ou avec quelqu'un d'autre. Nous ne faisons jamais signer un mandat le jour d'une première visite d'estimation.",
       },
     ],
   },
@@ -177,7 +168,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Comment se passe une estimation immobilière à Paris 18 ?",
         reponse:
-          "En deux temps, et l'un n'oblige pas à l'autre. En ligne d'abord : votre adresse, la surface, l'étage, l'état et vos coordonnées suffisent pour recevoir une fourchette calculée sur les ventes signées de votre rue et des rues voisines. Puis, si vous envisagez de vendre, une visite de quarante-cinq minutes et un avis de valeur écrit sous 24 heures, qui cite les ventes comparables. L'avis de valeur est offert si vous vendez dans les trois mois.",
+          "En deux temps, et l'un n'oblige pas à l'autre. En ligne d'abord : votre adresse, la surface, l'étage, l'état et vos coordonnées suffisent pour recevoir une fourchette calculée sur les ventes signées de votre rue et des rues voisines. Puis, si vous envisagez de vendre, une visite de quarante-cinq minutes et un avis de valeur écrit sous 24 heures, qui cite les ventes comparables. L'avis de valeur est offert si vous vendez dans les trois mois, 300 € TTC sinon.",
       },
       {
         question: "Estimez-vous une maison ou un autre bien immobilier à Paris 18 ?",
@@ -252,9 +243,9 @@ export const secteurs: Secteur[] = [
     titre: 'Estimation appartement Paris 17, estimation immobilière gratuite | Trudaines',
     description:
       "Estimation immobilière gratuite à Paris 17e : Batignolles, Legendre-Lévis, Épinettes. Avis de valeur écrit sous 24 heures.",
-    titreAgence: 'Agence immobilière Paris 17e, Batignolles | Trudaines',
+    titreAgence: 'Agence immobilière Paris 17e, Épinettes, Cardinet | Trudaines',
     descriptionAgence:
-      "Agence immobilière pour vendre aux Batignolles, rue Legendre, Cardinet et Épinettes. Prix par rue, ventes signées.",
+      "Agence immobilière pour vendre dans le 17e : Épinettes, Cardinet, rue Legendre et Batignolles. Prix par rue, ventes signées.",
     hrefAgence: '/agence-immobiliere-paris-17',
     intro:
       "Le 17e se lit en trois marchés qui n'ont presque rien en commun. Les Batignolles et leur square, où la demande familiale est constante. Les Épinettes et Brochant, plus abordables, portés par le prolongement du tramway et par Clichy Batignolles. Et la plaine Monceau, qui relève d'un autre budget. Estimer ici suppose de savoir dans lequel des trois se trouve votre rue.",
@@ -271,11 +262,6 @@ export const secteurs: Secteur[] = [
         question: "Estimez-vous tout type de bien immobilier dans le 17e ?",
         reponse:
           "Oui : appartement, duplex, atelier, maison de ville, hôtel particulier ou immeuble, des Batignolles aux Épinettes et de Cardinet à la place de Clichy. La fourchette en ligne est calculée pour les appartements, parce que ce sont eux que les ventes signées mesurent rue par rue. Pour les autres biens, l'estimation se fait sur place, avec un avis de valeur écrit sous 24 heures.",
-      },
-      {
-        question: "Quel est le prix au mètre carré dans le 17e arrondissement ?",
-        reponse:
-          reponsePrix('75017', "L'écart entre ces deux bornes mesure ce qu'une moyenne d'arrondissement ne dit pas : l'adresse, l'étage, l'ascenseur, l'état du bien et celui de la copropriété. Nous publions le détail rue par rue."),
       },
       {
         question: "Les Batignolles se vendent-elles plus cher que les Épinettes ?",
@@ -326,11 +312,6 @@ export const secteurs: Secteur[] = [
       "10 172 à 21 143 € le m², du premier au neuvième décile des ventes d'appartements de janvier 2024 à décembre 2025",
     faq: [
       {
-        question: 'Quel est le prix au mètre carré dans le 7e arrondissement ?',
-        reponse:
-          reponsePrix('75007', "Entre ces deux bornes, c'est l'adresse, l'étage, la vue, l'état et la copropriété qui font le prix. Nous publions le détail rue par rue."),
-      },
-      {
         question: 'Comment vendre discrètement dans le 7e ?',
         reponse:
           "Par une vente confidentielle : pas de panneau, une diffusion choisie ou aucune, des visites réservées aux acquéreurs dont le financement est vérifié. La contrepartie est un délai souvent plus long. Nous en parlons au premier rendez-vous pour décider ensemble.",
@@ -343,7 +324,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Que se passe-t-il après l'estimation, suis-je engagé ?",
         reponse:
-          "Non. L'avis de valeur écrit ne vous engage à rien, et il est offert si vous vendez dans les trois mois. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
+          "Non. L'avis de valeur écrit ne vous engage à rien, et il est offert si vous vendez dans les trois mois, 300 € TTC sinon. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
       },
     ],
   },
@@ -369,11 +350,6 @@ export const secteurs: Secteur[] = [
       "8 010 à 15 313 € le m², du premier au neuvième décile des ventes d'appartements de janvier 2024 à décembre 2025",
     faq: [
       {
-        question: 'Quel est le prix au mètre carré dans le 16e arrondissement ?',
-        reponse:
-          reponsePrix('75016', "L'écart dit tout de l'arrondissement : la rue, l'étage, la vue et l'immeuble font le prix. Nous publions le détail rue par rue."),
-      },
-      {
         question: 'Comment se vend un grand appartement familial dans le 16e ?',
         reponse:
           "Avec un prix juste dès le premier jour et un dossier complet avant la première visite : diagnostics, procès-verbaux d'assemblée générale, travaux votés, charges. Les acheteurs de grandes surfaces comparent beaucoup et financent souvent avec une vente préalable : nous vérifions leur calendrier avant de les recevoir.",
@@ -386,7 +362,7 @@ export const secteurs: Secteur[] = [
       {
         question: "Que se passe-t-il après l'estimation, suis-je engagé ?",
         reponse:
-          "Non. L'avis de valeur écrit ne vous engage à rien, et il est offert si vous vendez dans les trois mois. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
+          "Non. L'avis de valeur écrit ne vous engage à rien, et il est offert si vous vendez dans les trois mois, 300 € TTC sinon. Vous le gardez, même si vous vendez plus tard ou avec une autre agence.",
       },
     ],
   },

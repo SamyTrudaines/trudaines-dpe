@@ -6,15 +6,15 @@ prixMoyenM2: 10 400 € le m², médiane pondérée des voies mesurées
 fourchette: 7 800 à 13 100 € le m², du premier au neuvième décile pondéré des voies du quartier
 chapo: Le village des Batignolles a gardé son square, son marché et ses terrasses, et gagné une gare du Grand Paris. La demande familiale y est constante, l'offre courte.
 ordre: 6
-dateMaj: 2026-10-18
+dateMaj: 2026-12-30
 titreSeo: Immobilier Batignolles, Paris 17e | Prix et vente - Trudaines
-descriptionSeo: Prix au mètre carré et marché du quartier des Batignolles, Paris 17e, calculés sur 738 ventes signées. Estimation écrite par l'agence Trudaines.
+descriptionSeo: "Prix au m² de chaque rue des Batignolles, Paris 17e, d'après les ventes signées devant notaire. Estimation en ligne ou avis de valeur écrit."
 photos:
   - src: /images/quartiers/batignolles-rue.webp
     alt: Immeuble de pierre ouvragée, arbres et ciel bleu
 faits:
   - titre: Typologies dominantes
-    valeur: Deux et trois pièces d'immeubles faubouriens et haussmanniens, surface médiane de 40 m²
+    valeur: Deux pièces d'abord, puis trois pièces, dans des immeubles faubouriens et haussmanniens
   - titre: Profil des acheteurs
     valeur: Familles et couples attachés à l'esprit village, actifs arrivés avec la ligne 14
   - titre: Ventes d'appartements analysées
@@ -31,10 +31,10 @@ Le quartier a changé d'échelle en une décennie. Le parc Martin Luther King et
 
 ## Ce que disent les ventes signées
 
-Sur les onze voies du cœur du quartier que nous mesurons, 738 ventes d'appartements ont été signées devant notaire en 2024 et 2025. La médiane pondérée ressort à 10 400 € le mètre carré, avec un premier décile à 7 800 € et un neuvième à 13 100 €. Cet écart de plus de 5 000 € au mètre carré dit ce que la moyenne cache : l'étage, l'ascenseur, l'état, la copropriété et la rue pèsent ici davantage que partout ailleurs dans le 17e.
+Les prix affichés en haut de cette page viennent des ventes d'appartements signées devant notaire dans les rues du quartier. Ils sont recalculés à chaque parution de la base publique, en avril et en octobre. La médiane change d'une rue à l'autre, et l'écart entre deux ventes d'une même rue est souvent plus grand encore : c'est ce que pèsent l'étage, l'ascenseur, l'état du bien et la copropriété.
 
-La surface médiane vendue, 40 mètres carrés, raconte le parc réel : beaucoup de deux pièces d'immeubles faubouriens, des trois pièces disputés, et des familles qui réunissent deux lots faute de grandes surfaces disponibles.
+Les tailles vendues racontent le parc réel : beaucoup de deux pièces d'immeubles faubouriens, des trois pièces disputés, moins de grands appartements que dans le reste du 17e, et des familles qui réunissent deux lots faute de surface disponible.
 
 ## Les rues, une par une
 
-La rue des Dames, la rue Nollet et la rue Lemercier tiennent le haut du quartier, autour de 10 500 € le mètre carré en médiane. La rue des Moines, plus commerçante et plus mélangée, ressort à 9 860 €. Le boulevard des Batignolles, à la frontière du 8e, dépasse 11 000 €. Chacune de ces voies a sa page, avec sa médiane, ses déciles et ses typologies, calculés sur les ventes signées.
+La rue Nollet, la rue Lemercier et la rue des Dames se tiennent de près. La rue des Moines, plus commerçante et plus mélangée, se vend un peu moins cher, et l'avenue de Clichy, très passante, nettement moins. Le boulevard des Batignolles, à la frontière du 8e, se vend au-dessus. Chacune de ces voies a sa page, avec sa médiane, ses déciles et ses typologies, calculés sur les ventes signées.

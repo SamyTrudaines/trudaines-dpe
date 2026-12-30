@@ -6,7 +6,7 @@ prixMoyenM2: 9 050 € le m²
 fourchette: 6 100 à 11 500 € le m², du premier au neuvième décile
 chapo: Le nord du 10e, entre la gare du Nord et le square Rocroy, offre des volumes plus généreux à budget équivalent que le 9e voisin.
 ordre: 5
-dateMaj: 2026-10-18
+dateMaj: 2026-12-30
 titreSeo: Immobilier Lariboisière Rocroy, Paris 10e | Prix et vente - Trudaines
 descriptionSeo: Prix au mètre carré et marché du quartier Lariboisière Rocroy, Paris 10e. Estimation écrite et vente accompagnée par l'agence Trudaines.
 photos:
@@ -14,13 +14,11 @@ photos:
     alt: Façade de gare en pierre, horloge et statues
 faits:
   - titre: Typologies dominantes
-    valeur: Trois et quatre pièces, beaux volumes dans des immeubles de la fin du dix neuvième
+    valeur: Un peu plus de la moitié de studios et de deux pièces, et des grands appartements plus fréquents que dans le reste du 10e
   - titre: Profil des acheteurs
     valeur: Acheteurs venus du 9e avec un budget contraint, familles cherchant de la surface
   - titre: Ventes d'appartements analysées
     valeur: 165 ventes, de janvier à décembre 2025
-  - titre: Surface médiane vendue
-    valeur: 51 m²
 ---
 
 ## Le marché de Lariboisière-Rocroy
@@ -38,11 +36,11 @@ Le secteur Rocroy, autour du square et des rues d'Abbeville, de Belzunce et Boss
 
 ## Ce que disent les ventes signées
 
-Sur les douze derniers mois publiés, de janvier à décembre 2025, 165 ventes d'appartements ont été enregistrées dans ce périmètre. La médiane ressort à 9 050 € le m², le premier décile à 6 100 € et le neuvième à 11 500 €. La surface médiane vendue est de 51 m².
+Les prix affichés en haut de cette page viennent des ventes d'appartements signées dans les rues du quartier. Ils sont recalculés à chaque parution de la base publique, en avril et en octobre. Les rues proches du 9e, comme la rue du Faubourg-Poissonnière et la rue de Paradis, sont les plus chères. La rue de Compiègne et la rue Ambroise-Paré, au contact de la gare du Nord, sont les moins chères.
 
-Les 5 400 € le m² qui séparent le premier du neuvième décile ne sont pas du bruit statistique. Ils mesurent ce que pèsent ici l'étage, la vue, l'exposition et l'état du bien. C'est exactement la part qu'aucune base de données ne tranche à votre place, et que la visite sert à situer.
+Dans une même rue, l'écart entre deux ventes reste large. Il mesure ce que pèsent ici l'étage, la vue, l'exposition et l'état du bien. Aucune base de données ne tranche cette part à votre place : c'est la visite qui la situe.
 
-Source : demandes de valeurs foncières publiées par la direction générale des finances publiques, millésime du 5 avril 2026, dernier disponible. Appartements uniquement, ventes hors multilots, c'est-à-dire les actes ne portant que sur un seul logement. Le périmètre retenu est un rayon de 500 mètres autour de la rue de Rocroy, à l'intérieur du 10e arrondissement. La surface de ce fichier est la surface réelle bâtie, qui peut s'écarter de quelques mètres carrés de la surface Carrez.
+Source : demandes de valeurs foncières publiées par la direction générale des finances publiques. Appartements uniquement, ventes hors multilots, c'est-à-dire les actes ne portant que sur un seul logement. La surface de ce fichier est la surface réelle bâtie, qui peut s'écarter de quelques mètres carrés de la surface Carrez.
 
 ## Vendre dans ce quartier
 

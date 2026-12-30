@@ -123,6 +123,24 @@ export const estimationsQuartiers: EstimationQuartier[] = [
     ],
   },
   {
+    slug: 'rocroy',
+    nom: 'Rocroy',
+    dans: 'autour de la rue de Rocroy',
+    secteur: 'paris-10',
+    codePostal: '75010',
+    zone: 'lariboisiere-rocroy',
+    quartiersBiens: [],
+    lien: { href: '/quartiers/lariboisiere-rocroy', libelle: 'Le marché de Lariboisière-Rocroy' },
+    titreSeo: 'Estimation appartement Rocroy, Saint-Vincent-de-Paul, Paris 10',
+    chapo:
+      "Autour de la rue de Rocroy et de l'église Saint-Vincent-de-Paul, le prix change vite : plus haut vers la rue du Faubourg-Poissonnière et le 9e, plus bas devant la gare du Nord. Votre estimation part des ventes signées de votre rue, pas d'une moyenne du 10e.",
+    paragraphes: [
+      "Les grands appartements y sont plus fréquents que dans le reste du 10e, rue de Rocroy et rue de Chabrol en particulier. Les familles qui les achètent ont souvent commencé par le 9e. Elles comparent le volume, l'étage, le calme et la distance aux gares : ce sont ces points que nous regardons d'abord chez vous.",
+      "Nous n'avons pas encore de fiche de vente à vous montrer dans le 10e, et nous préférons vous le dire. Notre bureau, 2 rue Livingstone, est à environ 600 mètres de la rue de Rocroy à vol d'oiseau.",
+    ],
+    ruesQuestions: ['rue-rocroy-10', 'rue-de-chabrol-10', 'rue-saint-vincent-de-paul-10'],
+  },
+  {
     slug: 'saint-georges',
     nom: 'Saint-Georges',
     dans: 'dans le quartier Saint-Georges',
@@ -187,13 +205,6 @@ export const estimationsQuartiers: EstimationQuartier[] = [
       "Les biens les plus recherchés y sont les deux et trois pièces lumineux, en étage, dans des immeubles anciens bien tenus. Nous visitons votre appartement, puis nous vous remettons un avis de valeur écrit qui cite les ventes signées autour de chez vous.",
     ],
     titreSeo: 'Estimation appartement Abbesses, Montmartre | Trudaines',
-    questions: [
-      {
-        question: 'Une vue sur Paris change-t-elle vraiment le prix ?',
-        reponse:
-          "Oui, souvent nettement. Une vue dégagée, un dernier étage et une rue calme sont ce que les acheteurs de la Butte paient le plus cher. Nous les comparons à des ventes réelles de biens équivalents, pas à une moyenne, et l'écart est écrit dans votre avis de valeur.",
-      },
-    ],
     ruesQuestions: ['rue-des-abbesses-18', 'rue-lepic-18', 'rue-ravignan-18'],
   },
   {
