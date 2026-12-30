@@ -68,6 +68,13 @@ const biens = defineCollection({
      */
     archive: z.boolean().default(false),
     /**
+     * Visite en vidéo, verticale, hébergée sur le site : fichier dans public/videos (H.264, 720 px de
+     * large, quelques Mo), image d'attente dans public/images/videos.
+     */
+    video: z
+      .object({ src: z.string(), affiche: z.string(), secondes: z.number(), date: z.string(), texte: z.string() })
+      .optional(),
+    /**
      * Voie du bien, sans numéro : l'adresse approximative des flux des portails.
      * Ses coordonnées, centroïde de la voie, viennent de src/data/rues-geo.json.
      */

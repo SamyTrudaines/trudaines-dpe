@@ -1,0 +1,39 @@
+---
+import { evt } from '../lib/entonnoir';
+
+/**
+ * Visite d'un bien en vidéo verticale. Rien ne se charge avant le clic, sauf l'image d'attente : ni
+ * lecture automatique, ni lecteur extérieur. Les sous-titres sont dans l'image.
+ */
+interface Props {
+  video: { src: string; affiche: string; secondes: number; texte: string };
+  titre: string;
+}
+const { video, titre } = Astro.props;
+---
+<section id="video" class="video-bien" aria-labelledby="video-titre">
+  <video
+    controls
+    playsinline
+    preload="none"
+    poster={video.affiche}
+    width="720"
+    height="1280"
+    aria-label={`Visite en vidéo : ${titre}`}
+    data-video-bien={evt('fiche', 'video')}
+  >
+    <source src={video.src} type="video/mp4" />
+  </video>
+  <div>
+    <h2 id="video-titre" class="titre-2">La visite en vidéo</h2>
+    <p class="mt-6 text-[color:var(--color-ardoise)]">{video.texte}</p>
+    <p class="mt-6"><a href="#demande-visite" class="bouton" data-evt={evt('fiche', 'video', 'visite')}>Demander une visite</a></p>
+  </div>
+</section>
+
+<script>
+  /* Première lecture seulement : une pause puis une reprise ne comptent pas deux fois. */
+  for (const video of document.querySelectorAll<HTMLVideoElement>('[data-video-bien]')) {
+    video.addEventListener('play', () => window.trudainesEvent?.(video.dataset.videoBien ?? ''), { once: true });
+  }
+</script>

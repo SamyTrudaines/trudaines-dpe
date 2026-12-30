@@ -26,6 +26,12 @@ offMarket: false
 archive: false
 ordre: 20
 rue: "Rue de Belleville"
+video:
+  src: /videos/appartement-3-pieces-57m2-balcon-belleville-telegraphe.mp4
+  affiche: /images/videos/appartement-3-pieces-57m2-balcon-belleville-telegraphe.webp
+  secondes: 40
+  date: "2026-12-30"
+  texte: "Samy Santamarina vous fait visiter l'appartement en 40 secondes : la double réception modulable, les rangements, la cuisine, la chambre et le balcon à l'ouest."
 description: "Sur les hauteurs de Belleville, à deux minutes du métro Télégraphe, un appartement de 3 pièces de 57,21 m² au 2e étage avec ascenseur, prolongé d'un balcon orienté ouest sur une vue dégagée et arborée. Double réception modulable, cave et parking fermé, dans une copropriété des années 1970 avec gardienne."
 photos:
   - src: /images/biens/appartement-3-pieces-57m2-balcon-belleville-telegraphe/01.webp
