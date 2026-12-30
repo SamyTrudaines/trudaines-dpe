@@ -115,11 +115,17 @@ const VOIE = new RegExp(
 const ORDINAUX = ['premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième', 'septième', 'huitième', 'neuvième', 'dixième', 'onzième', 'douzième', 'treizième', 'quatorzième', 'quinzième', 'seizième', 'dix-septième', 'dix-huitième', 'dix-neuvième', 'vingtième'];
 const cpArrondissement = (rang) => (rang >= 1 && rang <= 20 ? `750${String(rang).padStart(2, '0')}` : '');
 
+const ABREGES = { St: 'Saint', Ste: 'Sainte', Dr: 'Docteur', Pr: 'Professeur', Gal: 'Général', Mal: 'Maréchal', Cdt: 'Commandant', Col: 'Colonel', Av: 'Avenue', Bd: 'Boulevard', Bld: 'Boulevard' };
+/** Espaces simples, et abréviations développées : leur point couperait l'adresse (« 2 rue St. Vincent »). */
+const aplatir = (texte) =>
+  (texte ?? '').replace(/\s+/g, ' ').replace(/(?<![\p{L}])(St|Ste|Dr|Pr|Gal|Mal|Cdt|Col|Av|Bd|Bld)\.\s?(?=[\p{L}])/gu, (_, m) => `${ABREGES[m]} `);
+
 /** Une ligne d'adresse que La Poste peut servir : un numéro, un type de voie, un nom, et rien de la phrase de l'avis. */
 export function ligneDeVoieValide(ligne) {
   return (
     new RegExp(String.raw`^(?:[^,\d]{0,40},\s*)?${NUMERO}\s*,?\s+(?:${TYPES_DE_VOIE})\s\S.{1,50}$`, 'i').test(ligne ?? '') &&
-    !/\b(?:consenti|institu|legs|légataire|notaire|office|domicili|demeurant|identifi|titulaire|crpcen|testament|numéro|arrondissement)/i.test(ligne)
+    !/\b(?:consenti|institu|legs|légataire|notaire|office|domicili|demeurant|identifi|titulaire|crpcen|testament|numéro|arrondissement|célibataire|retrait|veu[fv]|épou|divorc|nationalité|lequel|laquelle|succession)/i.test(ligne) &&
+    !/(?:\s|['’])(?:st|ste|dr|pr|gal|mal|cdt|col|du|de|des|d|la|le|les|l|et|est|a|à)$/i.test(ligne)
   );
 }
 
@@ -129,20 +135,38 @@ export const villeValide = (ville) => /^\p{L}[\p{L}' ’-]{1,38}$/u.test(ville ?
 /** Nom de famille d'un notaire : « Maître Marie LE BRUN » donne « BRUN ». */
 const nomDeFamille = (notaire) => (notaire ?? '').replace(/^(?:ma[îi]tre|me)\.?\s+/i, '').split(',')[0].trim().split(/\s+/).at(-1);
 
+/** Ce qui clôt la présentation d'un notaire : l'adresse imprimée ensuite est celle d'un autre. */
+const FIN_ETUDE = new RegExp(
+  [
+    String.raw`\s(?:Ma[îi]tre|MA[ÎI]TRE|Me|Madame|Monsieur|Mademoiselle|Mme|Mlle|M\.)\s+\p{Lu}`,
+    String.raw`\s(?:ayant\s+)?(?:demeur|domicili|r[ée]sidant)`,
+    String.raw`\s[Nn][ée]e?\s+(?:à|le)\s`,
+    String.raw`\s[Dd][ée]c[ée]d`,
+    String.raw`[Ll][ée]gataire|LEGATAIRE|[Aa]ssociation|[Ff]ondation|[Gg]reffe|[Tt]ribunal|[Pp]our avis`,
+    String.raw`\s(?:et|rang|minutes)\s+(?:de|à)\s+l['’][Oo]ffice`,
+    String.raw`\sle\s+\d{1,2}(?:er)?\s+\p{L}+\s+\d{4}|\sen date du\s`,
+  ].join('|'),
+  'u'
+);
+
+const PARTICULE = String.raw`(?:de|du|des|la|le|van|von|d['’])`;
+const MOT_NOM = String.raw`(?!Notaire|NOTAIRE)\p{Lu}[\p{L}'’.-]*`;
+const NOM = String.raw`(?:${PARTICULE}\s*)*${MOT_NOM}(?:\s+(?:${PARTICULE}\s*)*${MOT_NOM}){0,8}`;
+const MAITRE = String.raw`(?<!\p{L})(?:Ma[îi]tre|MA[ÎI]TRE|Me)\.?\s+(${NOM})`;
+
 /**
  * Adresse de l'étude : la voie imprimée après une mention du notaire, avec sa ville et son code
- * postal. La lecture s'arrête à un confrère, à une personne ou à un domicile : mieux vaut aucune
- * adresse que celle d'un autre.
+ * postal. La lecture s'arrête à un confrère, à une personne, à un domicile ou à un autre
+ * organisme : mieux vaut aucune adresse que celle d'un autre.
  */
 export function adresseEtude(texte, notaire) {
   const nom = nomDeFamille(notaire);
   if (!nom || nom.length < 3) return null;
-  const plat = (texte ?? '').replace(/\s+/g, ' ');
-  for (const mention of [...plat.matchAll(new RegExp(nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'))].reverse()) {
-    const debut = mention.index + nom.length;
-    const suite = plat
-      .slice(debut, debut + 480)
-      .split(/\s(?:Ma[îi]tre|MA[ÎI]TRE|Me|Madame|Monsieur|Mademoiselle|Mme|Mlle|M\.)\s+[A-ZÀ-Ý]|\s(?:ayant\s+)?(?:demeur|domicili)|\s[Nn][ée]e?\s+(?:à|le)\s|\s[Dd][ée]c[ée]d/)[0];
+  const plat = aplatir(texte);
+  const mentions = [...plat.matchAll(new RegExp(MAITRE, 'gu'))].filter((m) => [nom, nom.toUpperCase()].includes(nomDeFamille(m[0])));
+  for (const mention of mentions.reverse()) {
+    const debut = mention.index + mention[0].length;
+    const suite = plat.slice(debut, debut + 480).split(FIN_ETUDE)[0];
     for (const voie of suite.matchAll(VOIE)) {
       const avant = suite.slice(0, voie.index);
       const apres = suite.slice(voie.index + voie[0].length, voie.index + voie[0].length + 40);
@@ -160,51 +184,71 @@ export function adresseEtude(texte, notaire) {
   return null;
 }
 
-const PARTICULE = String.raw`(?:de|du|des|la|le|van|von|d['’])`;
-const MOT_NOM = String.raw`(?!Notaire|NOTAIRE)\p{Lu}[\p{L}'’.-]*`;
-const NOM = String.raw`(?:${PARTICULE}\s*)*${MOT_NOM}(?:\s+(?:${PARTICULE}\s*)*${MOT_NOM}){0,8}`;
-
-/** Notaires à qui adresser l'opposition, dans l'ordre de l'avis ; « susnommé » seul renvoie au dernier nommé avant. */
+/**
+ * Le notaire chargé de la succession : le premier nommé dans la phrase sur l'opposition, et ceux
+ * que « et de Maître » lui associe. « Susnommé » renvoie au dernier nommé avant. Jamais le
+ * notaire du dépôt ou le signataire de l'avis à sa place : vide plutôt qu'un autre.
+ */
 export function notairesCharges(plat) {
-  const maitres = [...plat.matchAll(new RegExp(String.raw`\b(?:Ma[îi]tre|MA[ÎI]TRE|Me)\.?\s+(${NOM})`, 'gu'))];
-  const phrases = [...plat.matchAll(/oppositions?\b(?=.{0,260}?(?:aupr[èe]s|entre les mains))/gi)];
-  const debut = phrases.at(-1)?.index;
+  const maitres = [...plat.matchAll(new RegExp(MAITRE, 'gu'))].map((m) => ({ nom: m[0].trim(), index: m.index, fin: m.index + m[0].length }));
   // « Me X » se lit « Maître Prénom X » quand l'avis le nomme ainsi ailleurs.
-  const complet = (nom) => maitres.map((m) => m[0].trim()).filter((m) => nomDeFamille(m) === nomDeFamille(nom)).sort((a, b) => b.length - a.length)[0] ?? nom;
-  if (debut === undefined) return maitres.slice(-1).map((m) => complet(m[0].trim()));
-  const apres = maitres.filter((m) => m.index > debut && m.index < debut + 520);
-  const choisis = apres.length ? apres : maitres.filter((m) => m.index < debut).slice(-1);
-  return choisis.map((m) => complet(m[0].trim()));
+  const complet = ({ nom }) => maitres.map((m) => m.nom).filter((m) => nomDeFamille(m) === nomDeFamille(nom)).sort((a, b) => b.length - a.length)[0];
+  const phrase = [...plat.matchAll(/oppositions?\b.{0,260}?(?:aupr[èe]s|entre les mains)/gi)].at(-1);
+  if (!phrase) {
+    const noms = new Set(maitres.map((m) => nomDeFamille(m.nom).toUpperCase()));
+    return noms.size === 1 ? [complet(maitres[0])] : [];
+  }
+  const debut = phrase.index + phrase[0].length;
+  const suite = plat.slice(debut).split(/\.\s+(?=\p{Lu})|[Pp]our avis|re[çc]ue?\s+par/u)[0];
+  const premier = maitres.findIndex((m) => m.index >= debut && m.index < debut + suite.length);
+  if (premier < 0) return /sus-?\s?(?:nomm|d[ée]sign|dit)|pr[ée]cit|dudit|ledit/i.test(suite) ? maitres.filter((m) => m.index < debut).slice(-1).map(complet) : [];
+  const choisis = [maitres[premier]];
+  for (const m of maitres.slice(premier + 1)) {
+    if (!/^\s*,?\s*et\s+(?:de\s+)?$/.test(plat.slice(choisis.at(-1).fin, m.index))) break;
+    choisis.push(m);
+  }
+  return choisis.map(complet);
 }
 
 const CIVILITE = String.raw`(?:M\.|Mme|Mlle|Madame|Monsieur|Mademoiselle)`;
-/** La personne décédée : jamais le conjoint, l'ex-conjoint ou le veuf cité dans la même phrase. */
+const DEMEURANT = String.raw`(?:demeurant|ayant demeur[ée]|domicili[ée]e?|r[ée]sidant)(?:\s*,?\s*(?:(?:en|de) son vivant|en dernier lieu|au jour d[eu] (?:son )?d[ée]c[èe]s|lors de son d[ée]c[èe]s|fiscalement))*\s*,?\s+(?:(?:à|au|a)\s+|(?=\d))`;
+/** La personne décédée, jusqu'à son domicile : jamais le conjoint, l'ex-conjoint ou un tiers cité dans la même phrase. */
 const DEFUNT = new RegExp(
-  String.raw`(?<!(?:\b(?:de|d'|avec|et|[ée]poux|[ée]pouse|veuve|veuf)\s))(${CIVILITE}\s+(?:${MOT_NOM}(?:,\s*${MOT_NOM}){1,5}\s+\p{Lu}{2,}[\p{Lu}'’-]*|${NOM})(?:\s*\([^)]{3,80}\)|\s+n[ée]e\s+(?!à\b|le\b)${NOM})?)(?=[\s,(;])(?:[^.]|(?<=\bM)\.){0,320}?(?:demeurant|ayant demeur[ée]|domicili)`,
+  String.raw`(?<!(?:(?<!\p{L})(?:de|d'|avec|et|par|[ée]poux|[ée]pouse|veuve|veuf)\s))(${CIVILITE}\s+(?:${MOT_NOM}(?:,\s*${MOT_NOM}){1,5}\s+\p{Lu}{2,}[\p{Lu}'’-]*|${NOM})(?:\s*\([^)]{3,80}\)|\s+n[ée]e\s+(?!à\b|le\b)${NOM})?)(?=[\s,(;])((?:[^.]|(?<=(?<!\p{L})M)\.){0,320}?)${DEMEURANT}`,
   'u'
 );
+const CONJOINT = new RegExp(String.raw`(?:[ée]poux|[ée]pouse|veuve|veuf|divorc[ée]e?|s[ée]par[ée]e?|mari[ée]e?|partenaire|pacs[ée]e?|conjointe?)[^,.]{0,40}?${CIVILITE}\s+${NOM}`, 'gu');
+const FIN_DOMICILE =
+  /\s*[,;]?\s*n[ée]e?\s+(?:à|le|en)\s|(?<!(?<!\p{L})\p{Lu})\.\s(?!\d)|\.$|\s*[,;]?\s*d[ée]c[ée]d|\s*,?\s+(?:a|à)\s+(?:consenti|institu|par\s|l[ée]gu)|\s*;|\s*,\s*(?:c[ée]libataire|retrait|veu[fv]|[ée]pou[xs]|divorc|mari[ée]|de nationalit|laquelle|lequel|non li|sans profession)/iu;
+
+/** Le défunt et son domicile, lus ensemble et seulement avant la désignation des légataires, qui peuvent être nommés avec leur adresse. */
+function lireDefunt(plat) {
+  const zone = plat.split(/(?<!\p{L})(?:institu[ée]|consenti|l[ée]gu[ée])(?!\p{L})|l[ée]gataires?[^.:]{0,60}:/iu)[0];
+  const m = zone.match(DEFUNT);
+  if (!m) {
+    // « Prénom NOM, retraitée, demeurant à », sans civilité, en tête de l'avis ou d'une phrase.
+    const nu = zone.match(new RegExp(String.raw`(?:^\s*|[.:\d]\s+)((?:\p{Lu}[\p{Ll}'’-]+\s+){1,6}\p{Lu}{2}[\p{Lu}'’ -]*?)\s*,([^.]{0,80}?)${DEMEURANT}(.*)$`, 'u'));
+    if (nu && !new RegExp(String.raw`${CIVILITE}\s+\p{Lu}`, 'u').test(nu[2])) return { defunt: nu[1], domicile: nu[3].split(FIN_DOMICILE)[0] };
+    const [, defunt = '', reste = ''] = zone.match(new RegExp(String.raw`(?<!\p{L})(\p{Lu}[\p{Lu}' -]{1,40}\s*\([^)]{3,80}\))\s*,?\s*${DEMEURANT}(.*)$`, 'u')) ?? [];
+    return { defunt, domicile: reste.split(FIN_DOMICILE)[0] };
+  }
+  // Une autre personne entre le défunt et « demeurant » : l'adresse peut être la sienne.
+  if (new RegExp(String.raw`${CIVILITE}\s+\p{Lu}`, 'u').test(m[2].replace(CONJOINT, ''))) return { defunt: m[1], domicile: '' };
+  return { defunt: m[1], domicile: zone.slice(m.index + m[0].length).split(FIN_DOMICILE)[0] };
+}
 
 /** Champs d'un avis (page d'annonces-legales.fr ou texte du JSS), tels qu'imprimés ; vide quand le texte ne les donne pas. */
 export function lireAvis(html) {
   const bloc = html.includes('class="ad-text-wrapper">')
     ? html.split('class="ad-text-wrapper">')[1].split('La présentation de votre annonce')[0]
     : html;
-  const texte = texteBrut(bloc).replace(/\n+/g, ' ');
-  const plat = texte.replace(/\s+/g, ' ');
-  const defunt =
-    plat.match(DEFUNT)?.[1] ??
-    plat.match(/([A-ZÀ-Ý][A-ZÀ-Ý' -]{1,40}\s*\([^)]{3,80}\))\s*,?\s*(?:en son vivant\s+)?(?:demeurant|domicili)/)?.[1] ??
-    '';
-  const domicile =
-    plat.match(
-      /(?:demeurant|ayant demeur[ée]|domicili[ée]e?)\s+(?:(?:en|de) son vivant\s+)?(?:à|au|a)\s+(.{5,200}?)(?:\s*[,;]?\s*n[ée]e?\s+(?:à|le|en)\s|\.\s(?!\d)|\.$|\s*[,;]?\s*d[ée]c[ée]d|\s*,?\s+(?:a|à)\s+(?:consenti|institu|par\s|l[ée]gu)|\s*;)/i
-    )?.[1] ?? '';
+  const plat = aplatir(texteBrut(bloc));
+  const { defunt, domicile } = lireDefunt(plat);
   // « demeurant à X (maison de retraite), mais domiciliée fiscalement à Y » : le logement est à Y.
-  const adresse = domicile.replace(/^.*\bmais\s+(?:[^,]{0,20}\s)?(?:domicili[ée]e?|r[ée]sida?nte?)[^,]{0,20}?\s+à\s+/i, '').replace(/[\s,;]+(?:et|est)?$/, '');
-  const codePostal = adresse.match(/\b75(?:0\d{2}|116)\b/)?.[0] ?? cpArrondissement(Number(adresse.match(/^paris\s*\(?\s*(\d{1,2})\s*(?:er|ème|eme|è|e)(?!\p{L})/iu)?.[1]));
+  const adresse = domicile.slice(0, 200).replace(/^.*\bmais\s+(?:[^,]{0,20}\s)?(?:domicili[ée]e?|r[ée]sida?nte?)[^,]{0,20}?\s+à\s+/i, '').replace(/[\s,;]+(?:(?:et|est|a|à)\s*)?$/, '');
+  const codePostal = adresse.match(/\b75(?:0\d{2}|116)\b/)?.[0] ?? cpArrondissement(Number(adresse.match(/(?:^|\s)paris\s*\(?\s*(\d{1,2})\s*(?:er|ème|eme|è|e)(?!\p{L})/iu)?.[1]));
   const deces = plat.match(/d[ée]c[ée]d[ée]e?\s.{0,160}?\ble\s+(\d{2}\/\d{2}\/\d{4}|\d{1,2}(?:er)?\s+\p{L}+\s+\d{4})/iu)?.[1] ?? '';
-  const charges = notairesCharges(plat);
-  const lus = charges.map((notaire) => ({ notaire, etude: adresseEtude(plat, notaire) }));
+  const lus = notairesCharges(plat).map((notaire) => ({ notaire, etude: adresseEtude(plat, notaire) }));
   const { notaire, etude } = lus.find((n) => n.etude) ?? lus[0] ?? { notaire: '', etude: null };
   return {
     legs: /l[ée]gataire\s+(?:à titre\s+)?universel|legs\s+universel/i.test(plat),
@@ -327,7 +371,11 @@ export function adressePostale(adresse) {
   const parisienne = adresse.match(/^PARIS[^(]*\((75\d{3})\)\s*,?\s*(.+)$/i);
   if (parisienne) return `${parisienne[2]}, ${parisienne[1]} Paris`;
   const [, rang, voie] = adresse.match(/^PARIS\s*\(?\s*(\d{1,2})\s*(?:er|ème|eme|è|e)(?!\p{L})(?:\s*arrondissement)?\s*\)?\s*,?\s*(.+)$/iu) ?? [];
-  return cpArrondissement(Number(rang)) ? `${voie}, ${cpArrondissement(Number(rang))} Paris` : adresse;
+  if (cpArrondissement(Number(rang))) return `${voie}, ${cpArrondissement(Number(rang))} Paris`;
+  // « 5 rue Lepic à PARIS (75018) », « 5 rue Lepic, PARIS 18ème ».
+  const [, avant, code, numero] = adresse.match(/^(\d.+?)\s*,?\s+(?:à\s+)?PARIS\b[^(\d]*(?:\d{1,2}\s*(?:ER|ÈME|EME|È|E)[^(\d]*)?(?:\((75\d{3})\)|(?<=\s(\d{1,2})\s*(?:ER|ÈME|EME|È|E)\s*(?:arrondissement)?))\s*$/iu) ?? [];
+  const cp = code ?? cpArrondissement(Number(numero));
+  return cp ? `${avant}, ${cp} Paris` : adresse;
 }
 
 /** Adresse sur deux lignes pour l'enveloppe. */
@@ -438,14 +486,19 @@ function message(avis) {
         `<p style="margin:0 0 16px;font-size:12px;line-height:1.6;color:#5f6268">Avis tel que publié, pour vérifier le notaire : ${echapper(a.texte)}</p>`
     )
     .join('');
+  const nonLus = avis
+    .filter((a) => a.priorite !== 'oui' && !a.code_postal)
+    .map((a) => `<li>${echapper(a.defunt || 'Défunt non lu')} <a href="${echapper(a.lien)}">avis</a></li>`)
+    .join('');
   const autres = avis
-    .filter((a) => a.priorite !== 'oui')
-    .map((a) => `<li>${echapper(a.code_postal || 'arrondissement non lu')} · ${echapper(a.defunt)} · ${echapper(a.notaire)} <a href="${echapper(a.lien)}">avis</a></li>`)
+    .filter((a) => a.priorite !== 'oui' && a.code_postal)
+    .map((a) => `<li>${echapper(a.code_postal)} · ${echapper(a.defunt)} · ${echapper(a.notaire)} <a href="${echapper(a.lien)}">avis</a></li>`)
     .join('');
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#ffffff;font-family:Helvetica,Arial,sans-serif">
 <div style="max-width:680px;margin:0 auto;padding:32px 24px;color:#1d1d1b;font-size:15px;line-height:1.6">
   <p>${prioritaires.length} avis dans le 9e, le 10e, le 17e ou le 18e, ${avis.length - prioritaires.length} ailleurs dans Paris.${essai ? ' Essai : rien n’est écrit dans la feuille.' : ' Tout est dans l’onglet « legataires » de la feuille.'}</p>
   <p>Les lettres partent demain matin. Pour écarter une succession, écris aujourd'hui « à écarter » dans sa colonne statut.</p>
+  ${nonLus ? `<p>Adresse illisible, à regarder. Si le bien est chez toi, complète la ligne dans la feuille et mets « oui » en priorité :</p><ul>${nonLus}</ul>` : ''}
   ${fiches}
   ${autres ? `<h2 style="margin:36px 0 8px;font-family:Georgia,serif;font-size:18px">Ailleurs</h2><ul>${autres}</ul>` : ''}
 </div></body></html>`;
@@ -473,7 +526,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const limite = new Date(Date.now() - JOURS * 86400000).toISOString().slice(0, 10);
   const lignes = [...(await avisJss(limite)), ...(await avisAnnoncesLegales(limite))];
   const connus = essai ? new Set() : await liensConnus();
-  const nouveaux = lignes.filter((l) => !connus.has(l.lien));
+  // Une annonce publiée pendant la lecture décale les pages : le même lien peut revenir deux fois.
+  const nouveaux = lignes.filter((l, i) => !connus.has(l.lien) && lignes.findIndex((x) => x.lien === l.lien) === i);
   console.log(`${lignes.length} avis de succession sur ${JOURS} jours, ${nouveaux.length} nouveau(x).`);
 
   const avis = [];

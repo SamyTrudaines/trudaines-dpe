@@ -71,8 +71,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const SAMY = { email: 'samy.santamarina@trudaines.com', nom: 'Samy Santamarina' };
 const SHEETS = `https://sheets.googleapis.com/v4/spreadsheets/${feuille}`;
 /** Une étape du statut écrite par ce script ; tout autre texte vient de Samy et écarte l'avis. */
-const ETAPE = /^(?:(?:publipostage|lettre) (?:notaire|ayants droit) (?:préparée?|en cours|à vérifier|envoyée)|email notaire envoyé|non repris)(?=\s|$)/;
-const etapes = (statut) => (statut ?? '').split(';').map((s) => s.trim()).filter(Boolean);
+const ETAPE =
+  /^(?:(?:publipostage|lettre) (?:notaire|ayants droit) (?:préparée?|en cours|à vérifier|envoyée)(?: le [\d/-]{8,10})?(?:, non postée)?|email notaire envoyé(?: le [\d/-]{8,10}| en \p{L}+ \d{4})?|non repris : (?:adresse du (?:notaire|défunt) incomplète|lettre ayants droit à envoyer))$/u;
+const etapes = (statut) => (statut ?? '').split(/[;\n]/).map((s) => s.trim()).filter(Boolean);
 const bloque = (s, type) => new RegExp(`^lettre ${type} (?:envoyée|en cours|à vérifier)(?=\\s|$)`).test(s) || (type === 'notaire' && /^email notaire envoyé(?=\s|$)/.test(s));
 
 /** Faut-il écrire cette lettre (« notaire » ou « ayants droit ») pour cet avis ? */
@@ -85,7 +86,7 @@ export function aEnvoyer(statut, type, branche = BRANCHE) {
 
 /** Statut avec l'étape de cette lettre remplacée ; le reste, texte de Samy compris, est gardé. */
 export function nouveauStatut(statut, type, etape) {
-  const autres = etapes(statut).filter((s) => !new RegExp(`^(?:publipostage|lettre) ${type} (?:préparée?|en cours|à vérifier|envoyée)(?=\\s|$)`).test(s) && !/^non repris(?=\s|$)/.test(s));
+  const autres = etapes(statut).filter((s) => !ETAPE.test(s) || !new RegExp(`^(?:publipostage|lettre) ${type} (?:préparée?|en cours|à vérifier|envoyée)(?=\\s|$)`).test(s) && !/^non repris(?=\s|$)/.test(s));
   return [...autres, ...(etape ? [etape] : [])].join(' ; ');
 }
 
@@ -134,9 +135,8 @@ async function marquer(changements, si = () => true) {
   const valeurs = new Map();
   for (const { a, type, etape } of changements) {
     const trouves = avis.filter((x) => empreinte(x) === empreinte(a));
-    if (trouves.length !== 1 || !si(trouves[0].statut, type)) return false;
-    const [{ ligne, statut }] = trouves;
-    valeurs.set(ligne, nouveauStatut(valeurs.get(ligne) ?? statut, type, etape));
+    if (!trouves.length || !trouves.every((x) => si(x.statut, type))) return false;
+    for (const { ligne, statut } of trouves) valeurs.set(ligne, nouveauStatut(valeurs.get(ligne) ?? statut, type, etape));
   }
   if (valeurs.size) {
     const data = [...valeurs].map(([ligne, v]) => ({ range: `legataires!${colStatut}${ligne}`, values: [[v]] }));
@@ -409,12 +409,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         const etape = (mot) => c.avis.map((a) => ({ a, type: c.type, etape: mot && `lettre ${c.type} ${mot} le ${jour}` }));
         // Écrit avant de poster ; un « à écarter » saisi entre-temps, ou un autre passage, arrête la lettre ici.
         if (!(await marquer(etape('en cours'), aEnvoyer))) {
-          resultats.push({ c, issue: 'ecartee', detail: 'statut changé entre-temps' });
+          resultats.push({ c, issue: 'ecartee', detail: 'écartée ou déjà traitée entre-temps' });
           continue;
         }
         const r = await poster(c, pdfBase64);
         resultats.push({ c, ...r });
-        if (!(await marquer(etape({ envoyee: 'envoyée', inconnue: 'à vérifier', refusee: 'préparée' }[r.issue])))) arret = 'une ligne de la feuille est introuvable ou en double';
+        if (!(await marquer(etape({ envoyee: 'envoyée', inconnue: 'à vérifier', refusee: 'préparée' }[r.issue])))) arret = 'une ligne de la feuille est introuvable';
         // Une réponse douteuse vaut pour les suivantes : une seule lettre est en jeu, pas quarante.
         if (r.issue === 'inconnue') arret = 'la réponse de Merci Facteur est à contrôler';
       } catch (e) {
@@ -425,14 +425,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
   } else {
     for (const c of courriers) resultats.push({ c });
-    if (MODE === 'reel' && courriers.length) await marquer(courriers.flatMap((c) => c.avis.map((a) => ({ a, type: c.type, etape: `lettre ${c.type} préparée le ${jour}, non postée` }))));
   }
   const compte = (issue) => resultats.filter((r) => r.issue === issue).length;
   const envoyees = compte('envoyee');
   const reste = courriers.length - resultats.length;
   // Le motif d'arrêt peut citer une réponse : il va dans l'email, jamais dans ce journal public.
   if (transmettre) console.log(`${envoyees} lettre(s) transmise(s), ${compte('refusee')} refusée(s), ${compte('inconnue')} à contrôler, ${compte('ecartee')} écartée(s), ${reste} reportée(s).`);
-  if (!courriers.length && !suspens.length) process.exit(0);
+  // Une adresse à compléter se signale pendant deux semaines, puis seulement avec le reste.
+  const recent = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+  if (!courriers.length && !suspens.length && !incomplets.some(({ a }) => a.publication >= recent)) process.exit(0);
 
   /** Toutes les lettres dans un seul PDF, joint à l'email de Samy. */
   let pdfJoint = null;
@@ -458,5 +459,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     pdfJoint
   );
   console.log('Email envoyé à Samy.');
+  // Sans Merci Facteur, le PDF est le seul résultat : les avis ne sont marqués qu'une fois le PDF parti.
+  if (!transmettre && MODE === 'reel' && pdfJoint)
+    for (const c of courriers) await marquer(c.avis.map((a) => ({ a, type: c.type, etape: `lettre ${c.type} préparée le ${jour}, non postée` })));
   if (arret) process.exitCode = 1;
 }
