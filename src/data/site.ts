@@ -69,7 +69,7 @@ export const site = {
   },
   reseaux: {
     linkedin: 'https://www.linkedin.com/in/samysantamarina',
-    instagram: 'https://www.instagram.com/trudaines.immobilier',
+    instagram: 'https://www.instagram.com/trudaines/',
     google: ficheGoogle,
   },
   /**
