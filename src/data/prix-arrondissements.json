@@ -1,0 +1,1435 @@
+{
+ "source": "Demandes de valeurs foncières, DGFiP, data.gouv.fr",
+ "periode": "janvier 2024 à juin 2026",
+ "millesime": "2026-10-12",
+ "paris": {
+  "ventes": 68538,
+  "mediane": 9768,
+  "d1": 6915,
+  "d9": 14119,
+  "typologies": [
+   {
+    "pieces": 1,
+    "ventes": 18668,
+    "surface": 22,
+    "mediane": 9640,
+    "prix": 208000
+   },
+   {
+    "pieces": 2,
+    "ventes": 23694,
+    "surface": 38,
+    "mediane": 9540,
+    "prix": 356000
+   },
+   {
+    "pieces": 3,
+    "ventes": 14852,
+    "surface": 61,
+    "mediane": 9760,
+    "prix": 580000
+   },
+   {
+    "pieces": 4,
+    "ventes": 11324,
+    "surface": 100,
+    "mediane": 10720,
+    "prix": 1075000
+   }
+  ],
+  "semestres": {
+   "2024-S1": {
+    "ventes": 12371,
+    "mediane": 9696,
+    "d1": 6809,
+    "d9": 14029
+   },
+   "2024-S2": {
+    "ventes": 12658,
+    "mediane": 9679,
+    "d1": 6839,
+    "d9": 14000
+   },
+   "2025-S1": {
+    "ventes": 14043,
+    "mediane": 9712,
+    "d1": 6919,
+    "d9": 14045
+   },
+   "2025-S2": {
+    "ventes": 15195,
+    "mediane": 9889,
+    "d1": 7016,
+    "d9": 14252
+   },
+   "2026-S1": {
+    "ventes": 14271,
+    "mediane": 9841,
+    "d1": 6979,
+    "d9": 14215
+   }
+  }
+ },
+ "arrondissements": {
+  "75001": {
+   "ventes": 678,
+   "mediane": 12380,
+   "d1": 8763,
+   "d9": 17926,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 227,
+     "surface": 21,
+     "mediane": 12000,
+     "prix": 258000
+    },
+    {
+     "pieces": 2,
+     "ventes": 222,
+     "surface": 40,
+     "mediane": 12190,
+     "prix": 496000
+    },
+    {
+     "pieces": 3,
+     "ventes": 123,
+     "surface": 69,
+     "mediane": 12420,
+     "prix": 845000
+    },
+    {
+     "pieces": 4,
+     "ventes": 106,
+     "surface": 110,
+     "mediane": 14110,
+     "prix": 1580000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 122,
+     "mediane": 12586,
+     "d1": 9005,
+     "d9": 18649
+    },
+    "2024-S2": {
+     "ventes": 124,
+     "mediane": 12450,
+     "d1": 8997,
+     "d9": 18986
+    },
+    "2025-S1": {
+     "ventes": 139,
+     "mediane": 12051,
+     "d1": 8788,
+     "d9": 17494
+    },
+    "2025-S2": {
+     "ventes": 125,
+     "mediane": 12200,
+     "d1": 8953,
+     "d9": 18304
+    },
+    "2026-S1": {
+     "ventes": 168,
+     "mediane": 12335,
+     "d1": 8523,
+     "d9": 16653
+    }
+   }
+  },
+  "75002": {
+   "ventes": 901,
+   "mediane": 11297,
+   "d1": 8000,
+   "d9": 15000,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 329,
+     "surface": 20,
+     "mediane": 11110,
+     "prix": 210000
+    },
+    {
+     "pieces": 2,
+     "ventes": 311,
+     "surface": 40,
+     "mediane": 11030,
+     "prix": 437000
+    },
+    {
+     "pieces": 3,
+     "ventes": 165,
+     "surface": 66,
+     "mediane": 11620,
+     "prix": 750000
+    },
+    {
+     "pieces": 4,
+     "ventes": 96,
+     "surface": 102,
+     "mediane": 12450,
+     "prix": 1276000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 180,
+     "mediane": 11586,
+     "d1": 7649,
+     "d9": 15253
+    },
+    "2024-S2": {
+     "ventes": 160,
+     "mediane": 10945,
+     "d1": 7986,
+     "d9": 15024
+    },
+    "2025-S1": {
+     "ventes": 176,
+     "mediane": 11113,
+     "d1": 8191,
+     "d9": 14375
+    },
+    "2025-S2": {
+     "ventes": 194,
+     "mediane": 11340,
+     "d1": 8201,
+     "d9": 15284
+    },
+    "2026-S1": {
+     "ventes": 191,
+     "mediane": 11364,
+     "d1": 7977,
+     "d9": 14570
+    }
+   }
+  },
+  "75003": {
+   "ventes": 1598,
+   "mediane": 11839,
+   "d1": 8632,
+   "d9": 16148,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 536,
+     "surface": 22,
+     "mediane": 11530,
+     "prix": 245000
+    },
+    {
+     "pieces": 2,
+     "ventes": 565,
+     "surface": 39,
+     "mediane": 11820,
+     "prix": 459000
+    },
+    {
+     "pieces": 3,
+     "ventes": 283,
+     "surface": 67,
+     "mediane": 12180,
+     "prix": 790000
+    },
+    {
+     "pieces": 4,
+     "ventes": 214,
+     "surface": 103,
+     "mediane": 12560,
+     "prix": 1280000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 281,
+     "mediane": 11760,
+     "d1": 8511,
+     "d9": 16321
+    },
+    "2024-S2": {
+     "ventes": 278,
+     "mediane": 11732,
+     "d1": 8408,
+     "d9": 16500
+    },
+    "2025-S1": {
+     "ventes": 351,
+     "mediane": 12000,
+     "d1": 8938,
+     "d9": 16276
+    },
+    "2025-S2": {
+     "ventes": 358,
+     "mediane": 12082,
+     "d1": 8410,
+     "d9": 16116
+    },
+    "2026-S1": {
+     "ventes": 330,
+     "mediane": 11817,
+     "d1": 8906,
+     "d9": 15657
+    }
+   }
+  },
+  "75004": {
+   "ventes": 1252,
+   "mediane": 12793,
+   "d1": 8977,
+   "d9": 17374,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 372,
+     "surface": 22,
+     "mediane": 12380,
+     "prix": 271000
+    },
+    {
+     "pieces": 2,
+     "ventes": 396,
+     "surface": 40,
+     "mediane": 12720,
+     "prix": 488000
+    },
+    {
+     "pieces": 3,
+     "ventes": 266,
+     "surface": 62,
+     "mediane": 12840,
+     "prix": 778000
+    },
+    {
+     "pieces": 4,
+     "ventes": 218,
+     "surface": 107,
+     "mediane": 13440,
+     "prix": 1392000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 211,
+     "mediane": 13059,
+     "d1": 9300,
+     "d9": 18333
+    },
+    "2024-S2": {
+     "ventes": 239,
+     "mediane": 12206,
+     "d1": 7974,
+     "d9": 16084
+    },
+    "2025-S1": {
+     "ventes": 292,
+     "mediane": 12662,
+     "d1": 8870,
+     "d9": 17222
+    },
+    "2025-S2": {
+     "ventes": 263,
+     "mediane": 12962,
+     "d1": 9546,
+     "d9": 17688
+    },
+    "2026-S1": {
+     "ventes": 247,
+     "mediane": 12858,
+     "d1": 9331,
+     "d9": 17054
+    }
+   }
+  },
+  "75005": {
+   "ventes": 2119,
+   "mediane": 11806,
+   "d1": 8602,
+   "d9": 15833,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 731,
+     "surface": 20,
+     "mediane": 11400,
+     "prix": 239000
+    },
+    {
+     "pieces": 2,
+     "ventes": 654,
+     "surface": 37,
+     "mediane": 11640,
+     "prix": 430000
+    },
+    {
+     "pieces": 3,
+     "ventes": 390,
+     "surface": 57,
+     "mediane": 12000,
+     "prix": 672000
+    },
+    {
+     "pieces": 4,
+     "ventes": 344,
+     "surface": 102,
+     "mediane": 12890,
+     "prix": 1282000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 388,
+     "mediane": 11780,
+     "d1": 8448,
+     "d9": 15517
+    },
+    "2024-S2": {
+     "ventes": 391,
+     "mediane": 11778,
+     "d1": 8000,
+     "d9": 15000
+    },
+    "2025-S1": {
+     "ventes": 424,
+     "mediane": 11646,
+     "d1": 8557,
+     "d9": 15837
+    },
+    "2025-S2": {
+     "ventes": 489,
+     "mediane": 12000,
+     "d1": 8734,
+     "d9": 16004
+    },
+    "2026-S1": {
+     "ventes": 427,
+     "mediane": 11885,
+     "d1": 8921,
+     "d9": 16510
+    }
+   }
+  },
+  "75006": {
+   "ventes": 1847,
+   "mediane": 14382,
+   "d1": 10404,
+   "d9": 21504,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 502,
+     "surface": 21,
+     "mediane": 13500,
+     "prix": 294000
+    },
+    {
+     "pieces": 2,
+     "ventes": 535,
+     "surface": 40,
+     "mediane": 13910,
+     "prix": 550000
+    },
+    {
+     "pieces": 3,
+     "ventes": 356,
+     "surface": 67,
+     "mediane": 14220,
+     "prix": 931000
+    },
+    {
+     "pieces": 4,
+     "ventes": 454,
+     "surface": 114,
+     "mediane": 16060,
+     "prix": 1800000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 348,
+     "mediane": 14800,
+     "d1": 10134,
+     "d9": 22206
+    },
+    "2024-S2": {
+     "ventes": 349,
+     "mediane": 14327,
+     "d1": 10106,
+     "d9": 22087
+    },
+    "2025-S1": {
+     "ventes": 355,
+     "mediane": 14091,
+     "d1": 10463,
+     "d9": 20922
+    },
+    "2025-S2": {
+     "ventes": 402,
+     "mediane": 14207,
+     "d1": 10238,
+     "d9": 20410
+    },
+    "2026-S1": {
+     "ventes": 393,
+     "mediane": 14615,
+     "d1": 10584,
+     "d9": 21417
+    }
+   }
+  },
+  "75007": {
+   "ventes": 2118,
+   "mediane": 14004,
+   "d1": 10153,
+   "d9": 21166,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 432,
+     "surface": 22,
+     "mediane": 12630,
+     "prix": 280000
+    },
+    {
+     "pieces": 2,
+     "ventes": 550,
+     "surface": 40,
+     "mediane": 13410,
+     "prix": 536000
+    },
+    {
+     "pieces": 3,
+     "ventes": 431,
+     "surface": 68,
+     "mediane": 13940,
+     "prix": 950000
+    },
+    {
+     "pieces": 4,
+     "ventes": 705,
+     "surface": 120,
+     "mediane": 16140,
+     "prix": 1900000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 371,
+     "mediane": 13452,
+     "d1": 10200,
+     "d9": 20900
+    },
+    "2024-S2": {
+     "ventes": 384,
+     "mediane": 14286,
+     "d1": 10474,
+     "d9": 21176
+    },
+    "2025-S1": {
+     "ventes": 459,
+     "mediane": 14377,
+     "d1": 10000,
+     "d9": 22150
+    },
+    "2025-S2": {
+     "ventes": 452,
+     "mediane": 14000,
+     "d1": 9907,
+     "d9": 20380
+    },
+    "2026-S1": {
+     "ventes": 452,
+     "mediane": 14319,
+     "d1": 10240,
+     "d9": 21689
+    }
+   }
+  },
+  "75008": {
+   "ventes": 1519,
+   "mediane": 12055,
+   "d1": 8496,
+   "d9": 18255,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 341,
+     "surface": 22,
+     "mediane": 12060,
+     "prix": 279000
+    },
+    {
+     "pieces": 2,
+     "ventes": 382,
+     "surface": 45,
+     "mediane": 11800,
+     "prix": 525000
+    },
+    {
+     "pieces": 3,
+     "ventes": 296,
+     "surface": 70,
+     "mediane": 11900,
+     "prix": 818000
+    },
+    {
+     "pieces": 4,
+     "ventes": 500,
+     "surface": 138,
+     "mediane": 12340,
+     "prix": 1610000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 298,
+     "mediane": 12222,
+     "d1": 8864,
+     "d9": 18654
+    },
+    "2024-S2": {
+     "ventes": 288,
+     "mediane": 12082,
+     "d1": 8432,
+     "d9": 17376
+    },
+    "2025-S1": {
+     "ventes": 299,
+     "mediane": 12076,
+     "d1": 8286,
+     "d9": 18223
+    },
+    "2025-S2": {
+     "ventes": 344,
+     "mediane": 12012,
+     "d1": 8821,
+     "d9": 17970
+    },
+    "2026-S1": {
+     "ventes": 290,
+     "mediane": 11888,
+     "d1": 8261,
+     "d9": 18547
+    }
+   }
+  },
+  "75009": {
+   "ventes": 2591,
+   "mediane": 10779,
+   "d1": 7672,
+   "d9": 14038,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 744,
+     "surface": 20,
+     "mediane": 10400,
+     "prix": 200000
+    },
+    {
+     "pieces": 2,
+     "ventes": 714,
+     "surface": 38,
+     "mediane": 10650,
+     "prix": 410000
+    },
+    {
+     "pieces": 3,
+     "ventes": 568,
+     "surface": 60,
+     "mediane": 11020,
+     "prix": 670000
+    },
+    {
+     "pieces": 4,
+     "ventes": 565,
+     "surface": 102,
+     "mediane": 11160,
+     "prix": 1140000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 487,
+     "mediane": 10488,
+     "d1": 7355,
+     "d9": 14108
+    },
+    "2024-S2": {
+     "ventes": 474,
+     "mediane": 10692,
+     "d1": 7649,
+     "d9": 13710
+    },
+    "2025-S1": {
+     "ventes": 540,
+     "mediane": 10667,
+     "d1": 7550,
+     "d9": 14050
+    },
+    "2025-S2": {
+     "ventes": 584,
+     "mediane": 11071,
+     "d1": 8015,
+     "d9": 14144
+    },
+    "2026-S1": {
+     "ventes": 506,
+     "mediane": 10970,
+     "d1": 7866,
+     "d9": 14094
+    }
+   }
+  },
+  "75010": {
+   "ventes": 3351,
+   "mediane": 9333,
+   "d1": 6817,
+   "d9": 12188,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 1016,
+     "surface": 19,
+     "mediane": 9250,
+     "prix": 178000
+    },
+    {
+     "pieces": 2,
+     "ventes": 1183,
+     "surface": 36,
+     "mediane": 9330,
+     "prix": 330000
+    },
+    {
+     "pieces": 3,
+     "ventes": 668,
+     "surface": 60,
+     "mediane": 9470,
+     "prix": 541000
+    },
+    {
+     "pieces": 4,
+     "ventes": 484,
+     "surface": 94,
+     "mediane": 9200,
+     "prix": 880000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 619,
+     "mediane": 9163,
+     "d1": 6932,
+     "d9": 12294
+    },
+    "2024-S2": {
+     "ventes": 636,
+     "mediane": 9361,
+     "d1": 6740,
+     "d9": 12172
+    },
+    "2025-S1": {
+     "ventes": 663,
+     "mediane": 9333,
+     "d1": 6907,
+     "d9": 12067
+    },
+    "2025-S2": {
+     "ventes": 746,
+     "mediane": 9439,
+     "d1": 6637,
+     "d9": 12255
+    },
+    "2026-S1": {
+     "ventes": 687,
+     "mediane": 9360,
+     "d1": 6861,
+     "d9": 12051
+    }
+   }
+  },
+  "75011": {
+   "ventes": 5720,
+   "mediane": 9938,
+   "d1": 7529,
+   "d9": 12500,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 1715,
+     "surface": 21,
+     "mediane": 9750,
+     "prix": 205000
+    },
+    {
+     "pieces": 2,
+     "ventes": 2277,
+     "surface": 35,
+     "mediane": 9940,
+     "prix": 350000
+    },
+    {
+     "pieces": 3,
+     "ventes": 1148,
+     "surface": 59,
+     "mediane": 10060,
+     "prix": 585000
+    },
+    {
+     "pieces": 4,
+     "ventes": 580,
+     "surface": 90,
+     "mediane": 10130,
+     "prix": 927000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 999,
+     "mediane": 9811,
+     "d1": 7465,
+     "d9": 12250
+    },
+    "2024-S2": {
+     "ventes": 1055,
+     "mediane": 9912,
+     "d1": 7495,
+     "d9": 12210
+    },
+    "2025-S1": {
+     "ventes": 1153,
+     "mediane": 9922,
+     "d1": 7500,
+     "d9": 12317
+    },
+    "2025-S2": {
+     "ventes": 1263,
+     "mediane": 10039,
+     "d1": 7698,
+     "d9": 12705
+    },
+    "2026-S1": {
+     "ventes": 1250,
+     "mediane": 9921,
+     "d1": 7599,
+     "d9": 12718
+    }
+   }
+  },
+  "75012": {
+   "ventes": 3751,
+   "mediane": 9000,
+   "d1": 6944,
+   "d9": 11425,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 932,
+     "surface": 22,
+     "mediane": 9090,
+     "prix": 203000
+    },
+    {
+     "pieces": 2,
+     "ventes": 1417,
+     "surface": 38,
+     "mediane": 8980,
+     "prix": 335000
+    },
+    {
+     "pieces": 3,
+     "ventes": 878,
+     "surface": 60,
+     "mediane": 9020,
+     "prix": 520000
+    },
+    {
+     "pieces": 4,
+     "ventes": 524,
+     "surface": 88,
+     "mediane": 8960,
+     "prix": 782000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 675,
+     "mediane": 8919,
+     "d1": 6933,
+     "d9": 11045
+    },
+    "2024-S2": {
+     "ventes": 700,
+     "mediane": 8897,
+     "d1": 6872,
+     "d9": 11186
+    },
+    "2025-S1": {
+     "ventes": 800,
+     "mediane": 8928,
+     "d1": 7101,
+     "d9": 11322
+    },
+    "2025-S2": {
+     "ventes": 812,
+     "mediane": 9200,
+     "d1": 6875,
+     "d9": 11616
+    },
+    "2026-S1": {
+     "ventes": 764,
+     "mediane": 9095,
+     "d1": 6948,
+     "d9": 11750
+    }
+   }
+  },
+  "75013": {
+   "ventes": 3524,
+   "mediane": 8685,
+   "d1": 6425,
+   "d9": 11196,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 1002,
+     "surface": 22,
+     "mediane": 8930,
+     "prix": 196000
+    },
+    {
+     "pieces": 2,
+     "ventes": 1270,
+     "surface": 37,
+     "mediane": 8660,
+     "prix": 318000
+    },
+    {
+     "pieces": 3,
+     "ventes": 828,
+     "surface": 61,
+     "mediane": 8590,
+     "prix": 490000
+    },
+    {
+     "pieces": 4,
+     "ventes": 424,
+     "surface": 88,
+     "mediane": 8290,
+     "prix": 728000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 657,
+     "mediane": 8573,
+     "d1": 6283,
+     "d9": 11000
+    },
+    "2024-S2": {
+     "ventes": 672,
+     "mediane": 8757,
+     "d1": 6503,
+     "d9": 11160
+    },
+    "2025-S1": {
+     "ventes": 702,
+     "mediane": 8635,
+     "d1": 6473,
+     "d9": 11377
+    },
+    "2025-S2": {
+     "ventes": 811,
+     "mediane": 8746,
+     "d1": 6333,
+     "d9": 11562
+    },
+    "2026-S1": {
+     "ventes": 682,
+     "mediane": 8700,
+     "d1": 6549,
+     "d9": 10896
+    }
+   }
+  },
+  "75014": {
+   "ventes": 3726,
+   "mediane": 9437,
+   "d1": 7000,
+   "d9": 12368,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 1010,
+     "surface": 22,
+     "mediane": 9570,
+     "prix": 201000
+    },
+    {
+     "pieces": 2,
+     "ventes": 1381,
+     "surface": 37,
+     "mediane": 9290,
+     "prix": 330000
+    },
+    {
+     "pieces": 3,
+     "ventes": 888,
+     "surface": 59,
+     "mediane": 9380,
+     "prix": 526000
+    },
+    {
+     "pieces": 4,
+     "ventes": 447,
+     "surface": 93,
+     "mediane": 9790,
+     "prix": 872000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 692,
+     "mediane": 9361,
+     "d1": 6880,
+     "d9": 12419
+    },
+    "2024-S2": {
+     "ventes": 676,
+     "mediane": 9237,
+     "d1": 7014,
+     "d9": 12102
+    },
+    "2025-S1": {
+     "ventes": 778,
+     "mediane": 9388,
+     "d1": 6910,
+     "d9": 12318
+    },
+    "2025-S2": {
+     "ventes": 798,
+     "mediane": 9600,
+     "d1": 7280,
+     "d9": 12386
+    },
+    "2026-S1": {
+     "ventes": 782,
+     "mediane": 9500,
+     "d1": 7036,
+     "d9": 12480
+    }
+   }
+  },
+  "75015": {
+   "ventes": 7321,
+   "mediane": 9500,
+   "d1": 7269,
+   "d9": 12165,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 1928,
+     "surface": 23,
+     "mediane": 9560,
+     "prix": 215000
+    },
+    {
+     "pieces": 2,
+     "ventes": 2491,
+     "surface": 40,
+     "mediane": 9450,
+     "prix": 372000
+    },
+    {
+     "pieces": 3,
+     "ventes": 1697,
+     "surface": 62,
+     "mediane": 9450,
+     "prix": 565000
+    },
+    {
+     "pieces": 4,
+     "ventes": 1205,
+     "surface": 93,
+     "mediane": 9580,
+     "prix": 875000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 1334,
+     "mediane": 9488,
+     "d1": 7296,
+     "d9": 12113
+    },
+    "2024-S2": {
+     "ventes": 1338,
+     "mediane": 9458,
+     "d1": 7333,
+     "d9": 12222
+    },
+    "2025-S1": {
+     "ventes": 1506,
+     "mediane": 9471,
+     "d1": 7271,
+     "d9": 12042
+    },
+    "2025-S2": {
+     "ventes": 1634,
+     "mediane": 9600,
+     "d1": 7282,
+     "d9": 12200
+    },
+    "2026-S1": {
+     "ventes": 1509,
+     "mediane": 9480,
+     "d1": 7176,
+     "d9": 12292
+    }
+   }
+  },
+  "75016": {
+   "ventes": 5606,
+   "mediane": 10930,
+   "d1": 8010,
+   "d9": 15289,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 1189,
+     "surface": 24,
+     "mediane": 10490,
+     "prix": 250000
+    },
+    {
+     "pieces": 2,
+     "ventes": 1310,
+     "surface": 49,
+     "mediane": 10440,
+     "prix": 495000
+    },
+    {
+     "pieces": 3,
+     "ventes": 1213,
+     "surface": 75,
+     "mediane": 10760,
+     "prix": 810000
+    },
+    {
+     "pieces": 4,
+     "ventes": 1894,
+     "surface": 128,
+     "mediane": 11590,
+     "prix": 1452000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 960,
+     "mediane": 11000,
+     "d1": 8140,
+     "d9": 15313
+    },
+    "2024-S2": {
+     "ventes": 1011,
+     "mediane": 10655,
+     "d1": 7794,
+     "d9": 14970
+    },
+    "2025-S1": {
+     "ventes": 1154,
+     "mediane": 10947,
+     "d1": 8111,
+     "d9": 15311
+    },
+    "2025-S2": {
+     "ventes": 1271,
+     "mediane": 11012,
+     "d1": 7947,
+     "d9": 15608
+    },
+    "2026-S1": {
+     "ventes": 1210,
+     "mediane": 10932,
+     "d1": 8044,
+     "d9": 15139
+    }
+   }
+  },
+  "75017": {
+   "ventes": 5845,
+   "mediane": 10143,
+   "d1": 7403,
+   "d9": 13249,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 1442,
+     "surface": 20,
+     "mediane": 9810,
+     "prix": 200000
+    },
+    {
+     "pieces": 2,
+     "ventes": 1959,
+     "surface": 37,
+     "mediane": 9810,
+     "prix": 360000
+    },
+    {
+     "pieces": 3,
+     "ventes": 1310,
+     "surface": 59,
+     "mediane": 10280,
+     "prix": 601000
+    },
+    {
+     "pieces": 4,
+     "ventes": 1134,
+     "surface": 105,
+     "mediane": 11070,
+     "prix": 1166000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 1071,
+     "mediane": 10000,
+     "d1": 7282,
+     "d9": 13125
+    },
+    "2024-S2": {
+     "ventes": 1109,
+     "mediane": 10189,
+     "d1": 7396,
+     "d9": 13151
+    },
+    "2025-S1": {
+     "ventes": 1141,
+     "mediane": 10070,
+     "d1": 7500,
+     "d9": 13143
+    },
+    "2025-S2": {
+     "ventes": 1316,
+     "mediane": 10237,
+     "d1": 7406,
+     "d9": 13628
+    },
+    "2026-S1": {
+     "ventes": 1208,
+     "mediane": 10159,
+     "d1": 7477,
+     "d9": 13135
+    }
+   }
+  },
+  "75018": {
+   "ventes": 6857,
+   "mediane": 8857,
+   "d1": 6143,
+   "d9": 12273,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 1901,
+     "surface": 21,
+     "mediane": 8750,
+     "prix": 178000
+    },
+    {
+     "pieces": 2,
+     "ventes": 2934,
+     "surface": 35,
+     "mediane": 8720,
+     "prix": 300000
+    },
+    {
+     "pieces": 3,
+     "ventes": 1509,
+     "surface": 55,
+     "mediane": 9150,
+     "prix": 497000
+    },
+    {
+     "pieces": 4,
+     "ventes": 513,
+     "surface": 89,
+     "mediane": 9340,
+     "prix": 830000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 1222,
+     "mediane": 8642,
+     "d1": 6201,
+     "d9": 12313
+    },
+    "2024-S2": {
+     "ventes": 1202,
+     "mediane": 8766,
+     "d1": 5960,
+     "d9": 11977
+    },
+    "2025-S1": {
+     "ventes": 1445,
+     "mediane": 8797,
+     "d1": 6000,
+     "d9": 12272
+    },
+    "2025-S2": {
+     "ventes": 1534,
+     "mediane": 9057,
+     "d1": 6293,
+     "d9": 12357
+    },
+    "2026-S1": {
+     "ventes": 1454,
+     "mediane": 8960,
+     "d1": 6238,
+     "d9": 12289
+    }
+   }
+  },
+  "75019": {
+   "ventes": 3611,
+   "mediane": 8024,
+   "d1": 5786,
+   "d9": 10417,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 979,
+     "surface": 24,
+     "mediane": 8040,
+     "prix": 187000
+    },
+    {
+     "pieces": 2,
+     "ventes": 1353,
+     "surface": 39,
+     "mediane": 8070,
+     "prix": 307000
+    },
+    {
+     "pieces": 3,
+     "ventes": 847,
+     "surface": 62,
+     "mediane": 8110,
+     "prix": 480000
+    },
+    {
+     "pieces": 4,
+     "ventes": 432,
+     "surface": 86,
+     "mediane": 7700,
+     "prix": 660000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 652,
+     "mediane": 7707,
+     "d1": 5625,
+     "d9": 10310
+    },
+    "2024-S2": {
+     "ventes": 677,
+     "mediane": 8000,
+     "d1": 5732,
+     "d9": 10143
+    },
+    "2025-S1": {
+     "ventes": 728,
+     "mediane": 7946,
+     "d1": 5746,
+     "d9": 10371
+    },
+    "2025-S2": {
+     "ventes": 784,
+     "mediane": 8209,
+     "d1": 6042,
+     "d9": 10647
+    },
+    "2026-S1": {
+     "ventes": 770,
+     "mediane": 8126,
+     "d1": 5897,
+     "d9": 10543
+    }
+   }
+  },
+  "75020": {
+   "ventes": 4603,
+   "mediane": 8358,
+   "d1": 6250,
+   "d9": 10470,
+   "typologies": [
+    {
+     "pieces": 1,
+     "ventes": 1340,
+     "surface": 23,
+     "mediane": 8360,
+     "prix": 190000
+    },
+    {
+     "pieces": 2,
+     "ventes": 1790,
+     "surface": 38,
+     "mediane": 8380,
+     "prix": 317000
+    },
+    {
+     "pieces": 3,
+     "ventes": 988,
+     "surface": 61,
+     "mediane": 8400,
+     "prix": 500000
+    },
+    {
+     "pieces": 4,
+     "ventes": 485,
+     "surface": 86,
+     "mediane": 8070,
+     "prix": 676000
+    }
+   ],
+   "semestres": {
+    "2024-S1": {
+     "ventes": 804,
+     "mediane": 8216,
+     "d1": 6175,
+     "d9": 10354
+    },
+    "2024-S2": {
+     "ventes": 895,
+     "mediane": 8261,
+     "d1": 6255,
+     "d9": 10404
+    },
+    "2025-S1": {
+     "ventes": 938,
+     "mediane": 8262,
+     "d1": 6234,
+     "d9": 10334
+    },
+    "2025-S2": {
+     "ventes": 1015,
+     "mediane": 8485,
+     "d1": 6227,
+     "d9": 10557
+    },
+    "2026-S1": {
+     "ventes": 951,
+     "mediane": 8500,
+     "d1": 6327,
+     "d9": 10645
+    }
+   }
+  }
+ }
+}
