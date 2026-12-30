@@ -373,15 +373,14 @@
     suivreExterieur(form);
     /*
      * Compteurs − / + : l'étage monte, l'immeuble suit s'il était plus bas ; l'immeuble descend,
-     * l'étage suit. Le champ reste un nombre saisissable au clavier.
+     * l'étage suit. Le champ reste un nombre saisissable au clavier. Tant que la hauteur de l'immeuble est vide,
+     * elle le reste : la remplir d'office avec l'étage faisait passer le bien pour un dernier étage. Ses boutons,
+     * eux, partent de l'étage du bien.
      */
     var etage = form.querySelector('[data-etage]');
     var etages = form.querySelector('[data-etages]');
     var accorder = function (source) {
-      if (!etage || !etages || etage.value === '' || etages.value === '') {
-        if (source === etage && etage && etage.value !== '' && etages && etages.value === '') etages.value = Math.max(1, parseInt(etage.value, 10) || 1);
-        return;
-      }
+      if (!etage || !etages || etage.value === '' || etages.value === '') return;
       var e = parseInt(etage.value, 10);
       var t = parseInt(etages.value, 10);
       if (source === etage && e > t) etages.value = e;
@@ -394,7 +393,8 @@
         if (!bouton || champ.disabled) return;
         var min = parseInt(champ.min, 10) || 0;
         var max = parseInt(champ.max, 10) || 40;
-        var actuel = champ.value === '' ? (bouton.hasAttribute('data-plus') ? min - 1 : min + 1) : parseInt(champ.value, 10);
+        var depart = champ === etages && etage ? Math.max(min, parseInt(etage.value, 10) || 0) : min;
+        var actuel = champ.value === '' ? (bouton.hasAttribute('data-plus') ? depart - 1 : depart + 1) : parseInt(champ.value, 10);
         champ.value = Math.max(min, Math.min(max, actuel + (bouton.hasAttribute('data-plus') ? 1 : -1)));
         accorder(champ);
       });
