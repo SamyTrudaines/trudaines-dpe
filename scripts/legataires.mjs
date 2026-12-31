@@ -170,7 +170,9 @@ export function adresseEtude(texte, notaire) {
     for (const voie of suite.matchAll(VOIE)) {
       const avant = suite.slice(0, voie.index);
       const apres = suite.slice(voie.index + voie[0].length, voie.index + voie[0].length + 40);
-      const lieu =
+      // « 2 rue des Lilas, 78120, RAMBOUILLET ».
+      const [, postal, commune] = apres.match(/^\s*,?\s*(\d{5})\s*,?\s+([^,.(\d]{2,38}?)(?=\s*[,.(]|$)/) ?? [];
+      const lieu = postal ? [null, commune, postal] :
         apres.match(/^\s*,?\s*à\s+([^,(]{2,40}?)\s*\((\d{5})\)/) ?? avant.match(/^.*\s(?:à|au)\s+([^,(]{2,40}?)\s*\((\d{5})\)[\s,.–-]*$/i);
       const arrondissement = avant.match(/\bparis\s*\(?\s*(\d{1,2})\s*(?:er|ème|eme|è|e)(?![\p{L}])[^,]{0,20}[\s,]*$/iu)?.[1];
       const ordinal = avant.match(/\bparis\s*\(\s*([a-zè-]+)\s+arrondissement\s*\)[\s,]*$/i)?.[1]?.toLowerCase();
@@ -372,6 +374,9 @@ export function adressePostale(adresse) {
   if (parisienne) return `${parisienne[2]}, ${parisienne[1]} Paris`;
   const [, rang, voie] = adresse.match(/^PARIS\s*\(?\s*(\d{1,2})\s*(?:er|ème|eme|è|e)(?!\p{L})(?:\s*arrondissement)?\s*\)?\s*,?\s*(.+)$/iu) ?? [];
   if (cpArrondissement(Number(rang))) return `${voie}, ${cpArrondissement(Number(rang))} Paris`;
+  // « 5 rue Lepic, 75018, PARIS ».
+  const [, ligne, postal] = adresse.match(/^(\d.+?)\s*,?\s*(75\d{3})\s*,\s*PARIS$/i) ?? [];
+  if (postal) return `${ligne}, ${postal} Paris`;
   // « 5 rue Lepic à PARIS (75018) », « 5 rue Lepic, PARIS 18ème ».
   const [, avant, code, numero] = adresse.match(/^(\d.+?)\s*,?\s+(?:à\s+)?PARIS\b[^(\d]*(?:\d{1,2}\s*(?:ER|ÈME|EME|È|E)[^(\d]*)?(?:\((75\d{3})\)|(?<=\s(\d{1,2})\s*(?:ER|ÈME|EME|È|E)\s*(?:arrondissement)?))\s*$/iu) ?? [];
   const cp = code ?? cpArrondissement(Number(numero));
@@ -426,7 +431,8 @@ const EN_LETTRES = { 2: 'deux', 3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six' };
 
 /*
  * Ton des lettres (Samy, 30 décembre 2026) : très diplomate, court, à la place de celui qui lit.
- * Au notaire, une aide proposée, jamais une leçon sur son métier. Aux proches, des condoléances,
+ * Au notaire, une aide proposée, jamais une leçon sur son métier ni un tarif : les conditions de
+ * l'avis de valeur se disent de vive voix, avant la visite. Aux proches, des condoléances,
  * aucune pression, aucun tarif, et la promesse de ne pas relancer, tenue par la colonne statut.
  */
 
@@ -444,8 +450,7 @@ export function lettreNotaireGroupee(liste) {
     plusieurs
       ? `Si leurs logements en font partie, je serais heureux de vous aider à en établir la valeur au jour du décès. Je m'y rends à votre convenance et je vous remets, pour chacun, un avis écrit 24 heures après la visite. Il s'appuie sur ${appui(liste)}.`
       : `Si le logement en fait partie, je serais heureux de vous aider à en établir la valeur au jour du décès. Je m'y rends à votre convenance et je vous remets un avis écrit 24 heures après la visite. Il s'appuie sur ${appui(liste)}.`,
-    `${plusieurs ? 'Chaque avis' : 'Cet avis'} vous est offert si le bien est vendu dans les trois mois. Sinon, il coûte 300 € TTC.`,
-    'Je reste à votre disposition au 06 20 46 59 12.',
+    'Je vous préciserai les conditions avant de me déplacer. Vous pouvez me joindre au 06 20 46 59 12.',
     "Je vous prie d'agréer, Maître, l'expression de mes sentiments respectueux.",
     SIGNATURE,
   ].join('\n\n');
@@ -497,7 +502,7 @@ function message(avis) {
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#ffffff;font-family:Helvetica,Arial,sans-serif">
 <div style="max-width:680px;margin:0 auto;padding:32px 24px;color:#1d1d1b;font-size:15px;line-height:1.6">
   <p>${prioritaires.length} avis dans le 9e, le 10e, le 17e ou le 18e, ${avis.length - prioritaires.length} ailleurs dans Paris.${essai ? ' Essai : rien n’est écrit dans la feuille.' : ' Tout est dans l’onglet « legataires » de la feuille.'}</p>
-  <p>Les lettres partent demain matin. Pour écarter une succession, écris aujourd'hui « à écarter » dans sa colonne statut.</p>
+  <p>Les lettres partent mardi matin. Pour écarter une succession, écris avant « à écarter » dans sa colonne statut.</p>
   ${nonLus ? `<p>Adresse illisible, à regarder. Si le bien est chez toi, complète la ligne dans la feuille et mets « oui » en priorité :</p><ul>${nonLus}</ul>` : ''}
   ${fiches}
   ${autres ? `<h2 style="margin:36px 0 8px;font-family:Georgia,serif;font-size:18px">Ailleurs</h2><ul>${autres}</ul>` : ''}

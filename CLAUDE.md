@@ -292,7 +292,8 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
   Sans ces secrets, Samy reçoit seulement le PDF. La colonne statut fait foi : marquée « en cours » avant
   l'envoi, une lettre « envoyée », « en cours » ou « à vérifier » ne repart jamais ; tout texte libre écarte l'avis. Aucun nom
   ni adresse dans le dépôt ni dans les journaux, publics. Un particulier s'écrit par courrier, jamais par email.
-  Ton (Samy, 30 décembre 2026) : ultra diplomate, court, à la place de celui qui lit. Aux proches : condoléances, aucun tarif, aucune
+  Ton (Samy, 30 décembre 2026) : ultra diplomate, court, à la place de celui qui lit. Au notaire : aucun
+  tarif, les conditions se disent avant la visite. Aux proches : condoléances, aucun tarif, aucune
   relance, et pas avant deux mois après le décès. Première salve : tout Paris, avis parus depuis le 20 décembre 2026 (`SALVE`) ;
   les avis plus anciens ne partent pas sans son accord.
 

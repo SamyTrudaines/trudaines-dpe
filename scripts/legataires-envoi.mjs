@@ -68,6 +68,10 @@ const ANCIENNETE_MAX = 365;
 const SALVE = { debut: '2026-12-20', fin: '2026-12-30' };
 /** Aucune lettre aux proches avant deux mois : elle attend dans la feuille et part ensuite. */
 const DELAI_DEUIL = 60;
+/** Ni après deux ans : des condoléances si tardives seraient déplacées. */
+const DEUIL_ANCIEN = 730;
+/** Une chambre en établissement n'est pas un logement à vendre : aucune lettre. */
+const ETABLISSEMENT = /\b(?:institution|ehpad|maison de retraite|h[ôo]pital|clinique|foyer|r[ée]sidence (?:services|m[ée]dicalis[ée]e|autonomie))\b/i;
 /** Garde-fou de dépense : au-delà, les avis attendent la semaine suivante. */
 const MAX_LETTRES = 40;
 /** Successions par lettre à un même notaire : au-delà, la page déborde. */
@@ -362,7 +366,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const prioritaires = tous.map((a) => ({ ...a, publication: iso(a.publication), deces: iso(a.deces) })).filter((a) => a.priorite === 'oui' || (a.publication >= SALVE.debut && a.publication <= SALVE.fin));
   const parDeces = Map.groupBy(prioritaires, (a) => (a.defunt ? `${simple(a.defunt)}|${a.code_postal}` : empreinte(a)));
   const jumeaux = (a) => parDeces.get(a.defunt ? `${simple(a.defunt)}|${a.code_postal}` : empreinte(a));
-  const aEcrire = (type) => [...parDeces.values()].filter((g) => g.every((a) => aEnvoyer(a.statut, type))).map((g) => g[0]).filter((a) => a.publication >= limite);
+  const ancien = (a) => Boolean(a.deces) && a.deces < ilYA(DEUIL_ANCIEN);
+  const aEcrire = (type) => [...parDeces.values()].filter((g) => g.every((a) => aEnvoyer(a.statut, type))).map((g) => g[0]).filter((a) => a.publication >= limite && !ETABLISSEMENT.test(a.adresse) && !(type === 'ayants droit' && ancien(a)));
   const deuil = (a) => a.deces > ilYA(DELAI_DEUIL);
   const enAttente = aEcrire('ayants droit').filter(deuil);
   const suspens = prioritaires.filter((a) => etapes(a.statut).some((s) => /^lettre .+ (?:en cours|à vérifier)(?=\s|$)/.test(s)));
