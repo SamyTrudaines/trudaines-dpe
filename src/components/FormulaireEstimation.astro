@@ -1,6 +1,7 @@
 ---
 import { preuveAvis } from '../lib/avis';
 import { lienWhatsapp } from '../lib/whatsapp';
+import { site } from '../data/site';
 import PictoBien from './PictoBien.astro';
 
 interface Props {
@@ -404,6 +405,10 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
       Samy Santamarina vous rappelle sous 24 heures ouvrées pour convenir de la visite d'estimation.
       {' '}<span data-mention-email hidden>Un email vient de partir vers votre boîte, avec votre fourchette.</span>
     </p>
+    {/* Montré seulement à qui vend dans les trois mois (public/js/formulaires.js). */}
+    <p class="mt-6" data-si-presse hidden>
+      <a href={`tel:${site.telephoneLien}`} class="bouton" data-evt="clic_telephone">Vente proche : appeler Samy maintenant</a>
+    </p>
     <p class="mt-6">
       <a href={lienPhotos} rel="noopener" target="_blank" class="bouton bouton-secondaire" data-evt="estimation_photos_whatsapp">Envoyer des photos par WhatsApp</a>
     </p>
@@ -448,6 +453,15 @@ const lienPhotos = lienWhatsapp('', "Bonjour Samy, je viens de demander une esti
           <option>À midi</option>
           <option>En fin de journée</option>
           <option>Le samedi</option>
+        </select>
+      </div>
+      <div>
+        <label class="etiquette" for={`rappel-horizon-${identifiant}`}>Quand souhaitez-vous vendre, facultatif</label>
+        <select class="champ" id={`rappel-horizon-${identifiant}`} name="horizon">
+          <option value="">Je ne sais pas encore</option>
+          <option>Moins de 3 mois</option>
+          <option>3 à 6 mois</option>
+          <option>Plus de 6 mois</option>
         </select>
       </div>
       <div>

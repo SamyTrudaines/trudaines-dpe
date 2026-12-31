@@ -21,8 +21,10 @@ interface Props {
   /** Événement (data-evt) du clic sur une référence. */
   evt: string;
   evtToutes: string;
+  /** Remplace la phrase d'introduction, quand la page peut dire où sont ces ventes. */
+  intro?: string;
 }
-const { mandats, portee, quartier, arrondissement, ici = 'dans ce quartier', evt, evtToutes } = Astro.props;
+const { mandats, portee, quartier, arrondissement, ici = 'dans ce quartier', evt, evtToutes, intro: introPage } = Astro.props;
 
 const numero = /(\d+)\s*(e|er)\b/.exec(arrondissement);
 const dansArrondissement = numero ? `le ${numero[1]}${numero[2]} arrondissement` : arrondissement;
@@ -34,12 +36,12 @@ const titre =
     : portee === 'arrondissement'
       ? `Nos références dans ${dansArrondissement}`
       : 'Nos références à Paris';
-const intro =
-  portee === 'quartier'
+const intro = introPage ??
+  (portee === 'quartier'
     ? "Des mandats déjà conduits ici. Ces biens ne sont plus disponibles, leurs fiches restent consultables."
     : portee === 'arrondissement'
       ? `Aucun mandat de l'agence n'est encore présenté comme vendu ${ici}. Voici ceux ${duArrondissement}.`
-      : `Aucun mandat de l'agence n'est encore présenté dans ${dansArrondissement}. Voici des mandats conduits à Paris.`;
+      : `Aucun mandat de l'agence n'est encore présenté dans ${dansArrondissement}. Voici des mandats conduits à Paris.`);
 ---
 {mandats.length > 0 && (
   <section class="section filet" aria-labelledby="references-proches">

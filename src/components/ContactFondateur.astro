@@ -1,0 +1,36 @@
+---
+import { site } from '../data/site';
+import { agrégatAvis } from '../lib/avis';
+
+/**
+ * Colonne de droite des pages « agence immobilière » : une photo du lieu quand l'agence en a une, le nom de celui
+ * qui répond, le téléphone, l'adresse de la fiche Google. Carte et garantie sont déjà au pied de chaque page.
+ */
+interface Props {
+  photo?: { src: string; srcset?: string; largeur: number; hauteur: number; alt: string; legende: string };
+  /** Ajoute les bureaux du 34 rue Laffitte, sur les pages du 9e. */
+  bureaux?: boolean;
+}
+const { photo, bureaux = false } = Astro.props;
+const avis = await agrégatAvis();
+---
+<aside>
+  {photo && (
+    <figure class="mb-8">
+      <img src={photo.src} srcset={photo.srcset} sizes="(min-width: 1024px) 40vw, 92vw" width={photo.largeur} height={photo.hauteur} alt={photo.alt} class="aspect-[3/2] w-full object-cover" fetchpriority="high" decoding="async" />
+      <figcaption class="mt-2 text-xs text-[color:var(--color-ardoise)]">{photo.legende}</figcaption>
+    </figure>
+  )}
+  <div class="border border-[color:var(--color-trait)] p-8">
+    <h2 class="titre-3">Samy Santamarina vous répond</h2>
+    <p class="mt-4 text-sm">Fondateur de l'agence : il estime, fait visiter et négocie. <a href="/samy-santamarina" class="lien-souligne">Son parcours</a></p>
+    <p class="mt-4 text-sm">
+      <a href={`tel:${site.telephoneLien}`} data-evt="clic_telephone" class="lien-souligne">{site.telephone}</a><br />
+      <a href={`mailto:${site.email}`} class="lien-souligne [overflow-wrap:anywhere]">{site.email}</a>
+    </p>
+    <p class="mt-4 text-sm">{site.adresse.rue}, {site.adresse.codePostal} {site.adresse.ville}</p>
+    {bureaux && <p class="mt-2 text-sm">Bureaux : {site.bureaux.rue}, {site.bureaux.codePostal} {site.bureaux.ville}</p>}
+    <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">{site.horairesTexte}</p>
+    <p class="mt-4 text-sm"><a href="/avis" class="lien-souligne">{avis.total} avis Google, {avis.noteTexte} sur 5</a></p>
+  </div>
+</aside>

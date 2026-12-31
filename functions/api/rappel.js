@@ -14,6 +14,8 @@ import { noterDemande, lienDemande, texteSms, communeDepuis, trierVendeur, refus
  * Demander à être rappelé suffit : aucune case à cocher, et donc aucune
  * inscription aux envois d'information (OPT_IN reste faux).
  */
+/* Projet de vente, facultatif : les libellés du formulaire d'estimation, pour un seul relevé. */
+const HORIZONS = ['Moins de 3 mois', '3 à 6 mois', 'Plus de 6 mois'];
 const MOMENTS = ['Dès que possible', 'Le matin', 'À midi', 'En fin de journée', 'Le samedi'];
 
 export async function onRequestPost({ request, env, data }) {
@@ -38,20 +40,23 @@ export async function onRequestPost({ request, env, data }) {
     const prenom = valeur('prenom');
     const moment = MOMENTS.includes(valeur('moment')) ? valeur('moment') : 'Dès que possible';
     const adresse = valeur('adresse');
+    const horizon = HORIZONS.includes(valeur('horizon')) ? valeur('horizon') : '';
+    const presse = horizon === 'Moins de 3 mois';
 
     // Journal et lien « appelé » : sans base liée, la demande part comme avant, sans lien.
     const id = await noterDemande(env, {
       genre: 'rappel', etape: 'complete', prenom, telephone, email, adresse,
-      commune: communeDepuis(adresse, valeur('secteur')), moment,
+      commune: communeDepuis(adresse, valeur('secteur')), moment, horizon,
     });
     const lien = await lienDemande(env, id);
 
     const ecrit = await envoyerEmail(env, {
-      sujet: `${tri.objet}Rappel demandé · ${prenom} · ${telephone} · ${moment}`,
+      sujet: `${tri.objet}${presse ? 'VENDEUR PRESSÉ, 3 MOIS · ' : ''}Rappel demandé · ${prenom} · ${telephone} · ${moment}`,
       html: gabaritNotification('Un propriétaire demande à être rappelé', [
         ['Prénom', prenom],
         ['Téléphone', telephone],
         ['Moment souhaité', moment],
+        ['Projet de vente', horizon],
         ['Adresse du bien', adresse],
         ['Email', email],
         ['Secteur', valeur('secteur')],
@@ -64,7 +69,7 @@ export async function onRequestPost({ request, env, data }) {
       expediteur: expediteurNotifications(env),
     }).catch(() => null);
 
-    const sonne = await envoyerSmsAgence(env, texteSms(`${tri.sms}Rappel demandé : ${prenom} ${telephone}, ${moment.toLowerCase()}${adresse ? `, ${adresse}` : ''}`, lien), humain);
+    const sonne = await envoyerSmsAgence(env, texteSms(`${tri.sms}${presse ? 'VENDEUR PRESSÉ, 3 MOIS : ' : ''}Rappel demandé : ${prenom} ${telephone}, ${moment.toLowerCase()}${adresse ? `, ${adresse}` : ''}`, lien), humain);
 
     await embaser(env, {
       email: email || undefined,

@@ -68,6 +68,8 @@
 /actualites                     /panorama               301
 /blog/:slug                     /panorama/:slug         301
 /blog                           /panorama               301
+/conseils                       /panorama               301
+/conseils/*                     /panorama               301
 
 # --- Anciennes pages fixes --------------------------------------------------
 /estimer                        /estimation             301
@@ -107,6 +109,20 @@
 /selection                      /acheter                301
 /alerte-email                   /acheter                301
 /nos-consultants                /trudaines              301
+# Pages de l'ancien site relevées dans l'archive du Web (31/12/2026), jusqu'ici renvoyées à l'accueil.
+/nous-confier-votre-bien        /vendre                 301
+/notre-approche                 /vendre                 301
+/suivi-personnalise             /vendre                 301
+/une-expertise-humaine          /trudaines              301
+/des-services-remieums          /vendre                 301
+/ia                             /trudaines              301
+/ia-pour-optimer-votre-vente    /vendre                 301
+/les-outils-qui-font-la-diffrence /trudaines            301
+/mise-en-location               /gestion-locative       301
+/chasse-cation                  /chasse                 301
+/les-engagements-des-chasseurs  /chasse                 301
+/pourquoi-passer-par-un-chasseur-trudaines /chasse      301
+/politique-cookies              /politique-de-confidentialite 301
 /nos-consultants/*              /trudaines              301
 
 # --- Anciens secteurs -------------------------------------------------------
@@ -119,6 +135,12 @@
 /quartier/:slug                 /quartiers/:slug        301
 /quartier                       /quartiers              301
 /ile-de-france                  /                       301
+/7e-arrondissement              /agence-immobiliere-paris-7    301
+/9e-arrondissement              /agence-immobiliere-paris-9    301
+/10e-arrondissement             /agence-immobiliere-paris-10   301
+/16e-arrondissement             /agence-immobiliere-paris-16   301
+/17e-arrondissement             /agence-immobiliere-paris-17   301
+/18e-arrondissement             /agence-immobiliere-paris-18   301
 
 # --- À COMPLÉTER ------------------------------------------------------------
 # Ajouter ici les URLs de l'ancien site qui ne rentrent pas dans les motifs

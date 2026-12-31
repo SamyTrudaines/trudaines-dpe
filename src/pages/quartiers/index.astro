@@ -9,6 +9,15 @@ import { ruesDuQuartier } from '../../lib/quartiers';
 import { chiffresZone } from '../../lib/estimation-quartier';
 import { guidesQuartiers } from '../../data/guides-quartiers';
 
+/* La page agence de chaque quartier, quand elle existe. */
+const agenceDuQuartier: Record<string, { href: string; libelle: string }> = {
+  montmartre: { href: '/agence-immobiliere-montmartre', libelle: 'Agence immobilière à Montmartre' },
+  'trudaine-maubeuge': { href: '/agence-immobiliere-trudaine', libelle: 'Agence immobilière avenue Trudaine' },
+  'martyrs-lorette': { href: '/agence-immobiliere-saint-georges', libelle: 'Agence immobilière à Saint-Georges' },
+  'clichy-trinite': { href: '/agence-immobiliere-paris-9', libelle: 'Agence immobilière à Paris 9e' },
+  batignolles: { href: '/agence-immobiliere-batignolles', libelle: 'Agence immobilière aux Batignolles' },
+};
+
 const quartiers = (await getCollection('quartiers')).sort((a, b) => a.data.ordre - b.data.ordre);
 /* Même nombre de rues que sur la page du quartier : une voie écrite sous deux noms ne compte qu'une fois. */
 const nombreDeRues = (id: string) => chiffresZone(id)?.mesure.liste.length ?? ruesDuQuartier(id).length;
@@ -47,6 +56,9 @@ const combien = enLettres[quartiers.length] ?? String(quartiers.length);
             <p class="mt-4 text-sm">
               <a href={guidesQuartiers[q.id].lienEntrant.href} class="lien-souligne">{guidesQuartiers[q.id].lienEntrant.libelle}</a>
             </p>
+          )}
+          {agenceDuQuartier[q.id] && (
+            <p class="mt-4 text-sm"><a href={agenceDuQuartier[q.id].href} class="lien-souligne">{agenceDuQuartier[q.id].libelle}</a></p>
           )}
           {nombreDeRues(q.id) > 0 && (
             <p class="mt-4 text-sm">

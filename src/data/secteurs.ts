@@ -50,14 +50,14 @@ export const secteurs: Secteur[] = [
     titre: `Estimation immobilière Paris 9 : ${prix(Math.round(arrondissements['75009'].mediane / 10) * 10)}/m² | Trudaines`,
     description:
       "Estimation immobilière gratuite à Paris 9e : visite, ventes signées de votre rue, avis de valeur écrit sous 24 heures.",
-    titreAgence: 'Agence immobilière premium Paris 9e, Trudaine | Trudaines',
+    titreAgence: 'Agence immobilière Paris 9 Trudaine, indépendante et premium',
     descriptionAgence:
       "Agence immobilière indépendante et premium du 9e nord : Trudaine, Rochechouart, Condorcet, Martyrs. Appartements familiaux et biens à rénover, accompagnement personnalisé clé en main.",
     hrefAgence: '/agence-immobiliere-paris-9',
     intro:
       "Le 9e nord se lit rue par rue. Un deux-pièces sur Trudaine ne se vend pas au prix d'un deux-pièces équivalent situé à deux cents mètres, sur Rochechouart. Notre estimation croise les ventes réellement signées dans votre rue, les biens actuellement en concurrence et ce que la visite nous apprend de votre appartement.",
     introAgence:
-      "Trudaines est une agence immobilière indépendante et premium. Nous vendons les appartements de caractère du 9e nord, de l'avenue Trudaine à la rue des Martyrs, avec un seul interlocuteur, le fondateur, de l'avis de valeur écrit sous 24 heures jusqu'à la signature. Ce périmètre réduit est un choix : il nous permet de connaître les immeubles, les syndics, les acheteurs en recherche active et les niveaux de prix qui passent aujourd'hui.",
+      "Trudaines est une agence immobilière indépendante et premium. Nous vendons les appartements familiaux et de caractère du 9e nord, de l'avenue Trudaine à la rue des Martyrs. Nos bureaux sont au 34 rue Laffitte, 75009 Paris. Rue Turgot, nous avons vendu un quatre-pièces de 89 m² en mandat exclusif. Samy Santamarina, le fondateur, estime, fait visiter et négocie lui-même.",
     quartiers: ['trudaine-maubeuge', 'martyrs-lorette', 'clichy-trinite'],
     ruesQuestions: ['avenue-trudaine-09', 'rue-des-martyrs-09', 'rue-de-maubeuge-09', 'rue-condorcet-09'],
     prixMoyen: '10 900 € le m², prix médian',
@@ -109,14 +109,14 @@ export const secteurs: Secteur[] = [
     titre: 'Estimation appartement Paris 18, estimation immobilière gratuite | Trudaines',
     description:
       "Estimation immobilière gratuite à Paris 18e et Montmartre : visite, ventes de votre rue, avis de valeur écrit sous 24 h.",
-    titreAgence: 'Agence immobilière premium Paris 18e, Montmartre | Trudaines',
+    titreAgence: 'Agence immobilière Paris 18, indépendante et premium | Trudaines',
     descriptionAgence:
       "Agence immobilière indépendante et premium au pied de la Butte, 2 rue Livingstone : appartements familiaux et de caractère à Montmartre, Abbesses, Lamarck.",
     hrefAgence: '/agence-immobiliere-paris-18',
     intro:
       "Dans le 18e, le prix du mètre carré va du simple au double d'une vente à l'autre. Entre un immeuble de l'avenue Junot et un immeuble des années soixante situé deux rues plus loin, la différence se compte en milliers d'euros au mètre carré. Une moyenne d'arrondissement y renseigne mal : notre estimation part de votre rue, de votre immeuble et de votre étage.",
     introAgence:
-      "Trudaines est une agence immobilière indépendante et premium. Nous vendons des appartements familiaux et de caractère dans le 18e, depuis notre bureau du 2 rue Livingstone, au pied de la Butte. Un seul interlocuteur, Samy Santamarina, de l'avis de valeur écrit, remis sous 24 heures après la visite, à la signature chez le notaire. Nous couvrons Montmartre, les Abbesses, Lamarck-Caulaincourt et le sud de l'arrondissement.",
+      "Trudaines est une agence immobilière indépendante et premium, installée au 2 rue Livingstone, au pied de la Butte, à côté du marché Saint-Pierre. Nous vendons des appartements familiaux et de caractère, de Montmartre à Jules-Joffrin. Samy Santamarina, le fondateur, estime, fait visiter et négocie lui-même, avec les ventes signées de votre rue sous les yeux.",
     quartiers: ['montmartre'],
     /*
      * Novembre 2026 : la page était 31e sur les recherches « estimation Paris 18 », derrière sa propre

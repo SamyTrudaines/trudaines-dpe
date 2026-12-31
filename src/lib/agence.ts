@@ -41,6 +41,19 @@ export async function lignesEnBref({ dans, bureau, prix, lienPrix }: OptionsAgen
   ];
 }
 
+/**
+ * Version courte des pages du 9e, du 18e et de leurs quartiers : trois lignes, dont une propre au lieu.
+ * Les cinq questions communes (faqAgence) ne s'y répètent plus : elles vivent sur /honoraires, /estimation
+ * et /choisir-son-agence-immobiliere-paris.
+ */
+export function enBrefDuLieu({ ou, prix, lienPrix }: { ou: string; prix: string; lienPrix: string }) {
+  return [
+    { terme: 'Où nous trouver', texte: ou },
+    { terme: 'Prix signés', texte: prix, lien: { href: lienPrix, libelle: 'Rue par rue' } },
+    { terme: 'Honoraires', texte: phraseHonoraires, lien: { href: '/honoraires', libelle: 'Le barème' } },
+  ];
+}
+
 export function faqAgence({ dans, bureau }: Pick<OptionsAgence, 'dans' | 'bureau'>) {
   return [
     {
@@ -66,7 +79,7 @@ export function faqAgence({ dans, bureau }: Pick<OptionsAgence, 'dans' | 'bureau
     },
     {
       question: "Où se trouve l'agence ?",
-      reponse: `Au ${site.adresse.rue}, ${site.adresse.codePostal} Paris, ${bureau}. Le rendez-vous d'estimation a lieu chez vous ; le bureau reçoit du lundi au samedi.`,
+      reponse: `Au ${site.adresse.rue}, ${site.adresse.codePostal} Paris, ${bureau}. Le rendez-vous d'estimation a lieu chez vous.`,
     },
   ];
 }

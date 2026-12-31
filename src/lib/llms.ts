@@ -54,8 +54,6 @@ export async function llmsTexte() {
 - Avis de valeur écrit, remis après visite sous 24 heures, offert et sans engagement quand le propriétaire vend dans les trois mois, conservé même s'il vend ailleurs ; facturé 300 € TTC sans vente dans les trois mois (rachat de soulte, donation, succession, partage), et déduit des honoraires si la vente est finalement confiée
 - Biens de caractère et d'exception à Montmartre et dans le 9e nord : derniers étages avec vue, ateliers, appartements familiaux ; annonces traduites en sept langues pour les acheteurs étrangers ; vente confidentielle sans panneau ni annonce publique
 - Appartements familiaux de quatre et cinq pièces, haussmanniens et immeubles en pierre de taille avec gardien, autour de l'avenue Trudaine, de la rue des Martyrs, de Saint-Georges et du versant Caulaincourt de Montmartre : estimation sur les ventes d'appartements de même taille des mêmes rues ; préparation des parquets (point de Hongrie, bâtons rompus), des moulures et des conduits de cheminée avec des parqueteurs, des artisans des moulures et des fumistes qui travaillent avec l'agence en direct
-- Mandat de recherche pour acquéreurs
-- Gestion locative
 
 ## Réputation
 - ${site.avis.google.total} avis sur la fiche Google (relevé ${site.avis.google.releve})

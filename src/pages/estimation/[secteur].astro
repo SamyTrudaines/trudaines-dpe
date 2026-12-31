@@ -176,7 +176,7 @@ const donnees = [
       </div>
       {/* Sur téléphone, le formulaire suit le titre et le prix : l'adresse se saisit sans défiler. */}
       <div class="lg:col-start-2 lg:row-start-1 lg:row-span-2">
-        <FormulaireEstimation secteur={secteur.slug} identifiant={`estimation-${secteur.slug}`} />
+        <FormulaireEstimation secteur={secteur.slug} identifiant={`estimation-${secteur.slug}`} origine={`Estimation ${secteur.nom}`} />
       </div>
       <div class="lg:col-start-1 lg:row-start-2">
         {reponseCourte && <p class="mt-6 max-w-2xl" id="reponse-courte">{reponseCourte}</p>}

@@ -2,6 +2,7 @@
 import type { GetStaticPaths } from 'astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
+import EntreeEstimation from '../../components/EntreeEstimation.astro';
 import FormulaireEstimation from '../../components/FormulaireEstimation.astro';
 import Faq from '../../components/Faq.astro';
 import { dateFr, dateIso } from '../../lib/format';
@@ -59,9 +60,7 @@ const donnees = [
         <h1 class="titre-1 mt-6">{d.titre}</h1>
         <p class="chapo mt-8">{d.chapo}</p>
 
-        <div class="mt-10 flex flex-col gap-4 sm:flex-row">
-          <a href={`#estimation-${situation.id}`} class="bouton">Faire estimer mon bien dans cette situation</a>
-        </div>
+        <EntreeEstimation cible={`estimation-${situation.id}`} libelle="Votre appartement : sa fourchette de prix en deux à trois minutes" />
 
         {d.essentiel.length > 0 && (
           <div class="bloc mt-12">
@@ -108,7 +107,7 @@ const donnees = [
           la suite : un seul interlocuteur, un compte rendu après chaque visite et un rendez-vous chiffré en semaine 5.
         </p>
       </div>
-      <FormulaireEstimation identifiant={`estimation-${situation.id}`} />
+      <FormulaireEstimation identifiant={`estimation-${situation.id}`} origine={`Situation : ${d.titre}`} evt="vendre_estimation" />
     </div>
   </section>
 

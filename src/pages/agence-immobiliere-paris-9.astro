@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
-import PrixParTaille from '../components/PrixParTaille.astro';
+import ReferencesProches from '../components/ReferencesProches.astro';
+import ModuleEstimation from '../components/ModuleEstimation.astro';
 import { estimationsQuartiers } from '../data/estimations-quartiers';
 import Layout from '../layouts/Layout.astro';
 import BlocAgence from '../components/BlocAgence.astro';
@@ -10,15 +11,19 @@ import { getSecteur } from '../data/secteurs';
 import EnBref from '../components/EnBref.astro';
 import { agencesLocales } from '../data/agences-locales';
 import { site } from '../data/site';
-import { lignesEnBref, faqAgence, faqEnDonnees } from '../lib/agence';
+import { enBrefDuLieu, faqEnDonnees } from '../lib/agence';
 import { distance } from '../lib/quartiers';
-import { arrondissements, periode, rues } from '../lib/rues';
+import { arrondissements, periode } from '../lib/rues';
+import { evt, referencesProches } from '../lib/entonnoir';
 import { prix, nombre } from '../lib/format';
 const preuve = await preuveAvis();
 
 const secteur = getSecteur('paris-9')!;
 const quartiers = (await getCollection('quartiers')).filter((q) => secteur.quartiers.includes(q.id)).sort((a, b) => a.data.ordre - b.data.ordre);
-const avis = await avisCommentés(3);
+/* Deux vendeurs, puis deux avis du 9e ; jamais un avis coupé par Google. */
+const entiers = (await avisCommentés()).filter((a) => !/(…|\.\.\.)$/.test((a.data.texte ?? '').trim()));
+const avis = [...entiers.slice(0, 2), ...entiers.slice(2).filter((a) => a.data.quartier.includes('Paris 9e')).sort((a, b) => Number(/\b9\s?(e|è|ème|eme)?\b/i.test(b.data.texte ?? '')) - Number(/\b9\s?(e|è|ème|eme)?\b/i.test(a.data.texte ?? ''))).slice(0, 2)];
+const references = referencesProches((await getCollection('biens')).filter((b) => b.data.archive), { codePostal: '75009' });
 const agregatAvis = await agrégatAvis();
 
 const chiffres = arrondissements['75009'];
@@ -26,24 +31,19 @@ const trudaine = agencesLocales.find((l) => l.slug === 'trudaine')!;
 const metres = Math.round(distance({ lon: site.adresse.longitude, lat: site.adresse.latitude }, trudaine.repere) / 10) * 10;
 const bureau = `à ${nombre(metres)} mètres de l'avenue Trudaine à vol d'oiseau`;
 const prixPhrase = `Médiane de ${prix(chiffres.mediane)} le mètre carré sur ${nombre(chiffres.ventes)} ventes d'appartements de ${periode} ; huit ventes sur dix entre ${prix(chiffres.d1)} et ${prix(chiffres.d9)}.`;
-const enBref = await lignesEnBref({ dans: 'dans le 9e arrondissement', bureau, prix: prixPhrase, lienPrix: '/prix-immobilier#arr-75009' });
+const enBref = enBrefDuLieu({
+  ou: `Bureaux : ${site.bureaux.rue}, ${site.bureaux.codePostal} Paris. Siège : ${site.adresse.rue}, ${site.adresse.codePostal} Paris, ${bureau}. Le rendez-vous d'estimation a lieu chez vous.`,
+  prix: prixPhrase,
+  lienPrix: '/prix-immobilier#arr-75009',
+});
 const locales = agencesLocales.filter((l) => l.codePostal === '75009');
 const faq = [
-  { question: 'Quel est le prix au mètre carré dans le 9e arrondissement ?', reponse: `${prixPhrase} L'écart d'une rue à l'autre est large : nous publions le prix de chaque voie de l'arrondissement.` },
   { question: 'Quels quartiers du 9e couvrez-vous ?', reponse: "Le 9e nord : l'avenue Trudaine, Rochechouart et Condorcet en premier, puis Martyrs et Lorette, Saint-Georges et la Nouvelle Athènes, Clichy et la Trinité. Pour un bien ailleurs dans l'arrondissement, nous prenons le rendez-vous avec la même méthode." },
-  { question: "Qu'appelez-vous un accompagnement personnalisé ?", reponse: "Un seul interlocuteur du premier au dernier jour : Samy Santamarina, fondateur de l'agence, estime votre appartement, vous remet l'avis de valeur écrit sous 24 heures, fait visiter, négocie et vous accompagne chez le notaire. Vous recevez un compte rendu écrit après chaque visite." },
-  { question: 'Vendez-vous des appartements familiaux de trois pièces et plus ?', reponse: "C'est notre cœur de métier dans le 9e nord. Les acheteurs de grandes surfaces comparent l'étage, la lumière, le calme de la cour, la copropriété et les écoles : nous préparons la présentation et le dossier pour répondre à ces questions avant la première visite, avec les ventes signées de votre rue pour justifier le prix." },
   { question: 'Mon appartement est à rénover : comment le vendre au bon prix ?', reponse: "Sans tout refaire. Nous réparons avec votre accord ce qui se voit, puis nous donnons à l'acheteur les devis et les plans de nos artisans du patrimoine (parqueteurs, artisans des moulures, fumistes). Il achète un projet chiffré, pas un chantier inconnu." },
   { question: 'Mon appartement sera-t-il vu par des acheteurs étrangers ?', reponse: "Oui. L'annonce est traduite et diffusée le même jour sur les sites du luxe (Belles Demeures, Lux Résidence, JamesEdition, LuxuryEstate) et sur Properstar, qui la relaie sur plus de 100 portails partenaires dans plus de 60 pays (Properstar, juin 2021)." },
   { question: 'Quelle agence immobilière indépendante choisir dans le 9e pour vendre ?', reponse: "Trudaines est une agence immobilière indépendante et premium du 9e et du 18e, avec un seul interlocuteur, Samy Santamarina, de l'estimation à la signature. Pour la comparer, demandez à chaque agence un avis de valeur écrit : le nôtre s'appuie sur les ventes signées de votre rue et vous est remis sous 24 heures après la visite." },
-  ...faqAgence({ dans: 'dans le 9e arrondissement', bureau }),
 ];
 
-const services = [
-  { titre: 'Vente et mandat', texte: "Mise en marché complète : avis de valeur écrit, photographies, diffusion, visites qualifiées, négociation et suivi jusqu'à l'acte.", href: '/vendre' },
-  { titre: 'Estimation', texte: "Un avis de valeur documenté sous 24 heures après la visite, offert si vous vendez dans les trois mois.", href: '/estimation/paris-9' },
-  { titre: 'Préparation clé en main', texte: "Parqueteurs, artisans des moulures, fumistes : ce qui se voit est remis en état avant les photos, sur devis et avec votre accord.", href: '/panorama/renovation-premium-vendre-appartement-exception-paris-9-montmartre' },
-];
 const engagements = [
   { titre: 'Un seul interlocuteur, le fondateur', texte: "La personne qui estime votre appartement est celle qui fait visiter, négocie et vous accompagne chez le notaire. Un compte rendu écrit après chaque visite.", href: '/samy-santamarina', lien: 'Qui est Samy Santamarina' },
   { titre: 'Un prix argumenté rue par rue, sous 24 heures', texte: "Un avis de valeur écrit, appuyé sur les ventes signées de votre rue, remis le lendemain de la visite. Un prix que l'on peut défendre devant l'acheteur qui négocie.", href: '/estimation/paris-9', lien: 'Demander mon avis de valeur' },
@@ -57,18 +57,34 @@ const engagements = [
   description={`${secteur.descriptionAgence} ${preuve}`}
   filAriane={[{ nom: 'Agence immobilière Paris 9e' }]}
   donnees={[faqEnDonnees(faq)]}
-  ancreEstimation="/estimation/paris-9#estimation-paris-9"
+  ancreEstimation="#estimation-agence-9"
   alternatives={[{ langue: 'fr', href: '/agence-immobiliere-paris-9' }, { langue: 'en', href: '/en/real-estate-agency-paris-9' }, { langue: 'x-default', href: '/agence-immobiliere-paris-9' }]}
 >
   <BlocAgence
-    h1="Agence immobilière premium à Paris 9e : Trudaine, Rochechouart, Martyrs"
+    h1="Agence immobilière à Paris 9e : Trudaine, Rochechouart, Martyrs"
     intro={secteur.introAgence}
     secteurNom="le 9e arrondissement"
-    hrefEstimation="/estimation/paris-9"
+    hrefEstimation="#estimation-agence-9"
     quartiers={quartiers}
-    services={services}
+    bureaux
+    photo={{
+      src: '/images/panorama/bureaux-trudaines-34-rue-laffitte.webp',
+      srcset: '/images/panorama/bureaux-trudaines-34-rue-laffitte-800.webp 800w, /images/panorama/bureaux-trudaines-34-rue-laffitte.webp 1600w',
+      largeur: 1600,
+      hauteur: 1162,
+      alt: 'Bureaux de Trudaines au 34 rue Laffitte, Paris 9e : verrière et terrasse sur les toits de zinc',
+      legende: 'Nos bureaux, 34 rue Laffitte, Paris 9e.',
+    }}
   >
     <EnBref titre="Trudaines dans le 9e, en bref" lignes={enBref} />
+    <ReferencesProches
+      mandats={references.mandats}
+      portee={references.portee}
+      arrondissement="Paris 9e"
+      intro="Des mandats conduits dans le 9e arrondissement. Ces biens ne sont plus disponibles, leurs fiches restent consultables."
+      evt={evt('agence', 'reference', 'paris-9')}
+      evtToutes={evt('agence', 'references', 'paris-9')}
+    />
   </BlocAgence>
 
   <section class="section filet" aria-labelledby="obtenez-9">
@@ -98,7 +114,7 @@ const engagements = [
         {locales.map((l) => (
           <div class="bloc">
             <h3 class="titre-3"><a href={`/agence-immobiliere-${l.slug}`} class="no-underline hover:underline">Agence immobilière {l.nom}</a></h3>
-            <p class="mt-4 text-[color:var(--color-ardoise)]">{l.chapo}</p>
+            <p class="mt-4 text-[color:var(--color-ardoise)]">{l.surtitre.replace('Paris 9e · ', '')}</p>
           </div>
         ))}
       </div>
@@ -113,27 +129,17 @@ const engagements = [
       </p>
     </div>
   </section>
-  <PrixParTaille
-    typologies={chiffres?.typologies ?? []}
-    titre="Prix d'un appartement selon sa taille dans le 9e"
-    source="Toutes les ventes d'appartements de l'arrondissement, par nombre de pièces."
-  />
-  <section class="section filet">
-    <div class="conteneur max-w-3xl">
-      <h2 class="titre-2">Pourquoi six arrondissements travaillés au mètre carré</h2>
-      <p class="mt-6 text-[color:var(--color-ardoise)]">
-        Une agence qui couvre toute l'Île-de-France connaît mal chaque rue. Nous avons choisi l'inverse : six
-        arrondissements travaillés au mètre carré, {nombre(rues.length)} voies suivies en permanence, et la capacité
-        de dire à un vendeur ce qui s'est signé au deuxième étage de l'immeuble d'en face, il y a quatre mois.
-      </p>
-      <p class="mt-6 text-[color:var(--color-ardoise)]">
-        C'est ce qui nous permet d'assumer un prix par écrit et de le défendre devant un acheteur, un notaire ou une
-        banque. Et c'est ce qui nous permet aussi de vous dire, parfois, que votre bien vaut moins que ce que vous
-        espériez.
-      </p>
-      <p class="mt-8">
-        <a href="/trudaines" class="lien-souligne">Découvrir l'agence</a>
-      </p>
+  <section class="section filet" aria-label="Estimation">
+    <div class="conteneur">
+      <ModuleEstimation
+        identifiant="estimation-agence-9"
+        secteur="paris-9"
+        origine="Agence immobilière Paris 9e"
+        evt={evt('agence', 'estimation', 'paris-9')}
+        evtCreneau={evt('agence', 'creneau', 'paris-9')}
+        donnee={`Dans le 9e, ${nombre(chiffres.ventes)} appartements se sont vendus de ${periode}, huit sur dix entre ${prix(chiffres.d1)} et ${prix(chiffres.d9)} le mètre carré.`}
+        lienSecteur={{ href: '/estimation/paris-9', libelle: 'Tous les prix du 9e', evt: evt('agence', 'secteur', 'paris-9') }}
+      />
     </div>
   </section>
   <section class="section filet" aria-labelledby="questions-9">

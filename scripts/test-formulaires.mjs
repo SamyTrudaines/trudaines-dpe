@@ -185,8 +185,9 @@ for (const [fourchette, attendue, montant, base] of [
  * envoie un SMS, et la confirmation suit le projet (rappel promis, ou page de la rue et guide).
  */
 for (const [nom, champs, prefixe, sms, attendus, absents] of [
-  ['vendeur < 6 mois', { proprietaire: 'Oui', horizon: 'Moins de 3 mois' }, 'VENDEUR MOINS DE 6 MOIS ·', 1, ['24 heures ouvrées', 'offert si vous vendez dans les trois mois'], ['300 €']],
-  ['vendeur non propriétaire', { proprietaire: 'Non', horizon: 'Vente commencée' }, 'VENDEUR MOINS DE 6 MOIS, NON PROPRIÉTAIRE ·', 1, ['24 heures ouvrées'], ['300 €']],
+  ['vendeur < 6 mois', { proprietaire: 'Oui', horizon: 'Moins de 3 mois' }, 'VENDEUR PRESSÉ, 3 MOIS ·', 1, ['24 heures ouvrées', 'offert si vous vendez dans les trois mois'], ['300 €']],
+  ['vendeur non propriétaire', { proprietaire: 'Non', horizon: 'Vente commencée' }, 'VENDEUR PRESSÉ, 3 MOIS, NON PROPRIÉTAIRE ·', 1, ['24 heures ouvrées'], ['300 €']],
+  ['vendeur 3 à 6 mois', { proprietaire: 'Oui', horizon: '3 à 6 mois' }, 'VENDEUR 3 À 6 MOIS ·', 1, ['24 heures ouvrées'], ['300 €']],
   ['vendeur > 6 mois', { proprietaire: 'Oui', horizon: 'Plus de 6 mois' }, 'VENDEUR PLUS DE 6 MOIS ·', 1, ['24 heures ouvrées'], ['300 €']],
   ['curiosité', { proprietaire: 'Oui', horizon: 'Pas de projet', rue: 'avenue-trudaine-09' }, 'CURIOSITÉ ·', 1, ['/prix-immobilier/avenue-trudaine-09', 'bien-vendre-paris-2026.pdf', '300 € TTC'], ['24 heures ouvrées']],
   ['curiosité, rue douteuse', { proprietaire: 'Non', horizon: 'Vient de vendre', rue: '<a>piege</a>' }, 'CURIOSITÉ ·', 1, ['/prix-immobilier', '300 € TTC'], ['piege']],
