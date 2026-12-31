@@ -34,12 +34,14 @@ function etageLisible(etage, etages) {
  * le libellé le signale pour que l'appel commence par la question. Pas de projet, une vente déjà
  * faite ou une location : quelqu'un qui vérifie un prix, sans promesse d'appel dans sa confirmation.
  */
-const VENTE_PROCHE = ['Vente commencée', 'Dès que possible', 'Moins de 3 mois', '3 à 6 mois'];
+/* Vend dans les trois mois : à rappeler en premier. Le libellé ouvre l'objet de l'email et le SMS. */
+const VENTE_PRESSEE = ['Vente commencée', 'Dès que possible', 'Moins de 3 mois'];
 const SANS_VENTE = ['Pas de projet', 'Vient de vendre', 'Mise en location'];
 
 function priorite(proprietaire, horizon) {
   const nonProprietaire = proprietaire === 'Non' ? ', NON PROPRIÉTAIRE' : '';
-  if (VENTE_PROCHE.includes(horizon)) return { libelle: `VENDEUR MOINS DE 6 MOIS${nonProprietaire}`, vendeur: true };
+  if (VENTE_PRESSEE.includes(horizon)) return { libelle: `VENDEUR PRESSÉ, 3 MOIS${nonProprietaire}`, vendeur: true, presse: true };
+  if (horizon === '3 à 6 mois') return { libelle: `VENDEUR 3 À 6 MOIS${nonProprietaire}`, vendeur: true };
   if (horizon === 'Plus de 6 mois') return { libelle: `VENDEUR PLUS DE 6 MOIS${nonProprietaire}`, vendeur: true };
   if (horizon === 'Mise en location') return { libelle: 'CURIOSITÉ, LOCATION', vendeur: false };
   if (SANS_VENTE.includes(horizon)) return { libelle: 'CURIOSITÉ', vendeur: false };
@@ -171,7 +173,7 @@ export async function onRequestPost({ request, env, data }) {
       tri.mention,
     ];
 
-    const { libelle, vendeur } = priorite(valeur('proprietaire'), valeur('horizon'));
+    const { libelle, vendeur, presse } = priorite(valeur('proprietaire'), valeur('horizon'));
 
     // Contrôle non passé : les coordonnées acceptées sont réservées, et rendues si rien ne part, pour un nouvel essai.
     if (!humain) tri.ligne ||= await prendreSuite(env, valeur('telephone'));
@@ -244,7 +246,9 @@ export async function onRequestPost({ request, env, data }) {
 
     const paragraphes = vendeur
       ? [
-        'Votre demande d’estimation vient de nous parvenir. Je vous rappelle sous 24 heures ouvrées pour convenir d’un rendez-vous de visite.',
+        presse
+          ? 'Votre demande d’estimation vient de nous parvenir. Votre vente est proche : je vous rappelle dès que possible, au plus tard sous 24 heures ouvrées, pour convenir de la visite.'
+          : 'Votre demande d’estimation vient de nous parvenir. Je vous rappelle sous 24 heures ouvrées pour convenir d’un rendez-vous de visite.',
         phraseFourchette,
         'La visite dure environ quarante-cinq minutes. Vous recevez ensuite un avis de valeur écrit, qui cite ses comparables et assume une fourchette de prix. Il vous est offert si vous vendez dans les trois mois, et il vous appartient, même si vous décidez de ne pas vendre.',
         'Si votre projet est urgent, appelez-moi directement au 06 20 46 59 12.',

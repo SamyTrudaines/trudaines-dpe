@@ -1,14 +1,14 @@
 ---
-titre: "Une agence immobilière sans vitrine à Paris : où nous trouver, et que vérifier avant de confier sa vente"
+titre: "Où trouver Trudaines à Paris, et que vérifier avant de confier sa vente"
 date: 2026-12-22
+dateMaj: 2026-12-31
 brouillon: false
 image: /images/panorama/bureaux-trudaines-34-rue-laffitte.webp
 imageAlt: "Bureaux de Trudaines au 34 rue Laffitte, Paris 9e : verrière et terrasse sur les toits de zinc"
-chapo: "Trudaines n'a pas de boutique sur rue. L'agence a des bureaux au 34 rue Laffitte, dans le 9e, un siège au pied de Montmartre, une carte professionnelle et un fondateur qui enseigne à l'ESPI. Voici où nous trouver, et ce que tout propriétaire peut vérifier avant de signer un mandat, chez nous comme ailleurs."
-titreSeo: "Agence immobilière sans vitrine à Paris : que vérifier ? | Trudaines"
+chapo: "Trudaines, agence immobilière indépendante et premium, a des bureaux au 34 rue Laffitte, dans le 9e, un siège au pied de Montmartre, une carte professionnelle et un fondateur qui enseigne à l'ESPI. Voici où nous trouver, et ce que tout propriétaire peut vérifier avant de signer un mandat, chez nous comme ailleurs."
+titreSeo: "Agence immobilière à Paris : où nous trouver, que vérifier ?"
 descriptionSeo: "Bureaux au 34 rue Laffitte, Paris 9e, carte professionnelle, garantie financière, avis : où trouver Trudaines et quoi vérifier avant de confier sa vente."
 motsCles:
-  - agence immobilière sans vitrine
   - agence immobilière rue Laffitte
   - agence immobilière Paris 9
   - vérifier carte professionnelle agent immobilier
@@ -22,29 +22,29 @@ essentiel:
 faq:
   - question: "Où se trouvent les bureaux de Trudaines ?"
     reponse: "Au 34 rue Laffitte, dans le 9e arrondissement de Paris, chez Morning. Le siège de l'agence est au 2 rue Livingstone, dans le 18e, au pied de la Butte Montmartre."
-  - question: "Une agence immobilière sans vitrine est-elle fiable ?"
-    reponse: "La vitrine ne prouve rien à elle seule. Vérifiez la carte professionnelle, la garantie financière, l'assurance, les avis clients et le nom de la personne qui suivra votre vente. Ces éléments sont les mêmes pour une agence avec ou sans boutique."
+  - question: "Avez-vous une boutique sur rue ?"
+    reponse: "Non. Nous avons des bureaux au 34 rue Laffitte et un siège au 2 rue Livingstone, et le rendez-vous d'estimation a lieu chez vous. Pour juger une agence, vérifiez la carte professionnelle, la garantie financière, l'assurance, les avis clients et le nom de la personne qui suivra votre vente."
   - question: "Comment vérifier la carte professionnelle d'un agent immobilier ?"
     reponse: "Demandez son numéro, puis consultez le fichier national des professionnels de l'immobilier tenu par les CCI, ou interrogez la CCI qui l'a délivrée. Celle de Trudaines porte le numéro CPI 9201 2024 000 000 114, délivrée par la CCI Paris Île-de-France."
   - question: "Où se passe le premier rendez-vous pour une estimation ?"
     reponse: "Chez vous. Un appartement s'estime sur place : l'étage, la lumière, le calme et l'état de l'immeuble ne se voient pas depuis un bureau. L'avis de valeur écrit vous est remis sous 24 heures après la visite."
 ---
 
-**En bref.** Une vitrine montre des annonces. Elle ne dit pas qui estimera votre appartement, qui négociera, ni sur quelles preuves. Nous avons choisi des bureaux plutôt qu'une boutique. En contrepartie, tout ce qui fonde votre confiance doit pouvoir se vérifier.
+**En bref.** Avant de confier une vente, il faut savoir qui estimera votre appartement, qui négociera, et sur quelles preuves. Voici où nous sommes, et tout ce que vous pouvez vérifier vous-même.
 
 *Par Samy Santamarina, fondateur de Trudaines.*
 
 ## Nos bureaux, 34 rue Laffitte
 
-Nous travaillons au 34 rue Laffitte, dans le 9e, chez Morning, à quelques rues des quartiers où nous vendons. Du parquet, des plantes, une terrasse sur les toits de zinc. En décembre, un grand sapin dans le salon d'accueil.
+Nos bureaux sont au 34 rue Laffitte, dans le 9e, chez Morning, à quelques rues des quartiers où nous vendons. Du parquet, des plantes, une terrasse sur les toits de zinc. En décembre, un grand sapin dans le salon d'accueil.
 
 ![Salon d'accueil du 34 rue Laffitte à Noël, avec un grand sapin illuminé](/images/panorama/bureaux-trudaines-34-rue-laffitte-3.webp)
 
 La rue a une histoire qui nous plaît. Au milieu du XIXe siècle, on l'appelait la « rue des tableaux », tant les marchands d'art y étaient nombreux. Depuis les Grands Boulevards, elle monte tout droit vers l'église Notre-Dame-de-Lorette, avec le Sacré-Cœur en arrière-plan : le 9e et Montmartre, nos deux territoires, dans le même regard.
 
-Le siège de l'agence est au 2 rue Livingstone, dans le 18e, à 340 mètres du Sacré-Cœur et 400 mètres de l'avenue Trudaine.
+Le siège de l'agence est au 2 rue Livingstone, dans le 18e, à 340 mètres du Sacré-Cœur et 390 mètres de l'avenue Trudaine.
 
-## Pourquoi pas de vitrine
+## Pourquoi des bureaux plutôt qu'une boutique
 
 Un vendeur ne nous choisit pas en passant devant une devanture. Son appartement s'estime chez lui, et les acheteurs le découvrent d'abord en ligne. Notre temps va donc à la préparation de chaque vente : les ventes signées de la rue, le dossier de copropriété, les visites, le compte rendu écrit après chacune.
 

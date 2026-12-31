@@ -229,6 +229,10 @@
               /* « Un email vient de partir » : seulement si le serveur l'a vraiment envoyé. */
               var mention = confirmation.querySelector('[data-mention-email]');
               if (mention && !reponse.email) mention.hidden = true;
+              /* Vente à trois mois au plus : le bouton d'appel s'ajoute à la confirmation. */
+              var presse = confirmation.querySelector('[data-si-presse]');
+              var projet = form.querySelector('[name="horizon"]:checked');
+              if (presse && projet && ['Vente commencée', 'Dès que possible', 'Moins de 3 mois'].indexOf(projet.value) >= 0) presse.hidden = false;
               corps.hidden = true;
               var controle = form.querySelector('.zone-turnstile');
               if (controle) controle.hidden = true;

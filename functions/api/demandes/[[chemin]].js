@@ -114,11 +114,15 @@ function mediane(valeurs) {
   return tri.length % 2 ? tri[m] : Math.round((tri[m - 1] + tri[m]) / 2);
 }
 
+/** Projets de vente à trois mois au plus, tels que le formulaire les écrit. */
+const PRESSES = ['Vente commencée', 'Dès que possible', 'Moins de 3 mois'];
+
 function mesurer(demandes) {
   const delais = demandes.filter((d) => d.appele_le).map((d) => delaiMinutes(d.recue_le, d.appele_le)).filter((m) => m !== null);
   const enMoinsDUneHeure = delais.filter((m) => m * 60000 <= UNE_HEURE).length;
   return {
     total: demandes.length,
+    presses: demandes.filter((d) => PRESSES.includes(d.horizon)).length,
     rappelees: delais.length,
     mediane: mediane(delais),
     uneHeure: enMoinsDUneHeure,
@@ -129,7 +133,7 @@ function mesurer(demandes) {
 const part = (n, total) => (total ? `${n} sur ${total} (${Math.round((100 * n) / total)} %)` : '');
 
 function ligneMesure(libelle, m) {
-  return `<tr><td>${echapper(libelle)}</td><td>${m.total}</td><td>${m.rappelees}</td><td>${m.mediane === null ? '' : echapper(delaiLisible(m.mediane))}</td><td>${part(m.uneHeure, m.total)}</td><td>${m.rdv}</td></tr>`;
+  return `<tr><td>${echapper(libelle)}</td><td>${m.total}</td><td>${m.rappelees}</td><td>${m.mediane === null ? '' : echapper(delaiLisible(m.mediane))}</td><td>${part(m.uneHeure, m.total)}</td><td>${m.rdv}</td><td>${m.presses}</td></tr>`;
 }
 
 async function releve(request, env) {
@@ -182,7 +186,7 @@ async function releve(request, env) {
 <h2>À rappeler (${attente.length})</h2>
 ${attente.length ? `<div class="large"><table><thead><tr><th>Prénom</th><th>Téléphone</th><th>Adresse</th><th>Reçue</th></tr></thead><tbody>${lignesAttente}</tbody></table></div>` : '<p>Aucune demande en attente.</p>'}
 <h2>Par semaine</h2>
-<div class="large"><table><thead><tr><th>Semaine</th><th>Demandes</th><th>Rappelées</th><th>Délai médian</th><th>En moins d’une heure</th><th>Rendez-vous</th></tr></thead>
+<div class="large"><table><thead><tr><th>Semaine</th><th>Demandes</th><th>Rappelées</th><th>Délai médian</th><th>En moins d’une heure</th><th>Rendez-vous</th><th>Vente sous 3 mois</th></tr></thead>
 <tbody>${parSemaine}</tbody><tfoot>${total}</tfoot></table></div>
 <h2>Robots bloqués</h2>
 <p>Envois arrêtés à l’entrée du site, sur sept jours.</p>

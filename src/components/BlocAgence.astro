@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { site } from '../data/site';
+import ContactFondateur from './ContactFondateur.astro';
 import { chiffresZone } from '../lib/estimation-quartier';
 interface Props {
   h1: string;
@@ -8,9 +8,11 @@ interface Props {
   secteurNom: string;
   hrefEstimation: string;
   quartiers: CollectionEntry<'quartiers'>[];
-  services: { titre: string; texte: string; href: string }[];
+  services?: { titre: string; texte: string; href: string }[];
+  photo?: { src: string; srcset?: string; largeur: number; hauteur: number; alt: string; legende: string };
+  bureaux?: boolean;
 }
-const { h1, intro, secteurNom, hrefEstimation, quartiers, services } = Astro.props;
+const { h1, intro, secteurNom, hrefEstimation, quartiers, services = [], photo, bureaux = false } = Astro.props;
 ---
 <section class="section pt-10">
   <div class="conteneur grid grid-cols-1 gap-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
@@ -23,27 +25,13 @@ const { h1, intro, secteurNom, hrefEstimation, quartiers, services } = Astro.pro
         <a href="/contact" class="bouton bouton-secondaire">Prendre rendez-vous</a>
       </div>
     </div>
-    <aside class="border border-[color:var(--color-trait)] p-8">
-      <h2 class="titre-3">Nous joindre</h2>
-      <p class="mt-6 text-sm">
-        {site.adresse.rue}<br />{site.adresse.codePostal} {site.adresse.ville}
-      </p>
-      <p class="mt-4 text-sm">
-        <a href={`tel:${site.telephoneLien}`} data-evt="clic_telephone" class="lien-souligne">{site.telephone}</a><br />
-        <a href={`mailto:${site.email}`} class="lien-souligne [overflow-wrap:anywhere]">{site.email}</a>
-      </p>
-      <p class="mt-4 text-sm text-[color:var(--color-ardoise)]">{site.horairesTexte}</p>
-      <p class="mt-6 text-xs text-[color:var(--color-ardoise)]">
-        Carte professionnelle {site.legal.carteT}. Garantie financière {site.legal.garantieMontant}.
-        {site.legal.detentionFonds}
-      </p>
-    </aside>
+    <ContactFondateur photo={photo} bureaux={bureaux} />
   </div>
 </section>
 
 <slot />
 
-<section class="section filet" aria-labelledby="services-secteur">
+{services.length > 0 && <section class="section filet" aria-labelledby="services-secteur">
   <div class="conteneur">
     <h2 id="services-secteur" class="titre-2">Nos services sur {secteurNom}</h2>
     <div class="mt-12 grid gap-10 md:grid-cols-3">
@@ -55,7 +43,7 @@ const { h1, intro, secteurNom, hrefEstimation, quartiers, services } = Astro.pro
       ))}
     </div>
   </div>
-</section>
+</section>}
 
 {quartiers.length > 0 && (
   <section class="section" aria-labelledby="quartiers-secteur">

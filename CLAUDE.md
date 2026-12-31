@@ -116,6 +116,10 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Pages « agence immobilière » d'un lieu (Montmartre, Saint-Georges, Trudaine) : données et textes dans
   `src/data/agences-locales.ts`, gabarit `src/pages/agence-immobiliere-[lieu].astro`, faits communs (en bref,
   questions) dans `src/lib/agence.ts`. Repères géocodés par la Base Adresse Nationale, prix tirés de rues.json.
+- Pages agence courtes (31 décembre 2026) : Paris 9e, Paris 18e et Saint-Georges (option `courte` de `agences-locales.ts`) ne portent que
+  ce qui est propre au lieu, avec `enBrefDuLieu`, un formulaire et deux à quatre questions. Montmartre et Trudaine gardent l'ancien format
+  et servent de témoins pour la mesure. Les bureaux du 34 rue Laffitte s'affichent sur les pages du 9e, jamais dans les données structurées.
+- Vendeur à trois mois au plus : « VENDEUR PRESSÉ, 3 MOIS » en tête de l'email et du SMS, colonne « Vente sous 3 mois » du relevé.
 - Acquéreurs : alerte complète `FormulaireAlerte` (/acheter#alerte) et alerte express `AlerteExpress`
   (fiches, références, quartiers ; plus sur l'accueil depuis novembre 2026), une seule fonction `functions/api/alerte.js`. Attributs Brevo
   `DELAI_ACHAT`, `FINANCEMENT`, `VENTE_PREALABLE` à créer : tant qu'ils manquent, le contact entre sans eux.

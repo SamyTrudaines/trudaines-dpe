@@ -51,6 +51,8 @@ export type AgenceLocale = {
   h1: string;
   surtitre: string;
   chapo: string;
+  /** Page de fond réduit au lieu : adresse des bureaux affichée, ni bannière générale ni questions communes. */
+  courte?: boolean;
   /** `intertitres` : les points de la section s'affichent en intertitres suivis d'un paragraphe, et non en liste. */
   sections: { titre: string; paragraphes?: string[]; points?: { titre: string; texte: string }[]; intertitres?: boolean }[];
   faq: { question: string; reponse: string }[];
@@ -114,7 +116,7 @@ export const agencesLocales: AgenceLocale[] = [
           "Dernier étage ouvert sur Paris, atelier d'artiste sous verrière, appartement de l'avenue Junot ou des rues pavées autour de la place du Tertre : ces biens n'ont pas de prix moyen. Ils se vendent à des acheteurs qui comparent Montmartre avec le Marais ou Saint-Germain, parfois depuis l'étranger.",
         ],
         points: [
-          { titre: 'Une vue chiffrée.', texte: "L'avis de valeur compare votre bien aux ventes signées des mêmes rues, étage par étage, pour dire ce que la vue et le calme valent réellement, plutôt que de les promettre." },
+          { titre: 'Une vue chiffrée.', texte: "L'avis de valeur compare votre bien aux ventes signées des mêmes rues, puis la visite tranche, pour dire ce que la vue et le calme valent réellement, plutôt que de les promettre." },
           { titre: 'Une présentation à la hauteur.', texte: "Reportage photographique en lumière naturelle, plan des surfaces, dossier de copropriété complet avant la première visite." },
           { titre: 'Des acheteurs au-delà de Paris.', texte: "Nos annonces sont traduites en anglais, allemand, espagnol, italien, portugais, chinois et arabe, et diffusées aux portails internationaux." },
           { titre: 'La discrétion, si vous la choisissez.', texte: "Vente confidentielle, sans panneau ni annonce publique, réservée aux acheteurs qualifiés de notre fichier." },
@@ -125,7 +127,7 @@ export const agencesLocales: AgenceLocale[] = [
       {
         question: 'Où se trouve votre agence à Montmartre ?',
         reponse:
-          "Au 2 rue Livingstone, Paris 18e, au pied de la Butte, à côté du marché Saint-Pierre : à 340 mètres du Sacré-Cœur et 550 mètres de la place des Abbesses, à vol d'oiseau. Nous couvrons Montmartre, les Abbesses et Lamarck-Caulaincourt, ainsi que Trudaine et les Martyrs, de l'autre côté du boulevard.",
+          "Au 2 rue Livingstone, Paris 18e, au pied de la Butte, à côté du marché Saint-Pierre : à 340 mètres du Sacré-Cœur et 540 mètres de la place des Abbesses, à vol d'oiseau. Nous couvrons Montmartre, les Abbesses et Lamarck-Caulaincourt, ainsi que Trudaine et les Martyrs, de l'autre côté du boulevard.",
       },
       {
         question: "Comment faire estimer mon appartement à Montmartre ?",
@@ -150,7 +152,7 @@ export const agencesLocales: AgenceLocale[] = [
       {
         question: 'Quelle agence immobilière pour vendre aux Abbesses ?',
         reponse:
-          `Trudaines, agence immobilière indépendante et premium, a son siège à 550 mètres de la place des Abbesses, à vol d'oiseau. Rue des Abbesses, ${voie('rue-des-abbesses-18').ventes} appartements se sont vendus de ${donneesRues.periode}, à ${medianeVoie('rue-des-abbesses-18')}. Un deux pièces de 46 m² avec balcon figure parmi nos références vendues dans le quartier.`,
+          `Trudaines, agence immobilière indépendante et premium, a son siège à 540 mètres de la place des Abbesses, à vol d'oiseau. Rue des Abbesses, ${voie('rue-des-abbesses-18').ventes} appartements se sont vendus de ${donneesRues.periode}, à ${medianeVoie('rue-des-abbesses-18')}. Un deux pièces de 46 m² avec balcon figure parmi nos références vendues dans le quartier.`,
       },
       {
         question: 'Vendez-vous sans annonce publique à Montmartre ?',
@@ -174,6 +176,8 @@ export const agencesLocales: AgenceLocale[] = [
     },
     rayon: 500,
     quartiersBiens: [],
+    avisDuSecteur: true,
+    courte: true,
     quartiersLies: ['martyrs-lorette', 'clichy-trinite', 'trudaine-maubeuge'],
     titreSeo: 'Agence immobilière Saint-Georges, Paris 9e | Trudaines',
     descriptionSeo:
@@ -181,13 +185,23 @@ export const agencesLocales: AgenceLocale[] = [
     h1: 'Agence immobilière Saint-Georges, Paris 9e',
     surtitre: 'Paris 9e · Nouvelle Athènes',
     chapo:
-      "Autour de la place Saint-Georges, la Nouvelle Athènes aligne hôtels particuliers, immeubles de la Restauration et haussmanniens bien tenus. Un marché de connaisseurs, où l'immeuble compte autant que l'appartement.",
+      "Trudaines, agence immobilière indépendante et premium, vous accompagne pour vendre autour de la place Saint-Georges et dans la Nouvelle Athènes. Nos bureaux sont au 34 rue Laffitte, 75009 Paris, à 530 mètres de la place. Samy Santamarina, le fondateur, estime, fait visiter et négocie lui-même.",
     sections: [
       {
         titre: "Un quartier d'immeubles avant d'être un quartier d'appartements",
         paragraphes: [
           "Le quartier s'est bâti pour l'essentiel sous la Restauration et la monarchie de Juillet. Peintres, écrivains et musiciens romantiques s'y sont installés, ce qui lui a valu le nom de Nouvelle Athènes : le musée de la Vie romantique, rue Chaptal, et le musée Gustave Moreau, rue de La Rochefoucauld, en gardent la trace.",
           "Pour un vendeur, cette histoire a une conséquence très concrète : l'acheteur visite l'immeuble avant l'appartement. Façade, escalier, hall, état des parties communes : nous les documentons dans l'avis de valeur, parce qu'ils pèsent dans le prix.",
+        ],
+      },
+      {
+        titre: 'La Nouvelle Athènes, rue par rue',
+        points: [
+          { titre: `Rue Saint-Georges, ${m2('rue-saint-georges-09')} le m².`, texte: "Au-dessus de sa médiane près de la place, en dessous vers la rue de Châteaudun, plus passante." },
+          { titre: `Rue de La Rochefoucauld, ${m2('rue-de-la-rochefoucauld-09')}.`, texte: `La rue des grands appartements : les quatre pièces et plus s'y vendent autour de ${familial('rue-de-la-rochefoucauld-09')}.` },
+          { titre: `Rue La Bruyère, ${m2('rue-la-bruyere-09')}.`, texte: "Calme et résidentielle. C'est à elle que nous comparons d'abord un grand appartement de la rue de La Rochefoucauld." },
+          { titre: `Rue Notre-Dame-de-Lorette, ${m2('rue-notre-dame-de-lorette-09')}.`, texte: "Passante. Un étage élevé ou une partie sur cour s'y vend nettement mieux qu'un premier étage sur rue." },
+          { titre: `Rue Henry-Monnier, ${m2('rue-henry-monnier-09')}.`, texte: "Peu passante, à deux pas de la rue des Martyrs : la vie de quartier sans le bruit." },
         ],
       },
       {
@@ -202,9 +216,14 @@ export const agencesLocales: AgenceLocale[] = [
     ],
     faq: [
       {
-        question: "Comment faire estimer mon appartement dans le quartier Saint-Georges ?",
+        question: 'Quelle agence immobilière choisir pour vendre dans le quartier Saint-Georges ?',
         reponse:
-          "Deux voies, au choix : l'estimation en ligne, qui donne en deux à trois minutes une fourchette tirée des ventes de votre rue, ajustée selon l'étage, l'ascenseur et la taille ; ou un rappel par Samy Santamarina, puis une visite et un avis de valeur écrit remis sous 24 heures, offert si vous vendez dans les trois mois, 300 € TTC sinon. L'estimation en ligne est toujours gratuite et sans engagement.",
+          "Celle qui parle de votre immeuble avant de parler de prix. Ici, l'acheteur juge la façade, l'escalier et les parties communes avant d'entrer. Trudaines les décrit dans son avis de valeur écrit, avec les ventes signées de votre rue, et vous le remet sous 24 heures après la visite.",
+      },
+      {
+        question: 'Mon appartement de la Nouvelle Athènes fait plus de cent mètres carrés : à quoi le comparer ?',
+        reponse:
+          `Aux autres grands appartements du quartier, pas à la médiane de la rue. De ${donneesRues.periode}, les quatre pièces et plus se sont vendus autour de ${familial('rue-la-bruyere-09')} rue La Bruyère, et de ${familial('rue-saint-georges-09')} rue Saint-Georges, d'après les ventes enregistrées devant notaire.`,
       },
     ],
   },

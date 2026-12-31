@@ -127,7 +127,7 @@ export const regardsRues: Record<string, string[]> = {
   ],
   'rue-livingstone-18': [
     "C'est la rue de notre bureau, au 2 rue Livingstone, au pied de la Butte, près du marché Saint-Pierre. Petite rue, peu de ventes, entourée d'adresses très différentes : la rue Charles-Nodier se vend nettement plus cher, la rue Pierre-Picard un peu moins.",
-    "À quelques mètres près, le prix change. Nous voyons passer chaque jour les propriétaires du quartier : pousser la porte du bureau reste le moyen le plus simple de connaître la valeur de votre appartement.",
+    "À quelques mètres près, le prix change. Une visite chez vous reste le moyen le plus sûr de connaître la valeur de votre appartement.",
   ],
   /* Trudaine, Maubeuge */
   'avenue-trudaine-09': [

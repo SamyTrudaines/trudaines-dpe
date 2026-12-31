@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import Banniere from '../components/Banniere.astro';
 import EnBref from '../components/EnBref.astro';
+import ContactFondateur from '../components/ContactFondateur.astro';
 import CarteBien from '../components/CarteBien.astro';
 import ReferencesProches from '../components/ReferencesProches.astro';
 import ModuleEstimation from '../components/ModuleEstimation.astro';
@@ -15,7 +16,7 @@ import { secteurs } from '../data/secteurs';
 import { estimationsQuartiers } from '../data/estimations-quartiers';
 import { site } from '../data/site';
 import { avisCommentés, agrégatAvis, preuveAvis } from '../lib/avis';
-import { lignesEnBref, faqAgence, faqEnDonnees } from '../lib/agence';
+import { enBrefDuLieu, lignesEnBref, faqAgence, faqEnDonnees } from '../lib/agence';
 import { arrondissementParCodePostal, donneesDeRattachement, lieuEnDonnees, rattachementsAgences, rattachementsQuartiers } from '../data/lieux';
 import { evt, referencesProches } from '../lib/entonnoir';
 import { prix, nombre } from '../lib/format';
@@ -93,7 +94,13 @@ const autres = agencesLocales.filter((a) => a.slug !== id);
 
 const fourchette = `De ${prix(moinsChere.mediane)} (${moinsChere.nom}) à ${prix(plusChere.mediane)} (${plusChere.nom}) le mètre carré, médianes des ventes d'appartements de ${periode}.`;
 const bureauPhrase = `à ${nombre(metresDuBureau)} mètres de ${lieu.repere.libelle} à vol d'oiseau`;
-const enBref = await lignesEnBref({ dans: lieu.dans, bureau: bureauPhrase, prix: fourchette, lienPrix: '#prix-des-rues' });
+const enBref = lieu.courte
+  ? enBrefDuLieu({
+      ou: `Bureaux : ${site.bureaux.rue}, ${site.bureaux.codePostal} Paris. Siège : ${site.adresse.rue}, ${site.adresse.codePostal} Paris, ${bureauPhrase}. Le rendez-vous d'estimation a lieu chez vous.`,
+      prix: fourchette,
+      lienPrix: '#prix-des-rues',
+    })
+  : await lignesEnBref({ dans: lieu.dans, bureau: bureauPhrase, prix: fourchette, lienPrix: '#prix-des-rues' });
 
 const faq = [
   {
@@ -101,7 +108,7 @@ const faq = [
     reponse: `Sur ${perimetre}, les ventes d'appartements enregistrées de ${periode} donnent des médianes de ${prix(moinsChere.mediane)} à ${prix(plusChere.mediane)} le mètre carré selon la voie, sur ${nombre(ventes)} ventes. ${plusChere.nom} est la plus chère, ${moinsChere.nom} la plus accessible. Le prix d'un appartement dépend ensuite de l'étage, de la lumière, de l'état et de l'immeuble.`,
   },
   ...questionCoeur(coeur, lieu.dans),
-  ...faqAgence({ dans: lieu.dans, bureau: bureauPhrase }),
+  ...(lieu.courte ? [] : faqAgence({ dans: lieu.dans, bureau: bureauPhrase })),
   ...lieu.faq,
 ];
 
@@ -148,7 +155,7 @@ const donneeEstimation = `${lieu.nom} : de ${prix(moinsChere.mediane)} à ${prix
   evtEstimation={evt('agence', 'estimer', id)}
   cta={false}
 >
-  <Banniere image={banniere} surtitre={lieu.arrondissement} titre={lieu.nom} hauteur="moyen" balise="div" premiere />
+  {!lieu.courte && <Banniere image={banniere} surtitre={lieu.arrondissement} titre={lieu.nom} hauteur="moyen" balise="div" premiere />}
 
   <section class="section pt-10">
     <div class="conteneur grid grid-cols-1 gap-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
@@ -161,7 +168,7 @@ const donneeEstimation = `${lieu.nom} : de ${prix(moinsChere.mediane)} à ${prix
           <a href={`tel:${site.telephoneLien}`} class="bouton bouton-secondaire" data-evt="clic_telephone">Appeler le {site.telephone}</a>
         </div>
       </div>
-      <aside class="border border-[color:var(--color-trait)] p-8">
+      {lieu.courte ? <ContactFondateur bureaux /> : <aside class="border border-[color:var(--color-trait)] p-8">
         <h2 class="titre-3">Nous joindre</h2>
         <p class="mt-6 text-sm">{site.adresse.rue}<br />{site.adresse.codePostal} {site.adresse.ville}</p>
         <p class="mt-4 text-sm">
@@ -173,7 +180,7 @@ const donneeEstimation = `${lieu.nom} : de ${prix(moinsChere.mediane)} à ${prix
           Carte professionnelle {site.legal.carteT}. Garantie financière {site.legal.garantieMontant}.
           {' '}{site.legal.detentionFonds}
         </p>
-      </aside>
+      </aside>}
     </div>
   </section>
 
@@ -241,6 +248,7 @@ const donneeEstimation = `${lieu.nom} : de ${prix(moinsChere.mediane)} à ${prix
   </section>
 
   <PrixParTaille
+    espacees
     typologies={typologiesDesRues(liste)}
     titre={`Prix d'un appartement selon sa taille ${lieu.dans}`}
     source="Pour chaque taille, médiane des voies du périmètre pondérée par leurs ventes."
@@ -292,6 +300,7 @@ const donneeEstimation = `${lieu.nom} : de ${prix(moinsChere.mediane)} à ${prix
     quartier={lieu.quartiersBiens[0]}
     arrondissement={lieu.arrondissement}
     ici={lieu.dans}
+    intro={lieu.courte ? `Des mandats conduits dans le ${Number(lieu.codePostal.slice(-2))}e arrondissement. Ces biens ne sont plus disponibles, leurs fiches restent consultables.` : undefined}
     evt={evt('agence', 'reference', id)}
     evtToutes={evt('agence', 'references', id)}
   />
