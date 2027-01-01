@@ -26,7 +26,7 @@ Tailwind 4, Cloudflare Pages (projet `trudaines-dpe`), formulaires en Pages Func
 - Accueil (Samy, 29 décembre 2026) : aucun arrondissement affiché d'emblée, un proche qui recommande l'agence croirait qu'elle
   ne vend pas ailleurs ; les pages par arrondissement restent dans le volet replié de « Notre territoire ». Deux phrases à garder
   telles quelles : « Vente d'appartements familiaux ou de caractère en exclusivité. » et « Avis de valeur écrit présenté sous
-  24 heures après la découverte du bien. » Jamais « de préférence en mandat exclusif ». L'aperçu d'un lien partagé suit la même
+  24 heures après la découverte du bien. » (repère « 24 h » ; en tête, « Avis de valeur sous 24 heures. », Samy, 1er janvier 2027). Jamais « de préférence en mandat exclusif ». L'aperçu d'un lien partagé suit la même
   règle (`titrePartage`) ; le titre lu par Google garde Paris 9e, 18e et Montmartre.
 - Vignettes de la vitrine : toujours une seule ligne, prix à la même hauteur, défilement vers la droite au-delà de la largeur.
 - Vitesse : rien d'extérieur ne passe avant l'affichage d'une page. Google part une fois la page affichée (`public/js/analytics.js`),
