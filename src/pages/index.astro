@@ -98,12 +98,12 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
           {/* Qui, où, quoi, en une phrase lisible hors contexte : c'est elle qu'un assistant reprend pour présenter l'agence. */}
           <p class="mt-5 max-w-2xl text-[color:var(--color-ardoise)]" id="reponse-courte">
             <span class="block">
-              Trudaines Immobilier est une agence immobilière indépendante et premium, fondée en septembre 2024 par Samy Santamarina,
-              installée au {site.adresse.rue}, Paris {site.adresse.codePostal.replace(/^750/, '')}e.
+              Trudaines est une agence immobilière indépendante et premium, qui innove pour offrir à chaque client une
+              expérience unique.
             </span>
-            {/* Les deux phrases sont celles de Samy (29 décembre 2026). Aucun arrondissement ici : un proche qui recommande l'agence croirait qu'elle ne vend pas ailleurs. */}
+            {/* Textes de Samy (29 décembre 2026 et 1er janvier 2027). Aucun arrondissement ici : un proche qui recommande l'agence croirait qu'elle ne vend pas ailleurs. */}
             <span class="mt-2 block text-balance text-[color:var(--color-encre)]">Vente d'appartements familiaux ou de caractère en exclusivité.</span>
-            <span class="block text-balance text-[color:var(--color-encre)]">Avis de valeur écrit présenté sous 24&nbsp;heures après la découverte du bien.</span>
+            <span class="block text-balance text-[color:var(--color-encre)]">Avis de valeur sous 24&nbsp;heures.</span>
           </p>
           {agregatAvis.total > 0 && (
             <a href="/avis" class="preuve-avis" data-evt="accueil_avis">
@@ -160,8 +160,12 @@ const coeur = ['paris-9', 'paris-18', 'paris-17', 'paris-10'];
         la mettons en œuvre.
       </p>
       <p class="mt-4 max-w-3xl text-[color:var(--color-ardoise)]">
-        Nous avons déjà fait refaire un règlement de copropriété, réparer des moulures et remettre un Velux en
-        état. Nous trouvons le bon artisan et le bon juriste. Vous gardez un seul interlocuteur.
+        Nous avons déjà organisé des inventaires, des débarras, des déménagements et des changements de serrure,
+        fait remplacer des parquets et refaire des peintures pour faire aboutir une vente délicate.
+      </p>
+      <p class="mt-3 max-w-3xl text-[color:var(--color-ardoise)]">
+        Nous aimons trouver vite la solution à vos tracas, faire avancer votre projet et vous enlever la charge
+        mentale qu'il représente parfois.
       </p>
       <ul class="situations-accueil mt-8" aria-label="Votre situation">
         <li><a href="/vendre/divorce">Séparation</a></li>
